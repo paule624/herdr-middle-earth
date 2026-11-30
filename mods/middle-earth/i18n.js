@@ -43,7 +43,8 @@ const S = {
     alertTip: "Rejoindre ce héros",
     status: { working: "En route", blocked: "Appelle à l'aide", done: "Quête accomplie", idle: "Au bivouac" },
     cls: { mage: "mage", guerrier: "guerrier", rodeur: "rôdeur", pretre: "prêtre", artificier: "artificier", voleur: "voleur" },
-    race: { humain: "humain", elfe: "elfe", nain: "nain", istar: "magicien" },
+    race: { humain: "humain", elfe: "elfe", nain: "nain", istar: "magicien", hobbit: "hobbit" },
+    gear: { staff: "bâton", sword: "épée", bow: "arc", axe: "hache", light: "lumière elfique", spade: "bêche", book: "plume" },
     heroLine: (n, r, c) => `${n}, ${c} ${r}`,
     map: "Carte de la Terre du Milieu",
     places: {
@@ -102,7 +103,8 @@ const S = {
     alertTip: "Go to this hero",
     status: { working: "On the road", blocked: "Calls for aid", done: "Quest fulfilled", idle: "At camp" },
     cls: { mage: "mage", guerrier: "warrior", rodeur: "ranger", pretre: "priest", artificier: "artificer", voleur: "rogue" },
-    race: { humain: "human", elfe: "elf", nain: "dwarf", istar: "wizard" },
+    race: { humain: "man", elfe: "elf", nain: "dwarf", istar: "wizard", hobbit: "hobbit" },
+    gear: { staff: "staff", sword: "sword", bow: "bow", axe: "axe", light: "elven light", spade: "spade", book: "quill" },
     heroLine: (n, r, c) => `${n}, ${r} ${c}`,
     map: "Map of Middle-earth",
     places: {

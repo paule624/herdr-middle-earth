@@ -4,7 +4,7 @@
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { run, shared, setShared, settings, agents } from "herdr";
-import { P, ART, TITRE, DECO, txt, title, fleuron, portrait, gem, TONE, heroOf, lesAgents, agir, zoom } from "./kit.js";
+import { P, ART, TITRE, DECO, txt, title, fleuron, portrait, gem, TONE, heroOf, lesAgents, agir, zoom, heroKind } from "./kit.js";
 import { WORLD } from "./terre-data.js";
 import { BUILDINGS, SIZE, animOn } from "./carte.js";
 import { t } from "./i18n.js";
@@ -69,7 +69,7 @@ export default class Commande {
           .child(v_flex().flex_1().min_w(0).gap(2)
             .child(div().font_family(DECO).font_weight(700).text_size(18).text_color(P.ink).child(h.name))
             .child(txt(h.epithet, 13, P.inkSoft, 800))
-            .child(txt(`${t("race")[h.race]} · ${t("cls")[h.cls]}`, 12, P.inkFaint, 700))
+            .child(txt(heroKind(h), 12, P.inkFaint, 700))
             .child(txt(h.prog, 12, P.inkFaint, 700))
             .child(h_flex().gap(5).items_center().pt(2)
               .child(gem(st, `sel-${a.address}`, 9))

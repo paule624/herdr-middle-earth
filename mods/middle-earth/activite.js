@@ -20,8 +20,7 @@
 import { div, image } from "gpui-kit";
 import { home, readTextFile } from "herdr";
 import { P, TITRE, ART, hash } from "./kit.js";
-import { CREATURES } from "./creatures-data.js";
-import { HEROES } from "./heros-data.js";
+import { CREATURES } from "./bestiaire-data.js";
 import { t as tr } from "./i18n.js";
 import { demoActivity } from "./demo.js";
 
@@ -42,7 +41,7 @@ import { demoActivity } from "./demo.js";
  */
 /** @typedef {"champ" | "foret" | "palantir" | "combat" | "mine" | "chasse" | "medite" | "test"} Scene */
 
-const CRE = `${ART}/creatures`;
+const CRE = `${ART}/bestiaire`;
 const FX = `${ART}/effets`;
 const POLL = 1000;
 const STABLE = 6000, HOLD = 15000;             // a scene on the spot
@@ -52,19 +51,15 @@ const BLOWS = 4, BOSS_BLOWS = 8, BOSS_AFTER = 3;
 const RESULT = 5000;
 const SCENE_OF = { pense: "metier", commande: "metier", eclaire: "foret", web: "palantir", code: "combat", medite: "medite", test: "test" };
 export const TRAVEL = new Set(["champ", "foret", "palantir", "combat", "mine", "chasse"]);
-// each hero's trade (for commands and thinking), chosen so its one action gesture fits: axes and
-// hammers mine, bows and daggers shoot at targets, mages read the palantír, priests bless the fields,
-// and hobbits, whatever their gear, work the fields
-const TRADE = { guerrier: "mine", artificier: "mine", rodeur: "chasse", voleur: "chasse", mage: "palantir", pretre: "champ" };
-export const tradeOf = (h) => (h.small ? "champ" : TRADE[h.cls] ?? "champ");
+// each hero's trade (for commands and thinking) comes with its character (compagnie-data.js),
+// chosen so its gesture fits: axes mine, swords and bows drill at a target, staves and elven light
+// gaze into the palantír, spades work the fields
+export const tradeOf = (h) => h.trade ?? "chasse";
 // each region's foes: the Shire and Bree (wargs, goblins), Rivendell and Isengard (orcs, goblins,
 // a spectre near the Moria), Rohan and Gondor (orcs, Uruk-hai, wargs)
 const FOES = { 1: ["loup", "gobelin", "loup"], 2: ["orque", "gobelin", "spectre", "orque"], 3: ["orque", "uruk", "loup", "uruk"] };
-// orcs are drawn with the orc heroes' sprites, front-facing: their "work" loop is their attack
-const ORC = { orque: "orc-rogue", uruk: "orc-warrior" };
-// which side each sprite's gesture strikes (its bow, its spell): the elf archer draws to the left
-const FACE = { "elf-ranger": -1 };
-export const faceOf = (h) => FACE[h.base] ?? 1;
+// every gesture of the cast strikes to the right (the figures face the viewer, weapons out right)
+export const faceOf = (_h) => 1;
 const boss = (s) => (s?.errTache ?? 0) >= BOSS_AFTER;
 const blowsFor = (s) => (boss(s) ? BOSS_BLOWS : BLOWS);
 const recent = (t, ms) => Boolean(t) && Date.now() - t < ms;
@@ -215,9 +210,9 @@ export class Activites {
       }
       if (night) out.push(div().absolute().left(-36).top(head + 6).w(72).h(60).rounded(36).bg("#ffb04a").opacity(0.16));
     }
-    if (here && sc === "chasse") {
-      // arrows (or knives) flying to the target, 76 px to the right
-      const knife = u.h.cls === "voleur";
+    if (here && sc === "chasse" && u.h.item === "bow") {
+      // arrows flying to the target, 76 px to the right
+      const knife = false;
       const f = faceOf(u.h);
       for (let k = 0; k < 2; k++) {
         const per = 1250 + k * 160 + k0 / 3;
@@ -253,11 +248,11 @@ export class Activites {
         .child(div().absolute().left(7).top(1).w(3).h(3).bg("#ffffffaa")));
     }
     if (sc === "medite") {
-      out.push(image(`${FX}/halo.svg`).id(`halo-${addr}`).absolute().left(-34).top(-46).w(68).h(40).opacity(0.7)
+      out.push(image(`${FX}/halo.png`).id(`halo-${addr}`).absolute().left(-33).top(-30).w(66).h(36).opacity(0.7)
         .loop("opacity", { from: 0.25, to: 0.8, period: 2400 }));
       for (let k = 0; k < 3; k++) {
         const per = 3600, y0 = -40;
-        out.push(image(`${FX}/etincelle.svg`).id(`rune-${addr}-${k}`).absolute().left(-30).top(y0).size(10)
+        out.push(image(`${FX}/etincelle.png`).id(`rune-${addr}-${k}`).absolute().left(-30).top(y0).w(15).h(15)
           .loop("left", { from: -38 + k * 8, to: 30 - k * 8, period: per + k * 500 })
           .loop("top", { from: y0 - 18 + k * 6, to: y0 + 8 - k * 4, period: (per + k * 500) / 2 })
           .loop("opacity", { from: 0.3, to: 1, period: 900 + k * 200 }));
@@ -276,7 +271,7 @@ export class Activites {
     }
     const says = [];
     if (recent(s?.commitT, 4000)) {
-      out.push(image(`${FX}/ic-parchemin.svg`).id(`sceau-${addr}`).absolute().left(-9).top(head - 30).size(18)
+      out.push(image(`${FX}/sceau.png`).id(`sceau-${addr}`).absolute().left(-12).top(head - 30).w(24).h(24)
         .loop("top", { from: head - 24, to: head - 34, period: 1400 }));
       says.push([tr("sealed"), "#f6e3a8", P.ink]);
     }
@@ -310,7 +305,8 @@ export class Activites {
     if (sc !== "combat" && !dummy) return null;
     const side = faceOf(u.h);
     const big = !dummy && boss(s);
-    const x = Math.round(u.x + side * (sc === "chasse" ? 80 : big ? 84 : 52)), y = Math.round(u.y + (sc === "chasse" ? 2 : 10));
+    const reach = sc === "chasse" ? (u.h.item === "bow" ? 84 : 46) : big ? 84 : 52;      // an archer shoots from afar
+    const x = Math.round(u.x + side * reach), y = Math.round(u.y + (sc === "chasse" ? 2 : 10));
     const kids = dummy ? this.dummy(u, s, night ? "-n" : "", side) : this.fight(u, s, night ? "-n" : "", side, t);
     return { z: y + 3, el: div().absolute().left(x).top(y).w(0).h(0).children(kids) };
   }
@@ -335,20 +331,7 @@ export class Activites {
     const hit = now - h.at < 900;
     const out = [];
     let top = 60;
-    if (ORC[sp]) {
-      // an orc: the orc heroes' attack loop, front-facing; a white flash when struck
-      const key = ORC[sp], A = HEROES[key]?.anims;
-      const an = hit ? A?.idle : A?.work;
-      if (an) {
-        const k = Math.floor(((t + (hash(addr) % 997)) / 1000) * an.fps) % an.n;
-        const sc = 0.92;
-        const w = Math.round(an.w * sc), hh = Math.round(an.h * sc), ax = Math.round(an.ax * sc), ay = Math.round(an.ay * sc);
-        top = ay;
-        out.push(div().absolute().left(-ax).top(-ay + 4).w(w).h(hh).children(Array.from({ length: an.n }, (_, i) =>
-          image(`${ART}/heros/${key}/${hit ? "idle" : "work"}/${String(i).padStart(2, "0")}${sfx}.png`).absolute().left(0).top(0).w(w).h(hh).opacity(i === k ? 1 : 0))));
-        if (hit) out.push(div().id(`impact-${addr}`).absolute().left(-8).top(-ay / 2 - 4).size(16).rounded(8).bg("#fff6d8").loop("opacity", { from: 1, to: 0, period: 450 }));
-      }
-    } else {
+    {
       const D = CREATURES[sp];
       if (!D) return [];
       const g = side > 0 ? "" : "-g";
@@ -370,11 +353,7 @@ export class Activites {
     out.push(div().absolute().left(-40).top(-top - 24).w(80).flex().justify_center()
       .child(div().px(4).rounded(2).bg("#3a0f0ccc").font_family(TITRE).font_weight(700).text_size(10).text_color("#f2b8a8").child(tr("foes")[sp] ?? sp)));
     for (const f of h.felled) {
-      if (ORC[f.species]) {
-        const key = ORC[f.species], I = HEROES[key]?.stand ?? { w: 60, h: 90, ax: 30, ay: 88 };
-        out.push(image(`${ART}/heros/${key}/stand${sfx}.png`).id(`chute-${addr}-${f.at}`).absolute().left(14 - I.ax).top(-I.ay).w(I.w).h(I.h)
-          .loop("opacity", { from: 0.9, to: 0, period: 1300 }).loop("top", { from: -I.ay, to: -I.ay + 18, period: 1300 }));
-      } else {
+      {
         const F = CREATURES[f.species];
         if (!F) continue;
         const p = F.touche;

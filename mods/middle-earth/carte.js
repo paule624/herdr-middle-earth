@@ -13,17 +13,17 @@
 // Around them the world lives (vie.js). Day and night follow the clock. The "Animations" switch
 // (shared "tdm.anim") freezes everything.
 //
-// Heroes, buildings, creatures, rings and markers: World of Codecraft's art (MIT, Kevin Pardo).
+// The cast, creatures, effects and ground are this project's own pixel art (tools/compagnie.py,
+// tools/bestiaire.py, tools/terre.py); the buildings are World of Codecraft's (MIT, Kevin Pardo).
 // The ground (terre/*.png) is drawn by tools/terre.py.
 
 import { div, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { run, settings, shared, setShared, nextCommand, props, window as appWindow } from "herdr";
 import { P, TITRE, ART, txt, heroOf, heroLine, isNight, keepRoster, hash, lesAgents, agir, zoom } from "./kit.js";
-import { HEROES } from "./heros-data.js";
-import { CREATURES } from "./creatures-data.js";
+import { CREATURES } from "./bestiaire-data.js";
 import { WORLD, BRIDGE } from "./terre-data.js";
-import { REGIONS, FIRES, Mobilite, walkAnim, roadAt } from "./monde.js";
+import { REGIONS, FIRES, Mobilite, roadAt } from "./monde.js";
 import { Activites, TRAVEL } from "./activite.js";
 import { vie, vieSig } from "./vie.js";
 import { t as tr, detectLang } from "./i18n.js";
@@ -138,18 +138,16 @@ export default class Carte {
   }
 
   /** One hero: rings, sprite frames (all stacked, one shown), markers, scene effects, name, hit box. */
-  hero(u, anim, t, night, live, here) {
+  hero(u, t, night, live, here) {
     const { a, h } = u;
-    const H = HEROES[h.key] ?? HEROES[h.base];
-    const name = H?.anims?.[anim] ? anim : "idle";
-    const info = H?.anims?.[name] ?? { w: 50, h: 85, ax: 25, ay: 83, fps: 1, n: 1 };
-    const sc = h.small ? 0.66 : 1;
-    const w = Math.round(info.w * sc), hh = Math.round(info.h * sc), ax = Math.round(info.ax * sc), ay = Math.round(info.ay * sc);
-    const k = live && u.seen ? Math.floor(((t + (h.seed % 997)) / 1000) * info.fps) % info.n : 0;
-    const sfx = night ? "-n" : "";
-    const dir = `${ART}/heros/${h.key}/${name}`;
+    const { frames, fps, mirror } = u.pose;
+    // the cast's figures: 24 art px shown at 72 px (3 px per pixel, like the ground), feet at the bottom
+    const w = 72, hh = 72, ax = 36, ay = 70, sc = h.small ? 0.8 : 1;
+    const k = live && u.seen && fps ? Math.floor(((t + (h.seed % 997)) / 1000) * fps) % frames.length : 0;
+    const sfx = `${mirror ? "-g" : ""}${night ? "-n" : ""}`;
+    const dir = `${ART}/compagnie/${h.id}`;
     const st = a.status;
-    const head = -ay;
+    const head = -ay + (h.small ? 18 : 4);
     const id = a.address;
     const lp = (el, fn) => (live ? fn(el) : el);
     // the feet point goes to the end of the current leg, natively, over the leg's remaining time:
@@ -163,25 +161,24 @@ export default class Carte {
       .transition("top", { duration: dur, easing: "linear" });
     // a soft shadow under the feet
     el = el.child(div().absolute().left(-Math.round(16 * sc)).top(-4).w(Math.round(32 * sc)).h(8).rounded(8).bg("#00000033"));
-    if (a.focused) el = el.child(image(`${ART}/monde/ring-selected.png`).absolute().left(-30).top(-17).w(60).h(33));
-    if (st === "blocked") el = el.child(lp(image(`${ART}/monde/ring-blocked.png`).id(`rb-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.25, to: 1, period: 480 })));
-    if (st === "done" && here) el = el.child(lp(image(`${ART}/monde/ring-done.png`).id(`rd-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.45, to: 1, period: 1100 })));
+    if (a.focused) el = el.child(image(`${ART}/effets/ring-selected.png`).absolute().left(-30).top(-17).w(60).h(33));
+    if (st === "blocked") el = el.child(lp(image(`${ART}/effets/ring-blocked.png`).id(`rb-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.25, to: 1, period: 480 })));
+    if (st === "done" && here) el = el.child(lp(image(`${ART}/effets/ring-done.png`).id(`rd-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.45, to: 1, period: 1100 })));
     el = el.child(div().absolute().left(-ax).top(-ay).w(w).h(hh)
-      .children(Array.from({ length: info.n }, (_, i) =>
-        image(`${dir}/${String(i).padStart(2, "0")}${sfx}.png`).absolute().left(0).top(0).w(w).h(hh).opacity(i === k ? 1 : 0))));
+      .children(frames.map((f, i) => image(`${dir}/${f}${sfx}.png`).absolute().left(0).top(0).w(w).h(hh).opacity(i === k ? 1 : 0))));
     if (st === "blocked") {
-      el = el.child(lp(image(`${ART}/monde/m-blocked.png`).id(`mb-${id}`).absolute().left(-12).top(head - 42).w(24).h(38),
+      el = el.child(lp(image(`${ART}/effets/m-blocked.png`).id(`mb-${id}`).absolute().left(-12).top(head - 42).w(24).h(39),
         (e) => e.loop("top", { from: head - 42, to: head - 50, period: 500 })));
       el = el.child(div().id(`cri-${id}`).absolute().left(18).top(head - 4).h(22).px(6).rounded(3).bg(P.parchHi).border(1).border_color(P.leatherHi)
         .flex().items_center().whitespace_nowrap().font_family(TITRE).font_weight(700).text_size(12).text_color(P.red)
         .when(live, (e) => e.frames(tr("help"), 1100)).when(!live, (e) => e.child(tr("help")[1])));
     }
     if (st === "done" && here) {
-      el = el.child(lp(image(`${ART}/monde/m-done.png`).id(`md-${id}`).absolute().left(-14).top(head - 42).w(28).h(38),
+      el = el.child(lp(image(`${ART}/effets/m-done.png`).id(`md-${id}`).absolute().left(-14).top(head - 42).w(27).h(39),
         (e) => e.loop("top", { from: head - 40, to: head - 48, period: 900 })));
     }
     if (st === "idle" && here && live) {
-      el = el.child(image(`${V}/z.svg`).id(`z-${id}`).absolute().left(12).top(head).w(8).h(8)
+      el = el.child(image(`${ART}/effets/z.png`).id(`z-${id}`).absolute().left(12).top(head).w(15).h(15)
         .loop("top", { from: head + 10, to: head - 14, period: 2600 }).loop("opacity", { from: 1, to: 0, period: 2600 }));
     }
     if (live && st === "working") el = el.children(this.act.layers({ a, h, x: u.x, y: u.y }, head, night, here));
@@ -246,7 +243,7 @@ export default class Carte {
     return { z: y, el: div().id(`nazgul-${u.a.address}`).absolute().left(x).top(y).w(0).h(0)
       .when(live, (e) => e.loop("left", { from: x - 26, to: x + 6, period: 5200 }))
       .child(div().absolute().left(-30).top(-12).w(60).h(22).rounded(11).bg("#000000").opacity(0.35))
-      .child(image(`${ART}/creatures/spectre/pret-g${night ? "-n" : ""}.png`).id(`nz-${u.a.address}`).absolute().left(-D.ax).top(-D.ay).w(D.w).h(D.h).opacity(0.9)
+      .child(image(`${ART}/bestiaire/spectre/pret-g${night ? "-n" : ""}.png`).id(`nz-${u.a.address}`).absolute().left(-D.ax).top(-D.ay).w(D.w).h(D.h).opacity(0.9)
         .when(live, (e) => e.loop("opacity", { from: 0.55, to: 0.95, period: 1600 })))
       .child(div().absolute().left(-40).top(-D.ay - 22).w(80).flex().justify_center()
         .child(div().px(4).rounded(2).bg("#120a14dd").border(1).border_color("#5a2030").font_family(TITRE).font_weight(700).text_size(10).text_color("#e08a8a").child(tr("nazgul")))) };
@@ -288,12 +285,12 @@ export default class Carte {
   }
 
   fire(i, x, y, night, live) {
-    const flame = (n, from, to) => image(`${V}/flamme-${n}.svg`).id(`flamme-${i}-${n}`).absolute().left(17).top(-4).w(20).h(32)
+    const flame = (n, from, to) => image(`${ART}/effets/flamme-${n}.png`).id(`flamme-${i}-${n}`).absolute().left(14).top(-2).w(28).h(28)
       .opacity(n === "a" ? 1 : 0).when(live, (e) => e.loop("opacity", { from, to, period: 360 + i * 40, easing: "linear" }));
     return div().absolute().left(x - 28).top(y - 40).w(56).h(52)
       .child(div().id(`lueur-${i}`).absolute().left(-30).top(-14).w(116).h(78).rounded(58).bg("#ffb04a").opacity(night ? 0.3 : 0.12)
         .when(live, (e) => e.loop("opacity", { from: night ? 0.22 : 0.08, to: night ? 0.34 : 0.15, period: 700 + i * 90 })))
-      .child(image(`${V}/feu-camp.svg`).absolute().left(0).top(-6).w(56).h(48))
+      .child(image(`${ART}/effets/feu-camp.png`).absolute().left(1).top(22).w(54).h(30))
       .child(flame("a", -6, 7)).child(flame("b", 7, -6));
   }
 
@@ -312,7 +309,7 @@ export default class Carte {
       const { u, group, goal } = w;
       const addr = u.a.address;
       alive.add(addr);
-      const speed = ((HEROES[u.h.key] ?? HEROES[u.h.base])?.speed ?? 45) * (u.h.small ? 0.7 : 1);
+      const speed = u.h.small ? 30 : 42;                       // px/s: hobbits have short legs
       const R = REGIONS[u.h.region] ?? REGIONS[1];
       let m;
       if (group === "halte") m = this.mob.halt(addr, t) ?? this.mob.go(addr, R.feu[0], group, speed, t, live, R.feu[0]);
@@ -323,12 +320,22 @@ export default class Carte {
       const walking = Boolean(p.leg);
       const here = !walking && dist([p.x, p.y], m.goal) < 3;
       const scene = u.a.status === "working" ? this.act.scene(addr) : null;
-      let anim;
-      if (walking) anim = walkAnim(p.leg.b[0] - p.leg.a[0], p.leg.b[1] - p.leg.a[1]);
-      else if (u.a.status === "working") anim = (scene && (here || group === "sur-place") && this.act.anim(addr, u.h)) || "idle";
-      else if (u.a.status === "idle" && here) anim = "rest";
-      else anim = "idle";
-      return { ...u, m, leg: p.leg, x: p.x, y: p.y, walking, here: here || group === "sur-place", anim, scene: walking ? null : scene };
+      // the pose: two frames and their pace, mirrored when walking left
+      const st = u.a.status, there = here || group === "sur-place";
+      let frames = ["still"], fps = 0;
+      if (walking) { frames = ["walk-a", "walk-b"]; fps = 4; }
+      else if (st === "blocked") frames = ["blocked"];
+      else if (st === "done") frames = here ? ["done"] : ["still"];
+      else if (st === "working") {
+        if (scene && there) {
+          if (scene === "foret") frames = ["still"];
+          else if (scene === "medite") { frames = ["idle-a", "idle-b"]; fps = 1.2; }
+          else if (scene === "palantir" && !["staff", "light", "book"].includes(u.h.item)) frames = ["still"];
+          else { frames = ["work-a", "work-b"]; fps = 2.6; }
+        }
+      } else if (here) { frames = ["idle-a", "idle-b"]; fps = 1.3; }   // by the fire
+      const pose = { frames, fps, mirror: walking && p.leg.b[0] - p.leg.a[0] < 0 };
+      return { ...u, m, leg: p.leg, x: p.x, y: p.y, walking, here: there, pose, scene: walking ? null : scene };
     });
     this.mob.keep(alive);
     this.demo = list.some((a) => a.address.startsWith("demo-"));
@@ -364,14 +371,12 @@ export default class Carte {
     this.anims = [];
     for (const u of units) {
       u.seen = seen(u.x, u.y);
-      const H = HEROES[u.h.key] ?? HEROES[u.h.base];
-      const info = H?.anims?.[u.anim] ?? H?.anims?.idle;
-      this.anims.push({ id: u.a.address, fps: u.seen && info ? info.fps : 0, n: info?.n ?? 1, ph: u.h.seed % 997, m: u.m });
+      this.anims.push({ id: u.a.address, fps: u.seen ? u.pose.fps : 0, n: u.pose.frames.length, ph: u.h.seed % 997, m: u.m });
       if (u.seen && u.scene === "combat" && u.here) this.anims.push({ id: `foe-${u.a.address}`, fps: 8, n: 6, ph: u.h.seed % 997 });
     }
     this.vieOn = live;
     for (const u of units) {
-      things.push({ z: u.y, el: this.hero(u, u.anim, t, night, live, u.here) });
+      things.push({ z: u.y, el: this.hero(u, t, night, live, u.here) });
       const c = live && u.a.status === "working" ? this.act.creature(u, night, u.here && !u.walking, t) : null;
       if (c) things.push(c);
       const nz = u.a.status === "blocked" ? this.nazgul(u, night, live) : null;

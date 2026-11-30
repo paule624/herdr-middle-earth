@@ -21,8 +21,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Third-party parts keep their own licences:
-- mods/terre-du-milieu/art/heros, art/creatures, art/village, art/monde, art/effets
-  (halo, etincelle, ic-parchemin), the h-*.svg portraits and integrations/claude-code/
-  tdm-activity.py come from or are adapted from World of Codecraft by Kevin Pardo, MIT:
-  see mods/terre-du-milieu/LICENSE-world-of-codecraft.txt.
-- mods/terre-du-milieu/fonts: SIL Open Font License 1.1 (OFL-*.txt).
+- mods/middle-earth/art/village (the isometric buildings) and
+  integrations/claude-code/middle-earth-activity.py come from or are adapted from World of
+  Codecraft by Kevin Pardo, MIT: see mods/middle-earth/LICENSE-world-of-codecraft.txt.
+- mods/middle-earth/fonts: SIL Open Font License 1.1 (OFL-*.txt).

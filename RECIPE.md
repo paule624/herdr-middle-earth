@@ -49,8 +49,9 @@ chosen hero's card.
   Gimli, Frodo, Sam, Boromir, Merry, Pippin, Galadriel, Elrond, Arwen, Bilbo, Éowyn, Faramir,
   Théoden, Thorin, Saruman, Radagast, Éomer, Haldir, Balin, Glorfindel, Celeborn; a 25th is
   "Gandalf II"). The assignment is kept in shared state `tdm.roster` while the terminal lives.
-  Each has a sprite, a home region (1 Shire/Bree, 2 Rivendell/Isengard, 3 Rohan/Erebor/Gondor)
-  and hobbits are drawn at 66 %.
+  Each has its own 24 x 24 chibi figure (`art/compagnie/<id>/`, shown at 72 px), its gear
+  (staff, sword, bow, axe, elven light, spade, quill), its trade and a home region (1
+  Shire/Bree, 2 Rivendell/Isengard, 3 Rohan/Erebor/Gondor); hobbits are shorter.
 - **Status (Herdr):** idle → walks to its region's fire and sits (`rest`), "z" rising; done →
   walks to its region's hall (the Prancing Pony, Rivendell, Minas Tirith), gold ring and "?";
   blocked → halts where it stands, pulsing red ring, "!" bobbing, a bubble alternating "À
@@ -80,8 +81,11 @@ chosen hero's card.
   pushes, Nazgûl; 40 kept in the mod's localStorage.
 - **Clicks:** a hero, a portrait or a "!" pill focuses its terminal; a realm or quest selects
   it; "Aller" / "Suivant ». In the demo, clicks do nothing (its heroes have no terminal).
-- **Portraits** everywhere are a bust cut from the hero's own map sprite (`stand.png`, the top
-  57 %), so the bar, the realms, the card and the pane header always show the hero of the map.
+- **Portraits** everywhere are the head and shoulders of the hero's own figure (`still.png`),
+  so the bar, the realms, the card and the pane header always show the hero of the map.
+- **Poses:** walking `walk-a`/`walk-b` at 4 fps (mirrored when going left), working at its
+  place `work-a`/`work-b` at 2.6 fps, resting or meditating `idle-a`/`idle-b` (eyes closed, a
+  pipe for Gandalf and Bilbo), `blocked` (arms up, mouth open), `done` (gear raised, a smile).
 - **Day and night:** night from 20:00 to 07:00: a blue wash over the ground, lit windows
   (`iso-*-nuit.svg`), night sprites (`-n`), brighter fire glows, guards' lanterns.
 - **Animations off:** everything freezes on its first frame, no timers.
@@ -104,10 +108,10 @@ chosen hero's card.
   `nextCommand()`, `readTextFile`, `home()`, `exec` (once, `sh`, for the language),
   `window()`, `settings().zoom`, `run("agent.focus" | "agent.next" | "space.select" |
   "tab.select" | "tab.new" | "space.new" | "pane.*")`.
-- **Art:** World of Codecraft's heroes (elves, dwarves, men; orcs as foes), creatures,
-  isometric buildings, rings and markers (MIT); the elf mage repainted grey, white and brown by
-  `tools/teintes.py`; the ground by `tools/terre.py`; banners and ornaments by `tools/gen.py`;
-  the eagle by `tools/aigle.py`; the ring by `tools/anneau.py`. Fonts Cinzel, Cinzel Decorative, Alegreya Sans (OFL).
+- **Art:** the Fellowship by `tools/compagnie.py`; foes (orc, Uruk-hai, goblin, warg, wraith,
+  cave troll), the dummy, villagers, animals and effects by `tools/bestiaire.py`; the ground by
+  `tools/terre.py`; banners and ornaments by `tools/gen.py`; the eagle by `tools/aigle.py`; the
+  ring by `tools/anneau.py`; the isometric buildings from World of Codecraft (MIT). Fonts Cinzel, Cinzel Decorative, Alegreya Sans (OFL).
 - **Hook:** `integrations/claude-code/middle-earth-activity.py` writes
   `~/.local/state/middle-earth/<HC_TERMINAL_ID>.json`: `act` (pense, eclaire, code,
   commande, test, web, medite, fini), `coups`, `err`, `errT`, `errTache`, `subs`, `tache`,
@@ -125,10 +129,11 @@ chosen hero's card.
   costs far more.
 - **Two-frame swaps** (flames, crows, the eagle, the dummy, creature poses) are two clamped
   opacity loops in step (`-6 → 7` and `7 → -6`, linear).
-- **Gesture sides:** WoC's action loops are front-facing and strike one side; the elf ranger
-  aims left. Put targets and foes on that side.
-- **No pickaxe or hoe animation exists:** each hero plays its class's action loop at the right
-  place, with particles; trades are chosen so the gesture fits.
+- **Gesture sides:** every figure faces the viewer and strikes to the right: targets and foes
+  stand on its right (an archer's target farther away). Creature files face left, "-g" right.
+- **Trades follow the gear,** so the work frames always show the right gesture: axes mine,
+  swords and bows drill at a target, staves and elven light gaze into the palantír, the spade
+  works the fields.
 - **`setShared` from render** only when the value changes (`tdm.view`), positions at most once
   a second (`tdm.pos`), or every mod redraws in a loop.
 - **A mod reload stops its tasks:** camera commands right after an install may be missed.

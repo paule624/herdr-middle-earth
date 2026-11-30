@@ -3,13 +3,13 @@
 // step, a stag grazes by the Old Forest, fish leap in the Brandywine, sparrows cross the Shire, a
 // crow keeps watch on Isengard, guards walk before Edoras and Minas Tirith (with a lantern at night),
 // and chimneys smoke. Positions follow the clock (redrawn by the map's frame timer).
-// Sprites: World of Codecraft's creatures (MIT, Kevin Pardo); files face left, "-g" right, "-n" night.
+// Sprites: this project's bestiary (tools/bestiaire.py); files face left, "-g" right, "-n" night.
 
 import { div, image } from "gpui-kit";
 import { ART } from "./kit.js";
-import { CREATURES } from "./creatures-data.js";
+import { CREATURES } from "./bestiaire-data.js";
 
-const CRE = `${ART}/creatures`;
+const CRE = `${ART}/bestiaire`;
 
 /** A creature pose drawn with its feet at (x, y). */
 function pose(sp, p, x, y, right, night, id) {

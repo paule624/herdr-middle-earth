@@ -9,23 +9,21 @@
  * @typedef {object} Hero
  * @property {string} name        "Gandalf", "Frodon" (a 25th agent: "Gandalf II")
  * @property {string} epithet     "le Gris", "fils d'Arathorn"
- * @property {Classe} cls         its gesture class (decides its trade and its action loop)
- * @property {string} race        "humain" | "elfe" | "nain" | "istar" (wizards)
- * @property {boolean} small      a hobbit, drawn at 66 %
+ * @property {string} id          sprite folder in art/compagnie ("gandalf")
+ * @property {string} race        "istar" | "humain" | "elfe" | "nain" | "hobbit"
+ * @property {string} item        what it holds: staff, sword, bow, axe, light, spade, book
+ * @property {"palantir" | "mine" | "chasse" | "champ"} trade  where it works for commands and thinking
+ * @property {boolean} small      a hobbit
  * @property {1 | 2 | 3} region   1 the Shire and Bree, 2 Rivendell and Isengard, 3 Rohan, Erebor, Gondor
  * @property {string} prog        the program's name ("Claude Code")
  * @property {number} seed        a stable hash of the terminal's address
- * @property {string} key         sprite folder in art/heros ("elf-mage-gris")
- * @property {string} base        the sprite it was repainted from, or itself ("elf-mage")
- * @property {string} portrait    legacy pixel portrait path (unused since portraits are cut from sprites)
  */
-/** @typedef {"mage" | "guerrier" | "rodeur" | "pretre" | "artificier" | "voleur"} Classe */
 
 import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { agents, spaces, shared, setShared, run, settings } from "herdr";
 import { isDemo, demoAgents, demoSpaces } from "./demo.js";
-import { HEROES } from "./heros-data.js";
+import { COMPAGNIE } from "./compagnie-data.js";
 import { t, lang } from "./i18n.js";
 
 export const ART = "mods/middle-earth/art";
@@ -70,30 +68,30 @@ export const agir = (cmd, args) => (isDemo() ? null : run(cmd, args));
 // appear; a name stays with its terminal while it lives (shared "tdm.roster"). Hobbits are men
 // drawn smaller.
 const ROSTER = [
-  { fr: "Gandalf", en: "Gandalf", efr: "le Gris", een: "the Grey", sprite: "elf-mage-gris" },
-  { fr: "Aragorn", en: "Aragorn", efr: "fils d'Arathorn", een: "son of Arathorn", sprite: "human-ranger" },
-  { fr: "Legolas", en: "Legolas", efr: "Vertefeuille", een: "Greenleaf", sprite: "elf-ranger" },
-  { fr: "Gimli", en: "Gimli", efr: "fils de Glóin", een: "son of Glóin", sprite: "dwarf-warrior" },
-  { fr: "Frodon", en: "Frodo", efr: "Sacquet", een: "Baggins", sprite: "human-ranger", small: true },
-  { fr: "Sam", en: "Sam", efr: "Gamegie", een: "Gamgee", sprite: "human-artificer", small: true },
-  { fr: "Boromir", en: "Boromir", efr: "fils de Denethor", een: "son of Denethor", sprite: "human-warrior" },
-  { fr: "Merry", en: "Merry", efr: "Brandebouc", een: "Brandybuck", sprite: "human-warrior", small: true },
-  { fr: "Pippin", en: "Pippin", efr: "Touque", een: "Took", sprite: "human-rogue", small: true },
-  { fr: "Galadriel", en: "Galadriel", efr: "dame de la Lórien", een: "Lady of Lórien", sprite: "elf-priest" },
-  { fr: "Elrond", en: "Elrond", efr: "seigneur de Fondcombe", een: "Lord of Rivendell", sprite: "elf-mage" },
-  { fr: "Arwen", en: "Arwen", efr: "Undómiel", een: "Undómiel", sprite: "elf-priest" },
-  { fr: "Bilbon", en: "Bilbo", efr: "Sacquet", een: "Baggins", sprite: "human-artificer", small: true },
-  { fr: "Éowyn", en: "Éowyn", efr: "du Rohan", een: "of Rohan", sprite: "elf-warrior" },
-  { fr: "Faramir", en: "Faramir", efr: "capitaine du Gondor", een: "Captain of Gondor", sprite: "human-ranger" },
-  { fr: "Théoden", en: "Théoden", efr: "roi du Rohan", een: "King of Rohan", sprite: "human-warrior" },
-  { fr: "Thorin", en: "Thorin", efr: "Écu-de-Chêne", een: "Oakenshield", sprite: "dwarf-warrior" },
-  { fr: "Saroumane", en: "Saruman", efr: "le Blanc", een: "the White", sprite: "elf-mage-blanc" },
-  { fr: "Radagast", en: "Radagast", efr: "le Brun", een: "the Brown", sprite: "elf-mage-brun" },
-  { fr: "Éomer", en: "Éomer", efr: "maréchal du Rohan", een: "Marshal of Rohan", sprite: "human-warrior" },
-  { fr: "Haldir", en: "Haldir", efr: "de la Lórien", een: "of Lórien", sprite: "elf-ranger" },
-  { fr: "Balin", en: "Balin", efr: "fils de Fundin", een: "son of Fundin", sprite: "dwarf-priest" },
-  { fr: "Glorfindel", en: "Glorfindel", efr: "de Fondcombe", een: "of Rivendell", sprite: "elf-warrior" },
-  { fr: "Celeborn", en: "Celeborn", efr: "seigneur de la Lórien", een: "Lord of Lórien", sprite: "elf-priest" },
+  { fr: "Gandalf", en: "Gandalf", efr: "le Gris", een: "the Grey", id: "gandalf" },
+  { fr: "Aragorn", en: "Aragorn", efr: "fils d'Arathorn", een: "son of Arathorn", id: "aragorn" },
+  { fr: "Legolas", en: "Legolas", efr: "Vertefeuille", een: "Greenleaf", id: "legolas" },
+  { fr: "Gimli", en: "Gimli", efr: "fils de Glóin", een: "son of Glóin", id: "gimli" },
+  { fr: "Frodon", en: "Frodo", efr: "Sacquet", een: "Baggins", id: "frodon" },
+  { fr: "Sam", en: "Sam", efr: "Gamegie", een: "Gamgee", id: "sam" },
+  { fr: "Boromir", en: "Boromir", efr: "fils de Denethor", een: "son of Denethor", id: "boromir" },
+  { fr: "Merry", en: "Merry", efr: "Brandebouc", een: "Brandybuck", id: "merry" },
+  { fr: "Pippin", en: "Pippin", efr: "Touque", een: "Took", id: "pippin" },
+  { fr: "Galadriel", en: "Galadriel", efr: "dame de la Lórien", een: "Lady of Lórien", id: "galadriel" },
+  { fr: "Elrond", en: "Elrond", efr: "seigneur de Fondcombe", een: "Lord of Rivendell", id: "elrond" },
+  { fr: "Arwen", en: "Arwen", efr: "Undómiel", een: "Undómiel", id: "arwen" },
+  { fr: "Bilbon", en: "Bilbo", efr: "Sacquet", een: "Baggins", id: "bilbon" },
+  { fr: "Éowyn", en: "Éowyn", efr: "du Rohan", een: "of Rohan", id: "eowyn" },
+  { fr: "Faramir", en: "Faramir", efr: "capitaine du Gondor", een: "Captain of Gondor", id: "faramir" },
+  { fr: "Théoden", en: "Théoden", efr: "roi du Rohan", een: "King of Rohan", id: "theoden" },
+  { fr: "Thorin", en: "Thorin", efr: "Écu-de-Chêne", een: "Oakenshield", id: "thorin" },
+  { fr: "Saroumane", en: "Saruman", efr: "le Blanc", een: "the White", id: "saroumane" },
+  { fr: "Radagast", en: "Radagast", efr: "le Brun", een: "the Brown", id: "radagast" },
+  { fr: "Éomer", en: "Éomer", efr: "maréchal du Rohan", een: "Marshal of Rohan", id: "eomer" },
+  { fr: "Haldir", en: "Haldir", efr: "de la Lórien", een: "of Lórien", id: "haldir" },
+  { fr: "Balin", en: "Balin", efr: "fils de Fundin", een: "son of Fundin", id: "balin" },
+  { fr: "Glorfindel", en: "Glorfindel", efr: "de Fondcombe", een: "of Rivendell", id: "glorfindel" },
+  { fr: "Celeborn", en: "Celeborn", efr: "seigneur de la Lórien", een: "Lord of Lórien", id: "celeborn" },
 ];
 // each hero's home region on the map (1 the Shire and Bree, 2 Rivendell and Isengard, 3 Rohan, Erebor, Gondor)
 const REGION = {
@@ -125,12 +123,15 @@ export function keepRoster() {
   if (JSON.stringify(next) !== JSON.stringify(shared(KEY) ?? {})) setShared(KEY, next);
 }
 
-// a sprite key is "<race>-<class>[-<repaint>]" (World of Codecraft's names); repainted ones are wizards
-const RACE_FR = { human: "humain", elf: "elfe", dwarf: "nain" };
-const CLS_FR = { mage: "mage", warrior: "guerrier", ranger: "rodeur", priest: "pretre", artificer: "artificier", rogue: "voleur" };
-const PORTRAIT_CLS = { mage: "mage", warrior: "guerrier", ranger: "rodeur", priest: "pretre", artificer: "artificier", rogue: "voleur" };
+// each character's people (for the card); the look, trade and gear come from compagnie-data.js
+const RACE = {
+  gandalf: "istar", saroumane: "istar", radagast: "istar",
+  aragorn: "humain", boromir: "humain", faramir: "humain", theoden: "humain", eomer: "humain", eowyn: "humain",
+  legolas: "elfe", galadriel: "elfe", elrond: "elfe", arwen: "elfe", haldir: "elfe", glorfindel: "elfe", celeborn: "elfe",
+  gimli: "nain", thorin: "nain", balin: "nain",
+  frodon: "hobbit", sam: "hobbit", merry: "hobbit", pippin: "hobbit", bilbon: "hobbit",
+};
 
-/** The hero who lives in a terminal. */
 /**
  * The hero who lives in a terminal (demo addresses "demo-N" are roster entry N).
  * @param {string} address
@@ -145,18 +146,18 @@ export function heroOf(address, program, app) {
   const en = lang() === "en";
   const lap = Math.floor(i / ROSTER.length);              // a 25th agent: "Gandalf II"
   const num = lap ? ` ${["", "II", "III", "IV", "V"][Math.min(lap, 4)]}` : "";
-  const [raceEn, clsEn, paint] = r.sprite.split("-");
-  const race = paint ? "istar" : RACE_FR[raceEn];
+  const c = COMPAGNIE[r.id] ?? { small: false, item: "sword", trade: "chasse" };
   return {
-    name: (en ? r.en : r.fr) + num, epithet: en ? r.een : r.efr, cls: /** @type {Classe} */ (CLS_FR[clsEn]), race, small: Boolean(r.small),
+    name: (en ? r.en : r.fr) + num, epithet: en ? r.een : r.efr, id: r.id, race: RACE[r.id] ?? "humain",
+    item: c.item, trade: c.trade, small: c.small,
     region: /** @type {1 | 2 | 3} */ (REGION[r.en] ?? 1 + ((h >>> 4) % 3)),
     prog: program?.name ?? app ?? "", seed: h,
-    key: r.sprite, base: `${raceEn}-${clsEn}`,
-    portrait: paint ? `${ART}/h-${r.sprite}` : `${ART}/h-${RACE_FR[raceEn]}-${PORTRAIT_CLS[clsEn]}`,
   };
 }
 /** "Gandalf le Gris". @param {Hero} h */
 export const heroLine = (h) => `${h.name} ${h.epithet}`;
+/** "magicien · mage", "hobbit · jardinier". @param {Hero} h */
+export const heroKind = (h) => `${t("race")[h.race] ?? h.race} · ${t("gear")[h.item] ?? ""}`;
 
 // ------------------------------------------------------------------ pieces
 /** Text in Alegreya Sans. @param {unknown} s @param {number} [size] @param {Couleur} [color] @param {number} [weight] */
@@ -166,14 +167,12 @@ export const txt = (s, size = 14, color = /** @type {Couleur} */ (P.cream), weig
 export const title = (s, size = 16, color = /** @type {Couleur} */ (P.goldHi), face = TITRE) =>
   div().font_family(face).font_weight(700).text_size(size).text_color(color).child(String(s ?? ""));
 
-/** A hero's portrait: a bust cut from its own map sprite (so it always matches), `size` tall. */
+/** A hero's portrait: the head and shoulders of its own map sprite, `size` tall. */
 export function portrait(h, size = 27) {
-  const S = (HEROES[h.key] ?? HEROES[h.base])?.stand ?? { w: 50, h: 85 };
-  const bw = Math.round(size * 0.8);
-  const k = (size * 1.75) / S.h;                       // the top ~57 % of the figure: head and chest
-  const w = Math.round(S.w * k), hh = Math.round(S.h * k);
+  const bw = Math.round(size * 0.9);
+  const k = Math.round(size * 1.7);                    // the 24-px figure, cropped to its top ~60 %
   return div().flex_none().relative().w(bw).h(size).overflow_hidden()
-    .child(image(`${ART}/heros/${h.key}/stand.png`).absolute().left(Math.round((bw - w) / 2)).top(Math.round(size * 0.02)).w(w).h(hh));
+    .child(image(`${ART}/compagnie/${h.id}/still.png`).absolute().left(Math.round((bw - k) / 2)).top(-Math.round(size * 0.06)).w(k).h(k));
 }
 
 /** A small status jewel; "blocked" pulses. */

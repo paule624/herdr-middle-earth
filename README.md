@@ -79,10 +79,12 @@ forces the night.
 
 ## Rebuilding the art
 
-`tools/terre.py` paints the ground (pure Python, no dependencies), `tools/gen.py` the banners
-and ornaments, `tools/teintes.py` repaints the wizards (Gandalf's grey, Saruman's white,
-Radagast's brown) from the elf mage sprite, `tools/aigle.py` draws the eagle and
-`tools/anneau.py` the ring of the top bar.
+Everything is drawn by pure-Python scripts, no dependencies: `tools/compagnie.py` the
+Fellowship (24 x 24 chibi figures built from parts: body, hair, beard, headgear, cloak, gear, each
+with walk, work and rest frames, a blocked and a done pose), `tools/bestiaire.py` the foes,
+villagers, animals and effects in the same style, `tools/terre.py` the ground, `tools/gen.py`
+the banners and ornaments, `tools/aigle.py` the eagle and `tools/anneau.py` the ring of the top
+bar. One art pixel is 3 logical px everywhere.
 
 ## Development
 
@@ -95,7 +97,9 @@ your Herdr version.
 ## Credits and licences
 
 - Code, map and tools: MIT (see `LICENSE`).
-- Heroes, creatures, village buildings, rings and markers: from
+- The Fellowship, the foes, the villagers, the animals, the effects and the ground are this
+  project's own pixel art, drawn by the scripts in `tools/`.
+- The village buildings come from
   [World of Codecraft](https://github.com/kevinpardo/world-of-codecraft) by Kevin Pardo, MIT
   (`mods/middle-earth/LICENSE-world-of-codecraft.txt`). The activity hook is adapted from
   its `wocc-activity.py`.
