@@ -1,5 +1,5 @@
 #!/bin/sh
-# Remove Terre du Milieu from Herdr, and its Claude Code hook if it was installed.
+# Remove Middle-earth from Herdr, and its Claude Code hook if it was installed.
 # Your other layouts, mods, keys and hooks are left as they are.
 set -eu
 
@@ -36,4 +36,4 @@ EOF
 fi
 rm -f "$HOME/.claude/hooks/middle-earth-activity.py"
 rm -rf "$HOME/.local/state/middle-earth"
-echo "Terre du Milieu removed."
+echo "Middle-earth removed."

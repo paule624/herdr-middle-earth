@@ -1,5 +1,5 @@
 #!/bin/sh
-# Install (or update) Terre du Milieu into the Herdr app's home.
+# Install (or update) Middle-earth into the Herdr app's home.
 #
 #   ./install.sh            copy the layout, its theme and its mod; merge the camera keys
 #   ./install.sh --hook     also install the Claude Code activity hook (asks before touching
@@ -46,7 +46,7 @@ for section, binds in add.items():
 json.dump(keys, open(dest, "w"), indent=2, ensure_ascii=False)
 open(dest, "a").write("\n")
 EOF
-echo "Terre du Milieu installed in $DEST"
+echo "Middle-earth installed in $DEST"
 
 if [ "$HOOK" = 1 ]; then
   echo
