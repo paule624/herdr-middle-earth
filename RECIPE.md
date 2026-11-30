@@ -27,12 +27,14 @@ chosen hero's card.
   60), name in Cinzel Decorative, epithet ("le Gris"), race and class, program, status,
   "Activité : …" and its quest, with "Aller" and "Suivant ».
 - **Map (top right, takes the rest):** a world of 3000 × 640 px in pixel art (one art pixel =
-  3 px). West to east: the Shire's hedged fields, barn, well and two market stalls; Lake
-  Evendim; the Barrow-downs (a mound with standing stones and a mine mouth); the Prancing Pony;
-  the Old Forest; the Brandywine and its wooden bridge; Rivendell (a gold-roofed temple) and its
-  gardens; the Misty Mountains with the Doors of Durin; Fangorn and a pond; Isengard (a tower);
-  the dry plains of Rohan with Edoras (a keep) and its farms; Erebor (a forge) and its mine;
-  Minas Tirith (a great hall) at the road's end. Three camp fires (the Shire, Rivendell, Rohan).
+  3 px). West to east: the Shire's hedged fields, Bag End (a round green door in a hill) where
+  the road starts, a barn, a well, two market stalls and a signpost; Lake Evendim; the
+  Barrow-downs (a mound with standing stones and a mine mouth); the Prancing Pony; the Old Forest;
+  the Brandywine and its wooden bridge; Rivendell (an elven house by a waterfall) and its gardens;
+  the Misty Mountains with the Doors of Durin; Fangorn and a pond; Isengard (Orthanc, black and
+  horned); the dry plains of Rohan with Edoras (Meduseld, the golden hall) and its farms; Erebor
+  (a forge gate in the mountain) and its mine; Minas Tirith (seven white tiers and the White
+  Tower) at the road's end. Every place is front-facing pixel art, like the heroes. Three camp fires (the Shire, Rivendell, Rohan).
   Place names on small leather plaques (Cinzel 12 px), under the heroes. Frame: 3 px leather
   `#33241a` and a 1 px gold rule. Hint top right: "✥ Glisser pour voyager". Chronicle bottom
   left: the last four events, newest first, fading.
@@ -70,8 +72,8 @@ chosen hero's card.
   pulses. Commit → a sealed scroll and "Scellé !". Push → a great eagle flies off east,
   "Message envoyé !". One will-o'-the-wisp per running subagent.
 - **Working, no hook (other agents):** walks its region's road, a new stretch every ~40 s.
-- **Walking:** routes go onto the road, along it and off it, around buildings and lakes (boxes
-  grown by 12 px), at each hero's sprite speed (hobbits 70 %). A scene changes only after it has
+- **Walking:** routes go onto the road, along it and off it, around buildings and lakes (the
+  lower part of each place's sprite, and the lakes, as boxes grown by 12 px), at each hero's sprite speed (hobbits 70 %). A scene changes only after it has
   been asked for 6 s and held 15 s, or 12 s and 35 s when it means walking elsewhere;
   meditation, tests and the end of work switch at once.
 - **Camera:** starts on the focused hero, follows focus changes, minimap clicks (shared
@@ -86,8 +88,8 @@ chosen hero's card.
 - **Poses:** walking `walk-a`/`walk-b` at 4 fps (mirrored when going left), working at its
   place `work-a`/`work-b` at 2.6 fps, resting or meditating `idle-a`/`idle-b` (eyes closed, a
   pipe for Gandalf and Bilbo), `blocked` (arms up, mouth open), `done` (gear raised, a smile).
-- **Day and night:** night from 20:00 to 07:00: a blue wash over the ground, lit windows
-  (`iso-*-nuit.svg`), night sprites (`-n`), brighter fire glows, guards' lanterns.
+- **Day and night:** night from 20:00 to 07:00: a blue wash over the ground, night sprites (`-n`) for heroes and
+  places, whose windows and forge stay lit, brighter fire glows, guards' lanterns.
 - **Animations off:** everything freezes on its first frame, no timers.
 
 ## Built from
@@ -100,18 +102,18 @@ chosen hero's card.
 - **Mod `mods/middle-earth/`:** `main.js` (roles), `kit.js` (palette, roster, `heroOf`,
   portraits, banners, buttons), `i18n.js`, `fronton.js`, `registre.js`, `commande.js`,
   `pane.js`, `carte.js` (camera, goals, heroes, frame timer, chronicle, Nazgûl), `monde.js`
-  (regions and their places, road routing around obstacles, walking legs), `activite.js`
+  (regions and their places, the buildings, road routing around obstacles, walking legs), `activite.js`
   (activity files, anti-zapping, scenes, foes, dummy, effects), `vie.js` (villagers and
   animals), `demo.js` and `terminal.js` (the demo), data files `heros-data.js`,
-  `creatures-data.js`, `heros-variantes.js`, `terre-data.js`, and `KEYS.json`.
+  `creatures-data.js`, `heros-variantes.js`, `terre-data.js`, `village-data.js`, and `KEYS.json`.
 - **Herdr API:** `agents()`, `spaces()`, `panes()`, `props()`, `shared`/`setShared`,
   `nextCommand()`, `readTextFile`, `home()`, `exec` (once, `sh`, for the language),
   `window()`, `settings().zoom`, `run("agent.focus" | "agent.next" | "space.select" |
   "tab.select" | "tab.new" | "space.new" | "pane.*")`.
 - **Art:** the Fellowship by `tools/compagnie.py`; foes (orc, Uruk-hai, goblin, warg, wraith,
   cave troll), the dummy, villagers, animals and effects by `tools/bestiaire.py`; the ground by
-  `tools/terre.py`; banners and ornaments by `tools/gen.py`; the eagle by `tools/aigle.py`; the
-  ring by `tools/anneau.py`; the isometric buildings from World of Codecraft (MIT). Fonts Cinzel, Cinzel Decorative, Alegreya Sans (OFL).
+  `tools/terre.py`; the places by `tools/village.py`; banners and ornaments by `tools/gen.py`; the
+  eagle by `tools/aigle.py`; the ring by `tools/anneau.py`; the title card `banner.png` by `tools/apercu.py`. Fonts Cinzel, Cinzel Decorative, Alegreya Sans (OFL).
 - **Hook:** `integrations/claude-code/middle-earth-activity.py` writes
   `~/.local/state/middle-earth/<HC_TERMINAL_ID>.json`: `act` (pense, eclaire, code,
   commande, test, web, medite, fini), `coups`, `err`, `errT`, `errTache`, `subs`, `tache`,

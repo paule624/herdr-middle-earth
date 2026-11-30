@@ -1,3 +1,5 @@
+![Middle-earth: a Herdr layout for your coding agents](banner.png)
+
 # Middle-earth: a Herdr layout for your coding agents
 
 Your coding agents become the Fellowship. A pixel-art map of Middle-earth fills the top of the
@@ -82,9 +84,11 @@ forces the night.
 Everything is drawn by pure-Python scripts, no dependencies: `tools/compagnie.py` the
 Fellowship (24 x 24 chibi figures built from parts: body, hair, beard, headgear, cloak, gear, each
 with walk, work and rest frames, a blocked and a done pose), `tools/bestiaire.py` the foes,
-villagers, animals and effects in the same style, `tools/terre.py` the ground, `tools/gen.py`
-the banners and ornaments, `tools/aigle.py` the eagle and `tools/anneau.py` the ring of the top
-bar. One art pixel is 3 logical px everywhere.
+villagers, animals and effects in the same style, `tools/village.py` the places (Bag End, the
+Prancing Pony, Rivendell, Orthanc, Meduseld, the gate of Erebor, Minas Tirith and the Shire's barn,
+well, stalls and signpost, front-facing like the heroes), `tools/terre.py` the ground, `tools/gen.py`
+the banners and ornaments, `tools/aigle.py` the eagle, `tools/anneau.py` the ring of the top
+bar and `tools/apercu.py` the title card at the top of this page (`banner.png`). One art pixel is 3 logical px everywhere.
 
 ## Development
 
@@ -97,12 +101,11 @@ your Herdr version.
 ## Credits and licences
 
 - Code, map and tools: MIT (see `LICENSE`).
-- The Fellowship, the foes, the villagers, the animals, the effects and the ground are this
-  project's own pixel art, drawn by the scripts in `tools/`.
-- The village buildings come from
+- The Fellowship, the foes, the villagers, the animals, the effects, the places and the ground
+  are this project's own pixel art, drawn by the scripts in `tools/`.
+- The activity hook and parts of the mod's code are adapted from
   [World of Codecraft](https://github.com/kevinpardo/world-of-codecraft) by Kevin Pardo, MIT
-  (`mods/middle-earth/LICENSE-world-of-codecraft.txt`). The activity hook is adapted from
-  its `wocc-activity.py`.
+  (`mods/middle-earth/LICENSE-world-of-codecraft.txt`).
 - Fonts: Cinzel, Cinzel Decorative and Alegreya Sans, SIL Open Font License (`mods/middle-earth/fonts/`).
 
 This layout is an unofficial fan project, free and non-commercial. It is not affiliated
