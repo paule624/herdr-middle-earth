@@ -6,14 +6,13 @@
     18,
     26
   ],
-  "theme": "Terre-du-Milieu",
+  "theme": "Middle-earth",
   "font": "JetBrains Mono",
   "ui_font": "Alegreya Sans",
   "terminal_padding": [
     10,
     10
   ],
-  "preview": "layouts/Terre-du-Milieu.png",
   "background": "#120d09",
   "padding": [
     0,
@@ -29,9 +28,11 @@
       },
       "window_drag": true,
       "content": {
-        "mod": "terre-du-milieu",
+        "mod": "middle-earth",
         "props": {
-          "role": "fronton"
+          "role": "fronton",
+          "demo": true,
+          "lang": "en"
         }
       }
     },
@@ -62,9 +63,11 @@
               },
               "min": 160,
               "content": {
-                "mod": "terre-du-milieu",
+                "mod": "middle-earth",
                 "props": {
-                  "role": "registre"
+                  "role": "registre",
+                  "demo": true,
+                  "lang": "en"
                 }
               }
             },
@@ -76,9 +79,11 @@
               },
               "min": 330,
               "content": {
-                "mod": "terre-du-milieu",
+                "mod": "middle-earth",
                 "props": {
-                  "role": "commande"
+                  "role": "commande",
+                  "demo": true,
+                  "lang": "en"
                 }
               }
             }
@@ -97,9 +102,11 @@
               },
               "min": 200,
               "content": {
-                "mod": "terre-du-milieu",
+                "mod": "middle-earth",
                 "props": {
-                  "role": "carte"
+                  "role": "carte",
+                  "demo": true,
+                  "lang": "en"
                 }
               }
             },
@@ -113,31 +120,11 @@
                 "color": "#8a6334"
               },
               "content": {
-                "tab": "active",
-                "pane": {
-                  "header": {
-                    "content": {
-                      "mod": "terre-du-milieu",
-                      "props": {
-                        "role": "pane"
-                      }
-                    },
-                    "height": 30,
-                    "position": "top",
-                    "reveal": "always"
-                  },
-                  "background": "background",
-                  "border": {
-                    "width": 1,
-                    "color": "#5a4128"
-                  },
-                  "focus": {
-                    "width": 2,
-                    "color": "#e2ae4a"
-                  },
-                  "radius": 2,
-                  "gap": 6,
-                  "lone": true
+                "mod": "middle-earth",
+                "props": {
+                  "role": "terminal",
+                  "demo": true,
+                  "lang": "en"
                 }
               },
               "size": {

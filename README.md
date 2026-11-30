@@ -1,10 +1,10 @@
-# Terre du Milieu: a Middle-earth layout for Herdr
+# Middle-earth: a Herdr layout for your coding agents
 
 Your coding agents become the Fellowship. A pixel-art map of Middle-earth fills the top of the
 [Herdr](https://herdr.dev) window, your terminal sits below it, and every agent is a hero who
 walks the road to where its work is done.
 
-![Terre du Milieu](preview.png)
+![Middle-earth](preview.png)
 
 - **Every agent is a member of the Fellowship**, in the order agents appear: Gandalf the Grey,
   Aragorn, Legolas, Gimli, Frodo, Sam, Boromir, Merry, Pippin, then Galadriel, Elrond, Arwen,
@@ -37,15 +37,15 @@ walks the road to where its work is done.
 
 Ask your agent in Herdr:
 
-> Read ~/.config/herdr-app/AGENTS.md, then add this layout: https://github.com/paul-emile-robert/herdr-terre-du-milieu
+> Read ~/.config/herdr-app/AGENTS.md, then add this layout: https://github.com/paul-emile-robert/herdr-middle-earth
 
 or by hand:
 
 ```sh
-git clone https://github.com/paul-emile-robert/herdr-terre-du-milieu
-cd herdr-terre-du-milieu
+git clone https://github.com/paul-emile-robert/herdr-middle-earth
+cd herdr-middle-earth
 ./install.sh --hook        # the layout, its theme and mod, the camera keys, and the activity hook
-herdr-app do layout.switch '{"name":"Terre-du-Milieu"}'
+herdr-app do layout.switch '{"name":"Middle-earth"}'
 ```
 
 `ctrl-shift-l` switches layouts. In this layout, `ctrl-alt-1` / `2` / `3` move the map to the
@@ -57,11 +57,11 @@ everything, hook included.
 
 Without it, heroes still walk, rest, wait and call for help from Herdr's agent status, and walk
 their region's road while they work. With it, they do the scenes above. `./install.sh --hook`
-copies `integrations/claude-code/tdm-activity.py` to `~/.claude/hooks/` and registers it in
+copies `integrations/claude-code/middle-earth-activity.py` to `~/.claude/hooks/` and registers it in
 `~/.claude/settings.json` (it asks first and keeps a backup) for `UserPromptSubmit`,
 `PreToolUse`, `PostToolUse`, `PostToolUseFailure`, `PreCompact`, `SubagentStart`,
 `SubagentStop`, `Stop`, `SessionStart` and `SessionEnd`. It writes
-`~/.local/state/terre-du-milieu/<terminal>.json`, answers `{"async": true}` at once so it never
+`~/.local/state/middle-earth/<terminal>.json`, answers `{"async": true}` at once so it never
 slows Claude down, and does nothing outside Herdr. Other agents (Codex, …) only walk the road.
 
 ## What it reads and runs
@@ -72,7 +72,7 @@ slows Claude down, and does nothing outside Herdr. Other agents (Codex, …) onl
 
 ## The demo
 
-`./install.sh --demo` adds `Terre-du-Milieu-demo`: an invented Fellowship in every scene,
+`./install.sh --demo` adds `Middle-earth-demo`: an invented Fellowship in every scene,
 invented realms and quests, and an invented Claude Code session in place of your terminal.
 The preview was taken with it, so it shows no one's work. `"nuit": true` on the map block
 forces the night.
@@ -97,11 +97,11 @@ your Herdr version.
 - Code, map and tools: MIT (see `LICENSE`).
 - Heroes, creatures, village buildings, rings and markers: from
   [World of Codecraft](https://github.com/kevinpardo/world-of-codecraft) by Kevin Pardo, MIT
-  (`mods/terre-du-milieu/LICENSE-world-of-codecraft.txt`). The activity hook is adapted from
+  (`mods/middle-earth/LICENSE-world-of-codecraft.txt`). The activity hook is adapted from
   its `wocc-activity.py`.
-- Fonts: Cinzel, Cinzel Decorative and Alegreya Sans, SIL Open Font License (`mods/terre-du-milieu/fonts/`).
+- Fonts: Cinzel, Cinzel Decorative and Alegreya Sans, SIL Open Font License (`mods/middle-earth/fonts/`).
 
-Terre du Milieu is an unofficial fan project, free and non-commercial. It is not affiliated
+This layout is an unofficial fan project, free and non-commercial. It is not affiliated
 with or endorsed by the Tolkien Estate, Middle-earth Enterprises, or any film studio. The names
 of characters and places belong to their owners; no artwork, logo or footage from the books'
 editions or the films is used.
@@ -115,4 +115,4 @@ art : Gandalf lit le palantír, Gimli mine à Erebor, Legolas tire à l'arc, les
 travaillent aux champs de la Comté, on combat des orques à chaque édition de code, un aigle
 emporte chaque push, et un Nazgûl rôde autour de l'agent qui attend votre réponse depuis
 trop longtemps. Installation : `./install.sh --hook`, puis `ctrl-shift-l` jusqu'à
-« Terre-du-Milieu ». L'interface suit la langue du système.
+« Middle-earth ». L'interface suit la langue du système.

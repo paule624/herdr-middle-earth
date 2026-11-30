@@ -8,9 +8,9 @@ set -eu
 
 REPO=$(cd "$(dirname "$0")/.." && pwd)
 HOME_H=${HERDR_APP_HOME:-"$HOME/.config/herdr-app"}
-TYPES="$HOME_H/mods/terre-du-milieu/gpui-kit.d.ts"
+TYPES="$HOME_H/mods/middle-earth/gpui-kit.d.ts"
 if [ ! -f "$TYPES" ]; then
-  echo "No $TYPES: install the mod (./install.sh) and run 'herdr-app check $HOME_H/mods/terre-du-milieu' once." >&2
+  echo "No $TYPES: install the mod (./install.sh) and run 'herdr-app check $HOME_H/mods/middle-earth' once." >&2
   exit 1
 fi
 
@@ -26,7 +26,7 @@ cat > "$TMP/tsconfig.json" <<EOF
     "noImplicitAny": false, "skipLibCheck": true
   },
   "files": ["$TYPES"],
-  "include": ["$REPO/mods/terre-du-milieu/*.js"]
+  "include": ["$REPO/mods/middle-earth/*.js"]
 }
 EOF
 npx -y -p typescript@5 tsc -p "$TMP/tsconfig.json" --pretty

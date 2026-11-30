@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Terre du Milieu: paints the map's ground in pixel art and writes terre-data.js (world size,
+"""Middle-earth: paints the map's ground in pixel art and writes terre-data.js (world size,
 tiles, road, bridge) for the mod. Pure Python (zlib PNG writer), no dependencies.
 
 Run: python3 -I terre.py <mod folder>

@@ -4,13 +4,13 @@
 set -eu
 
 DEST=${HERDR_APP_HOME:-"$HOME/.config/herdr-app"}
-rm -rf "$DEST/mods/terre-du-milieu"
-rm -f "$DEST/layouts/Terre-du-Milieu.json" "$DEST/layouts/Terre-du-Milieu.png" "$DEST/layouts/Terre-du-Milieu-demo.json" "$DEST/themes/Terre-du-Milieu.json"
+rm -rf "$DEST/mods/middle-earth"
+rm -f "$DEST/layouts/Middle-earth.json" "$DEST/layouts/Middle-earth.png" "$DEST/layouts/Middle-earth-demo.json" "$DEST/themes/Middle-earth.json"
 [ -f "$DEST/keys.json" ] && python3 - "$DEST/keys.json" <<'EOF'
 import json, sys
 p = sys.argv[1]
 d = json.load(open(p))
-d.pop("layout:Terre-du-Milieu", None)
+d.pop("layout:Middle-earth", None)
 json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
 open(p, "a").write("\n")
 EOF
@@ -24,7 +24,7 @@ d = json.load(open(p))
 for ev, lst in list(d.get("hooks", {}).items()):
     keep = []
     for m in lst:
-        m["hooks"] = [h for h in m.get("hooks", []) if "tdm-activity.py" not in h.get("command", "")]
+        m["hooks"] = [h for h in m.get("hooks", []) if "middle-earth-activity.py" not in h.get("command", "")]
         if m["hooks"]:
             keep.append(m)
     d["hooks"][ev] = keep
@@ -34,6 +34,6 @@ json.dump(d, open(p, "w"), indent=2, ensure_ascii=False)
 open(p, "a").write("\n")
 EOF
 fi
-rm -f "$HOME/.claude/hooks/tdm-activity.py"
-rm -rf "$HOME/.local/state/terre-du-milieu"
+rm -f "$HOME/.claude/hooks/middle-earth-activity.py"
+rm -rf "$HOME/.local/state/middle-earth"
 echo "Terre du Milieu removed."

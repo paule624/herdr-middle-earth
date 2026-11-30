@@ -26,13 +26,13 @@ done
 mkdir -p "$DEST/mods" "$DEST/layouts" "$DEST/themes"
 
 # gpui-kit.d.ts and jsconfig.json are written by Herdr into the installed mod (the types tools/check.sh uses)
-rsync -a --delete --exclude .DS_Store --exclude gpui-kit.d.ts --exclude jsconfig.json "$REPO/mods/terre-du-milieu/" "$DEST/mods/terre-du-milieu/"
-cp "$REPO/layouts/Terre-du-Milieu.json" "$REPO/layouts/Terre-du-Milieu.png" "$DEST/layouts/"
-cp "$REPO/themes/Terre-du-Milieu.json" "$DEST/themes/"
-[ "$DEMO" = 1 ] && cp "$REPO/tools/Terre-du-Milieu-demo.json" "$DEST/layouts/"
+rsync -a --delete --exclude .DS_Store --exclude gpui-kit.d.ts --exclude jsconfig.json "$REPO/mods/middle-earth/" "$DEST/mods/middle-earth/"
+cp "$REPO/layouts/Middle-earth.json" "$REPO/layouts/Middle-earth.png" "$DEST/layouts/"
+cp "$REPO/themes/Middle-earth.json" "$DEST/themes/"
+[ "$DEMO" = 1 ] && cp "$REPO/tools/Middle-earth-demo.json" "$DEST/layouts/"
 
 # the camera keys (ctrl-alt-1/2/3), only in this layout; a key you already use is left alone
-python3 - "$DEST/keys.json" "$REPO/mods/terre-du-milieu/KEYS.json" <<'EOF'
+python3 - "$DEST/keys.json" "$REPO/mods/middle-earth/KEYS.json" <<'EOF'
 import json, os, sys
 dest, add = sys.argv[1], json.load(open(sys.argv[2]))
 keys = json.load(open(dest)) if os.path.exists(dest) else {}
@@ -51,9 +51,9 @@ echo "Terre du Milieu installed in $DEST"
 if [ "$HOOK" = 1 ]; then
   echo
   echo "The activity hook tells the map what each Claude Code agent is doing (reading, editing,"
-  echo "running commands, testing...). It writes ~/.local/state/terre-du-milieu/<terminal>.json,"
+  echo "running commands, testing...). It writes ~/.local/state/middle-earth/<terminal>.json,"
   echo "answers Claude Code at once (async) and does nothing outside Herdr."
-  echo "It will be copied to ~/.claude/hooks/tdm-activity.py and registered in ~/.claude/settings.json"
+  echo "It will be copied to ~/.claude/hooks/middle-earth-activity.py and registered in ~/.claude/settings.json"
   echo "for 10 events, next to your own hooks (a backup is kept)."
   printf "Go ahead? [y/N] "
   read -r ok
@@ -62,14 +62,14 @@ if [ "$HOOK" = 1 ]; then
     *) echo "Hook not installed."; exit 0 ;;
   esac
   mkdir -p "$HOME/.claude/hooks"
-  cp "$REPO/integrations/claude-code/tdm-activity.py" "$HOME/.claude/hooks/tdm-activity.py"
+  cp "$REPO/integrations/claude-code/middle-earth-activity.py" "$HOME/.claude/hooks/middle-earth-activity.py"
   SETTINGS="$HOME/.claude/settings.json"
-  [ -f "$SETTINGS" ] && cp "$SETTINGS" "$SETTINGS.before-terre-du-milieu.bak"
+  [ -f "$SETTINGS" ] && cp "$SETTINGS" "$SETTINGS.before-middle-earth.bak"
   python3 - "$SETTINGS" <<'EOF'
 import json, os, sys
 p = sys.argv[1]
 d = json.load(open(p)) if os.path.exists(p) else {}
-cmd = 'python3 "$HOME/.claude/hooks/tdm-activity.py" 2>/dev/null || true'
+cmd = 'python3 "$HOME/.claude/hooks/middle-earth-activity.py" 2>/dev/null || true'
 hooks = d.setdefault("hooks", {})
 for ev in ["UserPromptSubmit", "PreToolUse", "PostToolUse", "PostToolUseFailure", "PreCompact",
            "SubagentStart", "SubagentStop", "Stop", "SessionStart", "SessionEnd"]:

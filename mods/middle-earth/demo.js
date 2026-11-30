@@ -1,7 +1,7 @@
 // The demo: `"demo": true` in a block's props shows an invented Fellowship instead of the real
 // agents, invented realms and quests, and (role "terminal") an invented Claude Code session, so a
 // screenshot shows every scene and none of anyone's work. Used for the preview and to check scenes.
-// tools/Terre-du-Milieu-demo.json is the layout with every block in demo.
+// tools/Middle-earth-demo.json is the layout with every block in demo.
 
 import { props } from "herdr";
 import { lang } from "./i18n.js";

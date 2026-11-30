@@ -1,0 +1,7 @@
+{
+  "layout:Middle-earth": {
+    "ctrl-alt-1": "middle-earth.west",
+    "ctrl-alt-2": "middle-earth.centre",
+    "ctrl-alt-3": "middle-earth.east"
+  }
+}

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Terre du Milieu: draws the top bar's emblem, a plain gold ring in pixel art with a warm glow
+"""Middle-earth: draws the top bar's emblem, a plain gold ring in pixel art with a warm glow
 (no inscription). Run: python3 anneau.py <mod folder>   (writes art/anneau.png, 22 x 22 art px)"""
 import math, os, sys
 

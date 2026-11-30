@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Terre du Milieu: draws the great eagle that carries a git push away (two wing beats, facing
+"""Middle-earth: draws the great eagle that carries a git push away (two wing beats, facing
 right, day and night), in pixel art. Run: python3 aigle.py <mod folder>"""
 import os, sys
 

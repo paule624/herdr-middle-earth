@@ -6,13 +6,14 @@
     18,
     26
   ],
-  "theme": "Terre-du-Milieu",
+  "theme": "Middle-earth",
   "font": "JetBrains Mono",
   "ui_font": "Alegreya Sans",
   "terminal_padding": [
     10,
     10
   ],
+  "preview": "layouts/Middle-earth.png",
   "background": "#120d09",
   "padding": [
     0,
@@ -28,10 +29,9 @@
       },
       "window_drag": true,
       "content": {
-        "mod": "terre-du-milieu",
+        "mod": "middle-earth",
         "props": {
-          "role": "fronton",
-          "demo": true
+          "role": "fronton"
         }
       }
     },
@@ -62,10 +62,9 @@
               },
               "min": 160,
               "content": {
-                "mod": "terre-du-milieu",
+                "mod": "middle-earth",
                 "props": {
-                  "role": "registre",
-                  "demo": true
+                  "role": "registre"
                 }
               }
             },
@@ -77,10 +76,9 @@
               },
               "min": 330,
               "content": {
-                "mod": "terre-du-milieu",
+                "mod": "middle-earth",
                 "props": {
-                  "role": "commande",
-                  "demo": true
+                  "role": "commande"
                 }
               }
             }
@@ -99,10 +97,9 @@
               },
               "min": 200,
               "content": {
-                "mod": "terre-du-milieu",
+                "mod": "middle-earth",
                 "props": {
-                  "role": "carte",
-                  "demo": true
+                  "role": "carte"
                 }
               }
             },
@@ -116,10 +113,31 @@
                 "color": "#8a6334"
               },
               "content": {
-                "mod": "terre-du-milieu",
-                "props": {
-                  "role": "terminal",
-                  "demo": true
+                "tab": "active",
+                "pane": {
+                  "header": {
+                    "content": {
+                      "mod": "middle-earth",
+                      "props": {
+                        "role": "pane"
+                      }
+                    },
+                    "height": 30,
+                    "position": "top",
+                    "reveal": "always"
+                  },
+                  "background": "background",
+                  "border": {
+                    "width": 1,
+                    "color": "#5a4128"
+                  },
+                  "focus": {
+                    "width": 2,
+                    "color": "#e2ae4a"
+                  },
+                  "radius": 2,
+                  "gap": 6,
+                  "lone": true
                 }
               },
               "size": {

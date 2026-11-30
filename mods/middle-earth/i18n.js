@@ -3,7 +3,7 @@
 
 import { exec, shared, setShared, props } from "herdr";
 
-const KEY = "terre-du-milieu.lang";
+const KEY = "middle-earth.lang";
 let asked = false;
 
 /** Reads the system language once per start (call it from init). */

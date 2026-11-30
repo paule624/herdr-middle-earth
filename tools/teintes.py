@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Terre du Milieu: repaints World of Codecraft hero sprites (MIT, Kevin Pardo) for characters
+"""Middle-earth: repaints World of Codecraft hero sprites (MIT, Kevin Pardo) for characters
 whose look the originals miss: the violet robes and magic of the elf mage become Gandalf's grey
 (with white light), Saruman's white and Radagast's brown. Every frame (day and night) and the
 pixel portrait are repainted; the gold trim, the skin and the white hair stay.

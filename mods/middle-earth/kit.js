@@ -1,4 +1,4 @@
-// Terre du Milieu: the shared kit. Palette, faces, the Fellowship's roster and each hero's look,
+// Middle-earth: the shared kit. Palette, faces, the Fellowship's roster and each hero's look,
 // and the small pieces every role draws: text, portraits, status gems, banners, buttons.
 // Plain JavaScript checked against Herdr's types (tools/check.sh); the shapes below are JSDoc.
 
@@ -28,7 +28,7 @@ import { isDemo, demoAgents, demoSpaces } from "./demo.js";
 import { HEROES } from "./heros-data.js";
 import { t, lang } from "./i18n.js";
 
-export const ART = "mods/terre-du-milieu/art";
+export const ART = "mods/middle-earth/art";
 export const art = (n) => `${ART}/${n}.svg`;
 
 // fonts (SIL OFL, in fonts/)

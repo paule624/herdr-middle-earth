@@ -80,7 +80,7 @@ export default class Carte {
     cx.spawn(async (cx) => {
       for (;;) {
         const c = await nextCommand();
-        const to = { ouest: [480, 360], centre: [1450, 380], est: [2480, 380] }[c];
+        const to = { west: [480, 360], centre: [1450, 380], east: [2480, 380] }[c];
         if (to) { this.centerOn(to[0], to[1]); cx.notify(); }
       }
     });

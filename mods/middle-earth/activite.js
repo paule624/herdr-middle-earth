@@ -1,5 +1,5 @@
 // What each hero is doing while Herdr says "working", from the Claude Code hook
-// (integrations/claude-code/tdm-activity.py → ~/.local/state/terre-du-milieu/<terminal>.json),
+// (integrations/claude-code/middle-earth-activity.py → ~/.local/state/middle-earth/<terminal>.json),
 // and the scenes it plays once it has walked to the right place in its region:
 //   champ     thinking            tends the fields, clods of earth flying
 //   foret     reading, searching  scouts a forest edge, ravens circling
@@ -26,7 +26,7 @@ import { t as tr } from "./i18n.js";
 import { demoActivity } from "./demo.js";
 
 /**
- * What the hook writes for a terminal (~/.local/state/terre-du-milieu/<terminal>.json).
+ * What the hook writes for a terminal (~/.local/state/middle-earth/<terminal>.json).
  * @typedef {object} Activite
  * @property {"pense" | "eclaire" | "code" | "commande" | "test" | "web" | "medite" | "fini"} act  what it does now
  * @property {number} [coups]     successful edits and commands this task (blows on the foe)
@@ -107,7 +107,7 @@ export class Activites {
     let changed = false;
     try {
       const now = Date.now();
-      const dir = `${home()}/.local/state/terre-du-milieu`;
+      const dir = `${home()}/.local/state/middle-earth`;
       for (const u of this.list ?? []) {
         const a = u.a;
         if (a.status !== "working") { changed = this.apply(u, null, now) || changed; continue; }

@@ -1,4 +1,4 @@
-# Terre du Milieu
+# Middle-earth
 
 A Middle-earth layout: a pixel-art map fills the top of the window, the terminal sits below it,
 and every coding agent is a member of the Fellowship who walks the road to where its work is
@@ -7,7 +7,7 @@ works the fields, rests by a camp fire when idle, and calls for help (with a Naz
 when blocked. A parchment column on the left holds the realms and quests, a minimap and the
 chosen hero's card.
 
-![Terre du Milieu](preview.png)
+![Middle-earth](preview.png)
 
 ## What you see
 
@@ -40,7 +40,7 @@ chosen hero's card.
   borders, 2 px `#e2ae4a` focus, each with a 30 px leather header: the hero's portrait, "Gandalf
   le Gris", "· Claude Code", a status pill, folder and branch, and four small buttons (split
   right, split down, zoom, close).
-- **Theme `Terre-du-Milieu`:** walnut background `#17120d`, parchment text `#ecdfc4`, gold cursor
+- **Theme `Middle-earth`:** walnut background `#17120d`, parchment text `#ecdfc4`, gold cursor
   `#e2ae4a`, earthy ANSI colours.
 
 ## How it behaves
@@ -74,7 +74,7 @@ chosen hero's card.
   been asked for 6 s and held 15 s, or 12 s and 35 s when it means walking elsewhere;
   meditation, tests and the end of work switch at once.
 - **Camera:** starts on the focused hero, follows focus changes, minimap clicks (shared
-  `tdm.goto`) and drags (both axes); `ctrl-alt-1/2/3` (commands `terre-du-milieu.ouest`,
+  `tdm.goto`) and drags (both axes); `ctrl-alt-1/2/3` (commands `middle-earth.west`,
   `.centre`, `.est`) jump to the regions.
 - **Chronicle:** joins, quests set out, quests done, calls for aid, foes felled, commits,
   pushes, Nazgûl; 40 kept in the mod's localStorage.
@@ -88,12 +88,12 @@ chosen hero's card.
 
 ## Built from
 
-- **Layout `layouts/Terre-du-Milieu.json`:** column [`fronton` block 54 px, row `royaume`
+- **Layout `layouts/Middle-earth.json`:** column [`fronton` block 54 px, row `royaume`
   (padding 6, gap 6) [column `gauche` 268 px [`registre` weight 1, `commande` 430 px], column
   `droite` [`carte` weight 1, `main` 400 px: `{ "tab": "active" }` with a pane header mod]]].
-  Every block is mod `terre-du-milieu` with `props.role`: `fronton`, `registre`, `commande`,
+  Every block is mod `middle-earth` with `props.role`: `fronton`, `registre`, `commande`,
   `carte`, `pane`; the demo adds `terminal` and `"demo": true`.
-- **Mod `mods/terre-du-milieu/`:** `main.js` (roles), `kit.js` (palette, roster, `heroOf`,
+- **Mod `mods/middle-earth/`:** `main.js` (roles), `kit.js` (palette, roster, `heroOf`,
   portraits, banners, buttons), `i18n.js`, `fronton.js`, `registre.js`, `commande.js`,
   `pane.js`, `carte.js` (camera, goals, heroes, frame timer, chronicle, Nazgûl), `monde.js`
   (regions and their places, road routing around obstacles, walking legs), `activite.js`
@@ -108,8 +108,8 @@ chosen hero's card.
   isometric buildings, rings and markers (MIT); the elf mage repainted grey, white and brown by
   `tools/teintes.py`; the ground by `tools/terre.py`; banners and ornaments by `tools/gen.py`;
   the eagle by `tools/aigle.py`; the ring by `tools/anneau.py`. Fonts Cinzel, Cinzel Decorative, Alegreya Sans (OFL).
-- **Hook:** `integrations/claude-code/tdm-activity.py` writes
-  `~/.local/state/terre-du-milieu/<HC_TERMINAL_ID>.json`: `act` (pense, eclaire, code,
+- **Hook:** `integrations/claude-code/middle-earth-activity.py` writes
+  `~/.local/state/middle-earth/<HC_TERMINAL_ID>.json`: `act` (pense, eclaire, code,
   commande, test, web, medite, fini), `coups`, `err`, `errT`, `errTache`, `subs`, `tache`,
   `essai {ok, t}`, `commitT`, `pushT`, `t`.
 
@@ -136,7 +136,7 @@ chosen hero's card.
 
 ## Done when
 
-- `herdr-app check mods/terre-du-milieu` passes.
+- `herdr-app check mods/middle-earth` passes.
 - With the demo layout, the map shows: Gandalf at the palantír, Aragorn shooting right at a
   target, Legolas fighting on his left, Gimli mining at Erebor, hobbits in the fields with
   "· · ·", Boromir against a cave troll, Merry at the dummy, Pippin sitting by the fire,
