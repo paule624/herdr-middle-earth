@@ -37,12 +37,12 @@ walks the road to where its work is done.
 
 Ask your agent in Herdr:
 
-> Read ~/.config/herdr-app/AGENTS.md, then add this layout: https://github.com/paul-emile-robert/herdr-middle-earth
+> Read ~/.config/herdr-app/AGENTS.md, then add this layout: https://github.com/paule624/herdr-middle-earth
 
 or by hand:
 
 ```sh
-git clone https://github.com/paul-emile-robert/herdr-middle-earth
+git clone https://github.com/paule624/herdr-middle-earth
 cd herdr-middle-earth
 ./install.sh --hook        # the layout, its theme and mod, the camera keys, and the activity hook
 herdr-app do layout.switch '{"name":"Middle-earth"}'
