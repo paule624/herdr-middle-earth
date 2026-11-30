@@ -1,0 +1,135 @@
+{
+  "id": "root",
+  "type": "column",
+  "titlebar": "none",
+  "traffic_lights": [
+    18,
+    26
+  ],
+  "theme": "Terre-du-Milieu",
+  "font": "JetBrains Mono",
+  "ui_font": "Alegreya Sans",
+  "terminal_padding": [
+    10,
+    10
+  ],
+  "background": "#120d09",
+  "padding": [
+    0,
+    0
+  ],
+  "resizable": false,
+  "children": [
+    {
+      "id": "fronton",
+      "type": "block",
+      "size": {
+        "px": 54
+      },
+      "window_drag": true,
+      "content": {
+        "mod": "terre-du-milieu",
+        "props": {
+          "role": "fronton",
+          "demo": true
+        }
+      }
+    },
+    {
+      "id": "royaume",
+      "type": "row",
+      "padding": [
+        6,
+        6
+      ],
+      "gap": 6,
+      "children": [
+        {
+          "id": "gauche",
+          "type": "column",
+          "size": {
+            "px": 268
+          },
+          "min": 220,
+          "max": 420,
+          "gap": 6,
+          "children": [
+            {
+              "id": "registre",
+              "type": "block",
+              "size": {
+                "weight": 1
+              },
+              "min": 160,
+              "content": {
+                "mod": "terre-du-milieu",
+                "props": {
+                  "role": "registre",
+                  "demo": true
+                }
+              }
+            },
+            {
+              "id": "commande",
+              "type": "block",
+              "size": {
+                "px": 486
+              },
+              "min": 330,
+              "content": {
+                "mod": "terre-du-milieu",
+                "props": {
+                  "role": "commande",
+                  "demo": true
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "droite",
+          "type": "column",
+          "gap": 6,
+          "children": [
+            {
+              "id": "carte",
+              "type": "block",
+              "size": {
+                "weight": 1
+              },
+              "min": 200,
+              "content": {
+                "mod": "terre-du-milieu",
+                "props": {
+                  "role": "carte",
+                  "demo": true
+                }
+              }
+            },
+            {
+              "id": "main",
+              "type": "block",
+              "padding": 6,
+              "background": "#22170f",
+              "border": {
+                "width": 1,
+                "color": "#8a6334"
+              },
+              "content": {
+                "mod": "terre-du-milieu",
+                "props": {
+                  "role": "terminal",
+                  "demo": true
+                }
+              },
+              "size": {
+                "px": 400
+              },
+              "min": 180
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

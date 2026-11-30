@@ -1,0 +1,7 @@
+{
+  "layout:Terre-du-Milieu": {
+    "ctrl-alt-1": "terre-du-milieu.ouest",
+    "ctrl-alt-2": "terre-du-milieu.centre",
+    "ctrl-alt-3": "terre-du-milieu.est"
+  }
+}

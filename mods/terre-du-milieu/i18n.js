@@ -1,0 +1,153 @@
+// Terres Lointaines: every visible string, in French and English.
+// The language: TL_LANG, else the system's first language.
+
+import { exec, shared, setShared, props } from "herdr";
+
+const KEY = "terre-du-milieu.lang";
+let asked = false;
+
+/** Reads the system language once per start (call it from init). */
+export function detectLang(cx) {
+  if (asked) return;
+  asked = true;
+  cx.spawn(async () => {
+    try {
+      const r = await exec("sh", ["-c",
+        'if [ -n "$TL_LANG" ]; then echo "$TL_LANG"; exit; fi; ' +
+        '(defaults read -g AppleLanguages 2>/dev/null | sed -n 2p | tr -d " \\"(),"); ' +
+        'echo "${LC_ALL:-${LC_MESSAGES:-$LANG}}"']);
+      const first = (r.stdout ?? "").split("\n").map((s) => s.trim()).find(Boolean) ?? "";
+      const l = /^fr/i.test(first) ? "fr" : "en";
+      if (shared(KEY) !== l) setShared(KEY, l);
+    } catch {}
+  });
+}
+
+export const lang = () => props()?.lang ?? shared(KEY) ?? "fr";
+
+const S = {
+  fr: {
+    title: "Terre du Milieu",
+    subtitle: "Chroniques de la Communauté",
+    company: "La Communauté",
+    onRoad: (n, all) => `${n} / ${all} en route`,
+    noHero: "Nul héros",
+    realms: "Royaumes",
+    realmLine: (q, h) => `${q} quête${q > 1 ? "s" : ""} · ${h} héros`,
+    newQuest: "Quête",
+    newRealm: "Royaume",
+    newQuestTip: "Ouvrir une nouvelle quête (onglet) dans ce royaume",
+    newRealmTip: "Fonder un nouveau royaume (espace)",
+    alert: (n) => `${n} appelle à l'aide !`,
+    alerts: (n) => `${n} héros appellent à l'aide !`,
+    alertTip: "Rejoindre ce héros",
+    status: { working: "En route", blocked: "Appelle à l'aide", done: "Quête accomplie", idle: "Au bivouac" },
+    cls: { mage: "mage", guerrier: "guerrier", rodeur: "rôdeur", pretre: "prêtre", artificier: "artificier", voleur: "voleur" },
+    race: { humain: "humain", elfe: "elfe", nain: "nain", istar: "magicien" },
+    heroLine: (n, r, c) => `${n}, ${c} ${r}`,
+    map: "Carte de la Terre du Milieu",
+    places: {
+      gue: "Le Poney Fringant", comte: "La Comté", galgals: "Les Galgals", moria: "La Moria", fangorn: "Fangorn", rohan: "Edoras", bois: "La Vieille Forêt", lac: "Lac Evendim", crocs: "Les Monts Brumeux",
+      tour: "Isengard", pont: "Pont du Brandevin", forge: "Erebor", temple: "Fondcombe", aube: "Minas Tirith",
+    },
+    empty: "« Tous ceux qui errent ne sont pas perdus. » Lancez un agent : il rejoindra la Communauté.",
+    camp: "Bivouac",
+    help: ["À l'aide !", "Vous ne passerez pas !"],
+    drag: "Glisser pour voyager",
+    anim: "Animations", yes: "oui", no: "non",
+    chronicle: "Chronique de la Communauté",
+    nazgul: "Nazgûl",
+    foeA: { orque: "un orque", uruk: "un Uruk-hai", gobelin: "un gobelin", loup: "un warg", spectre: "un spectre", troll: "un troll des cavernes" },
+    chron: {
+      joins: (n) => `${n} rejoint la Communauté.`,
+      sets: (n, q) => `${n} part en quête${q ? ` : ${q}` : ""}.`,
+      done: (n) => `${n} a accompli sa quête et attend la suite.`,
+      help: (n) => `${n} appelle à l'aide !`,
+      leaves: () => `Un compagnon quitte la Communauté.`,
+      felled: (n, f) => `${n} a abattu ${f}.`,
+      sealed: (n) => `${n} scelle son travail (commit).`,
+      eagle: (n) => `Un grand aigle emporte le message de ${n} (push).`,
+      nazgul: (n) => `Un Nazgûl rôde autour de ${n}… il attend toujours une réponse.`,
+    },
+    sealed: "Scellé !", sent: "Message envoyé !", testsOk: "Tests réussis !", testsKo: "Tests en échec", ouch: "Aïe !",
+    activity: "Activité",
+    doing: {
+      champ: "Travaille aux champs", chasse: "S'entraîne au tir", foret: "Explore la forêt", palantir: "Consulte le palantír", combat: "Combat !",
+      mine: "Creuse la mine", medite: "Médite", test: "S'entraîne au mannequin", marche: "En chemin",
+      working: "En route", blocked: "Appelle à l'aide", done: "Quête accomplie", idle: "Au coin du feu",
+    },
+    foes: { orque: "Orque", uruk: "Uruk-hai", gobelin: "Gobelin", loup: "Warg", spectre: "Spectre", troll: "Troll des cavernes" },
+
+    chosen: "Héros choisi", noneChosen: "Choisissez un héros sur la carte.",
+    questLabel: "Quête", go: "Aller", next: "Suivant",
+    scroll: "Parchemin",
+    splitR: "Scinder à droite", splitD: "Scinder en bas", zoom: "Agrandir", close: "Fermer",
+    goTip: (n) => `Rejoindre ${n}`,
+    hours: ["l'aube", "le matin", "midi", "l'après-midi", "le soir", "la nuit"],
+  },
+  en: {
+    title: "Middle-earth",
+    subtitle: "Chronicles of the Fellowship",
+    company: "The Fellowship",
+    onRoad: (n, all) => `${n} / ${all} on the road`,
+    noHero: "No heroes",
+    realms: "Realms",
+    realmLine: (q, h) => `${q} quest${q > 1 ? "s" : ""} · ${h} hero${h > 1 ? "es" : ""}`,
+    newQuest: "Quest",
+    newRealm: "Realm",
+    newQuestTip: "Open a new quest (tab) in this realm",
+    newRealmTip: "Found a new realm (space)",
+    alert: (n) => `${n} calls for aid!`,
+    alerts: (n) => `${n} heroes call for aid!`,
+    alertTip: "Go to this hero",
+    status: { working: "On the road", blocked: "Calls for aid", done: "Quest fulfilled", idle: "At camp" },
+    cls: { mage: "mage", guerrier: "warrior", rodeur: "ranger", pretre: "priest", artificier: "artificer", voleur: "rogue" },
+    race: { humain: "human", elfe: "elf", nain: "dwarf", istar: "wizard" },
+    heroLine: (n, r, c) => `${n}, ${r} ${c}`,
+    map: "Map of Middle-earth",
+    places: {
+      gue: "The Prancing Pony", comte: "The Shire", galgals: "The Barrow-downs", moria: "Moria", fangorn: "Fangorn", rohan: "Edoras", bois: "The Old Forest", lac: "Lake Evendim", crocs: "The Misty Mountains",
+      tour: "Isengard", pont: "Brandywine Bridge", forge: "Erebor", temple: "Rivendell", aube: "Minas Tirith",
+    },
+    empty: "“Not all those who wander are lost.” Start an agent and it will join the Fellowship.",
+    camp: "Camp",
+    help: ["Help!", "You shall not pass!"],
+    drag: "Drag to travel",
+    anim: "Animations", yes: "on", no: "off",
+    chronicle: "Chronicle of the Fellowship",
+    nazgul: "Nazgûl",
+    foeA: { orque: "an orc", uruk: "an Uruk-hai", gobelin: "a goblin", loup: "a warg", spectre: "a wraith", troll: "a cave troll" },
+    chron: {
+      joins: (n) => `${n} joins the Fellowship.`,
+      sets: (n, q) => `${n} sets out${q ? `: ${q}` : ""}.`,
+      done: (n) => `${n} fulfilled the quest and awaits word.`,
+      help: (n) => `${n} calls for aid!`,
+      leaves: () => `A companion leaves the Fellowship.`,
+      felled: (n, f) => `${n} felled ${f}.`,
+      sealed: (n) => `${n} seals the work (commit).`,
+      eagle: (n) => `A great eagle carries ${n}'s message away (push).`,
+      nazgul: (n) => `A Nazgûl circles ${n}… still waiting for an answer.`,
+    },
+    sealed: "Sealed!", sent: "Message sent!", testsOk: "Tests passed!", testsKo: "Tests failing", ouch: "Ouch!",
+    activity: "Doing",
+    doing: {
+      champ: "Working the fields", chasse: "Target practice", foret: "Scouting the forest", palantir: "Gazing into the palantír", combat: "Fighting!",
+      mine: "Digging the mine", medite: "Meditating", test: "Training at the dummy", marche: "On the way",
+      working: "On the road", blocked: "Calls for aid", done: "Quest fulfilled", idle: "By the fire",
+    },
+    foes: { orque: "Orc", uruk: "Uruk-hai", gobelin: "Goblin", loup: "Warg", spectre: "Wraith", troll: "Cave troll" },
+
+    chosen: "Chosen hero", noneChosen: "Pick a hero on the map.",
+    questLabel: "Quest", go: "Go", next: "Next",
+    scroll: "Scroll",
+    splitR: "Split right", splitD: "Split down", zoom: "Zoom", close: "Close",
+    goTip: (n) => `Go to ${n}`,
+    hours: ["dawn", "morning", "noon", "afternoon", "evening", "night"],
+  },
+};
+
+/** A string by key; a function value is called with the extra arguments. */
+export function t(key, ...args) {
+  const v = (S[lang()] ?? S.fr)[key];
+  return typeof v === "function" ? v(...args) : v;
+}

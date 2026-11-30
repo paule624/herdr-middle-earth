@@ -1,0 +1,35 @@
+// Terres Lointaines (The Far Lands): an epic-fantasy map for Herdr, ink and wash on parchment.
+// One mod, several roles (props.role):
+//   fronton   the top bar: crest, the Company, calls for aid, sun or moon, clock
+//   registre  the left column: realms (spaces) with banners, their quests (tabs) and heroes
+//   carte     the map (top right): Middle-earth, where every agent walks, waits, camps or arrives
+//   commande  under the realms: the minimap, the Animations switch, the chosen hero
+//   terminal  the demo's invented Claude Code session (with "demo": true everywhere: see demo.js)
+//   pane      a pane's header: the hero working in it, its status, its folder
+
+import { View, div } from "gpui-kit";
+import { props } from "herdr";
+import Fronton from "./fronton.js";
+import Registre from "./registre.js";
+import Carte from "./carte.js";
+import PaneHead from "./pane.js";
+import Commande from "./commande.js";
+import Terminal from "./terminal.js";
+
+const ROLES = { fronton: Fronton, registre: Registre, carte: Carte, commande: Commande, terminal: Terminal, pane: PaneHead };
+
+export default class TerresLointaines extends View {
+  init(p, cx) {
+    const pr = props() ?? p ?? {};
+    const R = ROLES[pr.role] ?? (pr.pane ? PaneHead : null);
+    this.role = R ? new R() : null;
+    this.role?.init?.(pr, cx);
+    // No role (herdr-app check): every role at once, so the check covers them all.
+    if (!this.role) this.all = Object.values(ROLES).map((K) => { const r = new K(); r.init?.(pr, cx); return r; });
+  }
+
+  render(cx) {
+    if (!this.role) return div().flex().flex_col().size_full().children(this.all.map((r) => div().h(240).child(r.render(cx))));
+    return this.role.render(cx);
+  }
+}

@@ -1,0 +1,428 @@
+// The map: Middle-earth in pixel art, a world 3000 x 640 px seen through its block. Drag it to
+// travel, or click the minimap; the view follows the hero whose terminal you focus.
+//
+// Every agent is a member of the Fellowship living in its home region (monde.js). It walks, at its
+// own pace and along the road, to where its work is done, and plays the scene there (activite.js):
+//   working  thinking → the fields · reading → a forest edge · web → a seeing-stone · editing → a
+//            battle with orcs, goblins, wargs (a troll after failures) · commands → a mine ·
+//            compacting → meditates on the spot · tests → a training dummy on the spot.
+//            With no activity known (an agent without the hook), it walks the road of its region.
+//   blocked  halts where it stands on a red ring, "!" over its head, "You shall not pass!"
+//   done     walks to its region's hall (the Prancing Pony, Rivendell, Minas Tirith), "?" overhead
+//   idle     walks back to its region's camp fire and sits down
+// Around them the world lives (vie.js). Day and night follow the clock. The "Animations" switch
+// (shared "tdm.anim") freezes everything.
+//
+// Heroes, buildings, creatures, rings and markers: World of Codecraft's art (MIT, Kevin Pardo).
+// The ground (terre/*.png) is drawn by tools/terre.py.
+
+import { div, image } from "gpui-kit";
+import { h_flex } from "gpui-base";
+import { run, settings, shared, setShared, nextCommand, props, window as appWindow } from "herdr";
+import { P, TITRE, ART, txt, heroOf, heroLine, isNight, keepRoster, hash, lesAgents, agir } from "./kit.js";
+import { HEROES } from "./heros-data.js";
+import { CREATURES } from "./creatures-data.js";
+import { WORLD, BRIDGE } from "./terre-data.js";
+import { REGIONS, FIRES, Mobilite, walkAnim, roadAt } from "./monde.js";
+import { Activites, TRAVEL } from "./activite.js";
+import { vie, vieSig } from "./vie.js";
+import { t as tr, detectLang } from "./i18n.js";
+
+const TICK = 100;
+const NAZGUL_AFTER = 120_000;   // a hero blocked this long draws a Black Rider
+const CHRONICLE = "tdm.chronique";
+const V = `${ART}/village`;
+
+export const BUILDINGS = [
+  { k: "grange", x: 90, y: 300, s: 1.8 },
+  { k: "puits", x: 300, y: 296, s: 1.8 },
+  { k: "etal1", x: 250, y: 420, s: 1.8 },
+  { k: "etal2", x: 120, y: 420, s: 1.8 },
+  { k: "panneau", x: 424, y: 330, s: 1.8 },
+  { k: "taverne", x: 480, y: 312, s: 1.8 },
+  { k: "temple", x: 1180, y: 272, s: 1.8 },
+  { k: "tour", x: 1530, y: 600, s: 1.8 },
+  { k: "caserne", x: 2010, y: 600, s: 1.8 },
+  { k: "atelier", x: 2290, y: 272, s: 1.8 },
+  { k: "hotel", x: 2640, y: 352, s: 2.2 },
+];
+export const SIZE = {
+  taverne: [111, 92], puits: [31, 34], panneau: [16, 31], tour: [66, 113], grange: [95, 72], atelier: [111, 83],
+  temple: [115, 94], hotel: [147, 127], caserne: [115, 109], etal1: [59, 47], etal2: [59, 47],
+};
+const LABELS = [
+  ["comte", 300, 606], ["gue", 520, 318], ["lac", 214, 168], ["galgals", 520, 64], ["bois", 650, 14], ["pont", BRIDGE[0] - 60, BRIDGE[1] + 22],
+  ["temple", 1222, 278], ["moria", 1548, 214], ["crocs", 1740, 8], ["fangorn", 1290, 612], ["tour", 1556, 372], ["rohan", 2066, 380],
+  ["forge", 2350, 278], ["aube", 2730, 358],
+];
+
+export const animOn = () => shared("tdm.anim") !== false;
+const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+
+export default class Carte {
+  init(_p, cx) {
+    detectLang(cx);
+    this.W = 1400; this.H = 520;
+    this.cam = null;
+    this.night = props()?.nuit ?? isNight();
+    this.mob = new Mobilite();
+    this.act = new Activites();
+    this.pos = {};
+    this.gotoAt = shared("tdm.goto")?.at;
+    this.prev = null;                 // address -> status, for the chronicle
+    this.seen = new Map();            // address -> { felled, commitT, pushT } already told
+    this.blockedSince = new Map();
+    try { this.log = JSON.parse(localStorage.getItem(CHRONICLE) ?? "[]"); } catch { this.log = []; }   // a minimap click left over from before is not a new one
+    cx.timer.every(60000, (cx) => { const n = props()?.nuit ?? isNight(); if (n !== this.night) { this.night = n; cx.notify(); } });
+    cx.timer.every(1500, () => keepRoster());
+    // camera commands (keys in KEYS.json): the Shire and Bree, Rivendell and Isengard, Rohan and Gondor
+    cx.spawn(async (cx) => {
+      for (;;) {
+        const c = await nextCommand();
+        const to = { ouest: [480, 360], centre: [1450, 380], est: [2480, 380] }[c];
+        if (to) { this.centerOn(to[0], to[1]); cx.notify(); }
+      }
+    });
+    // hero positions for the minimap and the chosen-hero card, at most once a second
+    cx.timer.every(1000, () => {
+      const s = JSON.stringify(this.pos);
+      if (s !== this.posSent) { this.posSent = s; setShared("tdm.pos", this.pos); }
+    });
+  }
+
+  clampCam(c) {
+    return {
+      x: Math.max(0, Math.min(Math.max(0, WORLD.w - this.W), c.x)),
+      y: Math.max(0, Math.min(Math.max(0, WORLD.h - this.H), c.y)),
+    };
+  }
+
+  centerOn(x, y) { this.cam = this.clampCam({ x: x - this.W / 2, y: y - this.H / 2 }); }
+
+  /** Where every hero should be now: its group (a kind of place in its region) and its spot. */
+  goals(units, t) {
+    const taken = new Set();
+    const want = units.map((u) => {
+      const R = REGIONS[u.h.region] ?? REGIONS[1];
+      const st = u.a.status;
+      const sc = st === "working" ? this.act.scene(u.a.address) : null;
+      let group, spots;
+      if (st === "blocked") group = "halte";
+      else if (st === "done") { group = `salle-${u.h.region}`; spots = R.salle; }
+      else if (st === "working" && TRAVEL.has(sc)) { group = `${sc}-${u.h.region}`; spots = R[sc]; }
+      else if (st === "working" && sc) group = "sur-place";      // meditating, testing: where it stands
+      else if (st === "working") {
+        // no activity known: walks its region's road, a new stretch every 40 s or so
+        const leg = Math.floor((t + (u.h.seed % 40000)) / 40000);
+        const [x0, x1] = R.route;
+        group = `route-${u.h.region}-${leg}`;
+        spots = [roadAt(x0 + (hash(`${u.a.address}:${leg}`) % (x1 - x0)))];
+      } else { group = `feu-${u.h.region}`; spots = R.feu; }
+      return { u, group, spots };
+    });
+    // a hero keeps its spot while it stays in the same group (no shuffling)
+    const goal = new Map();
+    for (const w of want) {
+      const m = this.mob.mob.get(w.u.a.address);
+      if (w.spots && m && m.group === w.group && !taken.has(m.goal.join())) { taken.add(m.goal.join()); goal.set(w.u.a.address, m.goal); }
+    }
+    for (const w of want) {
+      if (!w.spots || goal.has(w.u.a.address)) continue;
+      let g = w.spots.find((p) => !taken.has(p.join()));
+      if (!g) { const k = taken.size; const b = w.spots[k % w.spots.length]; g = [b[0] + 20 * (1 + Math.floor(k / w.spots.length)), b[1] + 8]; }
+      taken.add(g.join());
+      goal.set(w.u.a.address, g);
+    }
+    return want.map((w) => ({ ...w, goal: goal.get(w.u.a.address) ?? null }));
+  }
+
+  /** One hero: rings, sprite frames (all stacked, one shown), markers, scene effects, name, hit box. */
+  hero(u, anim, t, night, live, here) {
+    const { a, h } = u;
+    const H = HEROES[h.key] ?? HEROES[h.base];
+    const name = H?.anims?.[anim] ? anim : "idle";
+    const info = H?.anims?.[name] ?? { w: 50, h: 85, ax: 25, ay: 83, fps: 1, n: 1 };
+    const sc = h.small ? 0.66 : 1;
+    const w = Math.round(info.w * sc), hh = Math.round(info.h * sc), ax = Math.round(info.ax * sc), ay = Math.round(info.ay * sc);
+    const k = live && u.seen ? Math.floor(((t + (h.seed % 997)) / 1000) * info.fps) % info.n : 0;
+    const sfx = night ? "-n" : "";
+    const dir = `${ART}/heros/${h.key}/${name}`;
+    const st = a.status;
+    const head = -ay;
+    const id = a.address;
+    const lp = (el, fn) => (live ? fn(el) : el);
+    // the feet point goes to the end of the current leg, natively, over the leg's remaining time:
+    // no redraw is needed for the walk itself (always declared: GPUI animates only changes made
+    // after the transition exists)
+    const to = u.leg && live ? u.leg.b : [u.x, u.y];
+    const dur = u.leg && live ? Math.max(16, u.leg.t1 - t) : 16;
+
+    let el = div().id(`u-${id}`).absolute().left(Math.round(to[0])).top(Math.round(to[1])).w(0).h(0)
+      .transition("left", { duration: dur, easing: "linear" })
+      .transition("top", { duration: dur, easing: "linear" });
+    // a soft shadow under the feet
+    el = el.child(div().absolute().left(-Math.round(16 * sc)).top(-4).w(Math.round(32 * sc)).h(8).rounded(8).bg("#00000033"));
+    if (a.focused) el = el.child(image(`${ART}/monde/ring-selected.png`).absolute().left(-30).top(-17).w(60).h(33));
+    if (st === "blocked") el = el.child(lp(image(`${ART}/monde/ring-blocked.png`).id(`rb-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.25, to: 1, period: 480 })));
+    if (st === "done" && here) el = el.child(lp(image(`${ART}/monde/ring-done.png`).id(`rd-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.45, to: 1, period: 1100 })));
+    el = el.child(div().absolute().left(-ax).top(-ay).w(w).h(hh)
+      .children(Array.from({ length: info.n }, (_, i) =>
+        image(`${dir}/${String(i).padStart(2, "0")}${sfx}.png`).absolute().left(0).top(0).w(w).h(hh).opacity(i === k ? 1 : 0))));
+    if (st === "blocked") {
+      el = el.child(lp(image(`${ART}/monde/m-blocked.png`).id(`mb-${id}`).absolute().left(-12).top(head - 42).w(24).h(38),
+        (e) => e.loop("top", { from: head - 42, to: head - 50, period: 500 })));
+      el = el.child(div().id(`cri-${id}`).absolute().left(18).top(head - 4).h(22).px(6).rounded(3).bg(P.parchHi).border(1).border_color(P.leatherHi)
+        .flex().items_center().whitespace_nowrap().font_family(TITRE).font_weight(700).text_size(12).text_color(P.red)
+        .when(live, (e) => e.frames(tr("help"), 1100)).when(!live, (e) => e.child(tr("help")[1])));
+    }
+    if (st === "done" && here) {
+      el = el.child(lp(image(`${ART}/monde/m-done.png`).id(`md-${id}`).absolute().left(-14).top(head - 42).w(28).h(38),
+        (e) => e.loop("top", { from: head - 40, to: head - 48, period: 900 })));
+    }
+    if (st === "idle" && here && live) {
+      el = el.child(image(`${V}/z.svg`).id(`z-${id}`).absolute().left(12).top(head).w(8).h(8)
+        .loop("top", { from: head + 10, to: head - 14, period: 2600 }).loop("opacity", { from: 1, to: 0, period: 2600 }));
+    }
+    if (live && st === "working") el = el.children(this.act.layers({ a, h, x: u.x, y: u.y }, head, night, here));
+    el = el.child(h_flex().absolute().left(-50).top(6).w(100).justify_center()
+      .child(div().px(5).rounded(2).bg("#22170fd9").border(1).border_color(a.focused ? P.goldHi : P.goldLo)
+        .font_family(TITRE).font_weight(700).text_size(11).text_color(a.focused ? P.goldHi : P.cream).child(h.name)));
+    const doing = u.scene ? tr("doing")[u.scene] : u.walking ? tr("doing").marche : tr("status")[st];
+    el = el.child(div().id(`clic-${id}`).absolute().left(-ax).top(-ay).w(w).h(hh + 20).cursor_pointer()
+      .tooltip(`${heroLine(h)} · ${doing ?? ""}${a.tab_name ? ` · ${a.tab_name}` : ""}`)
+      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
+      .on_click(() => agir("agent.focus", { terminal: a.address })));
+    return el;
+  }
+
+  /** Adds a line to the chronicle (newest first, 40 kept, saved between sessions). */
+  tell(text, kind) {
+    this.log.unshift({ at: Date.now(), text, kind });
+    this.log = this.log.slice(0, 40);
+    if (!this.demo) try { localStorage.setItem(CHRONICLE, JSON.stringify(this.log)); } catch {}
+  }
+
+  /** What happened since the last render, told as the chronicle tells it. */
+  chronicle(units) {
+    const now = Date.now();
+    if (this.demo && !this.demoLog) { this.demoLog = true; this.log = []; }   // the demo tells only its own story
+    const cur = new Map(units.map((u) => [u.a.address, u.a.status]));
+    if (this.prev) {
+      for (const u of units) {
+        const was = this.prev.get(u.a.address), st = u.a.status, n = u.h.name;
+        if (was === undefined) { this.tell(tr("chron").joins(n), "idle"); continue; }
+        if (was === st) continue;
+        if (st === "working") this.tell(tr("chron").sets(n, u.a.tab_name), "working");
+        else if (st === "done") this.tell(tr("chron").done(n), "done");
+        else if (st === "blocked") this.tell(tr("chron").help(n), "blocked");
+      }
+      for (const [addr] of this.prev) if (!cur.has(addr)) this.tell(tr("chron").leaves(), "idle");
+    }
+    this.prev = cur;
+    for (const u of units) {
+      const addr = u.a.address, s = this.act.file(addr), h = this.act.hits.get(addr);
+      const k = this.seen.get(addr) ?? { felled: 0, commitT: s?.commitT ?? 0, pushT: s?.pushT ?? 0 };
+      for (const f of h?.felled ?? []) if (f.at > k.felled) { k.felled = f.at; this.tell(tr("chron").felled(u.h.name, tr("foeA")[f.species] ?? f.species), f.species === "troll" ? "blocked" : "working"); }
+      if (s?.commitT && s.commitT > k.commitT && now - s.commitT < 60_000) { k.commitT = s.commitT; this.tell(tr("chron").sealed(u.h.name), "done"); }
+      if (s?.pushT && s.pushT > k.pushT && now - s.pushT < 60_000) { k.pushT = s.pushT; this.tell(tr("chron").eagle(u.h.name), "done"); }
+      this.seen.set(addr, k);
+      // the Black Rider's clock
+      if (u.a.status === "blocked") { if (!this.blockedSince.has(addr)) { this.blockedSince.set(addr, this.demo ? now - 10 * 60_000 : now); } }
+      else this.blockedSince.delete(addr);
+      const since = this.blockedSince.get(addr);
+      if (since && now - since > NAZGUL_AFTER && !k.nazgul) { k.nazgul = true; this.tell(tr("chron").nazgul(u.h.name), "blocked"); }
+      if (!since) k.nazgul = false;
+    }
+  }
+
+  /** A Black Rider (the wraith, darkened) circling a hero blocked too long. */
+  nazgul(u, night, live) {
+    const since = this.blockedSince.get(u.a.address);
+    if (!since || Date.now() - since < NAZGUL_AFTER) return null;
+    const D = CREATURES.spectre?.pret;
+    if (!D) return null;
+    const x = Math.round(u.x - 76), y = Math.round(u.y + 2);
+    return { z: y, el: div().id(`nazgul-${u.a.address}`).absolute().left(x).top(y).w(0).h(0)
+      .when(live, (e) => e.loop("left", { from: x - 26, to: x + 6, period: 5200 }))
+      .child(div().absolute().left(-30).top(-12).w(60).h(22).rounded(11).bg("#000000").opacity(0.35))
+      .child(image(`${ART}/creatures/spectre/pret-g${night ? "-n" : ""}.png`).id(`nz-${u.a.address}`).absolute().left(-D.ax).top(-D.ay).w(D.w).h(D.h).opacity(0.9)
+        .when(live, (e) => e.loop("opacity", { from: 0.55, to: 0.95, period: 1600 })))
+      .child(div().absolute().left(-40).top(-D.ay - 22).w(80).flex().justify_center()
+        .child(div().px(4).rounded(2).bg("#120a14dd").border(1).border_color("#5a2030").font_family(TITRE).font_weight(700).text_size(10).text_color("#e08a8a").child(tr("nazgul")))) };
+  }
+
+  /** The chronicle, bottom left of the map: the last lines, fading with age. */
+  chronicleView() {
+    const lines = this.log.slice(0, 4);
+    if (!lines.length) return null;
+    const TONE_C = { working: "#9fd48a", blocked: "#f0a090", done: "#f2c25a", idle: "#cbb68c" };
+    const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
+    return div().absolute().left(12).bottom(12).w(380).px(10).py(7).rounded(3).bg("#1a120ce0").border(1).border_color(P.goldLo)
+      .child(div().font_family(TITRE).font_weight(700).text_size(11).text_color(P.gold).pb(3).child(tr("chronicle")))
+      .children(lines.map((l, i) => h_flex().gap(6).opacity(1 - i * 0.2)
+        .child(div().flex_none().font_family(TITRE).text_size(10).text_color(P.dim).child(hhmm(l.at)))
+        .child(div().flex_1().min_w(0).truncate().font_family("Alegreya Sans").font_weight(700).text_size(12).text_color(TONE_C[l.kind] ?? P.cream).child(l.text))));
+  }
+
+  /** One data timer; it redraws only when something visible changes: a frame of an on-screen
+   *  hero or foe, a walker starting a new leg, a villager's step. */
+  tick(cx, need) {
+    if (need && !this.timer) {
+      this.timer = cx.timer.every(TICK, (cx) => {
+        if (appWindow()?.visible === false) return;
+        const s = this.frameSig(Date.now());
+        if (s !== this.sig) { this.sig = s; cx.notify(); }
+      });
+    } else if (!need && this.timer) { this.timer.cancel(); this.timer = null; }
+  }
+
+  frameSig(t) {
+    let s = "";
+    for (const a of this.anims ?? []) {
+      const k = a.fps ? Math.floor(((t + a.ph) / 1000) * a.fps) % a.n : 0;
+      const leg = a.m ? a.m.legs.findIndex((l) => t < l.t1) : -1;
+      s += `${a.id}:${k}:${leg};`;
+    }
+    return s + (this.vieOn ? vieSig(t) : "");
+  }
+
+  fire(i, x, y, night, live) {
+    const flame = (n, from, to) => image(`${V}/flamme-${n}.svg`).id(`flamme-${i}-${n}`).absolute().left(17).top(-4).w(20).h(32)
+      .opacity(n === "a" ? 1 : 0).when(live, (e) => e.loop("opacity", { from, to, period: 360 + i * 40, easing: "linear" }));
+    return div().absolute().left(x - 28).top(y - 40).w(56).h(52)
+      .child(div().id(`lueur-${i}`).absolute().left(-30).top(-14).w(116).h(78).rounded(58).bg("#ffb04a").opacity(night ? 0.3 : 0.12)
+        .when(live, (e) => e.loop("opacity", { from: night ? 0.22 : 0.08, to: night ? 0.34 : 0.15, period: 700 + i * 90 })))
+      .child(image(`${V}/feu-camp.svg`).absolute().left(0).top(-6).w(56).h(48))
+      .child(flame("a", -6, 7)).child(flame("b", 7, -6));
+  }
+
+  render(cx) {
+    const live = animOn();
+    const t = live ? Date.now() : (this.frozen ??= Date.now());
+    if (live) this.frozen = null;
+    const night = this.night;
+    const list = lesAgents();
+    const base = list.map((a) => ({ a, h: heroOf(a.address, a.program, a.app) }));
+    this.act.watch(cx, base, !live);
+
+    // bodies: goals, walks, positions, animations
+    const alive = new Set();
+    const units = this.goals(base, t).map((w) => {
+      const { u, group, goal } = w;
+      const addr = u.a.address;
+      alive.add(addr);
+      const speed = ((HEROES[u.h.key] ?? HEROES[u.h.base])?.speed ?? 45) * (u.h.small ? 0.7 : 1);
+      const R = REGIONS[u.h.region] ?? REGIONS[1];
+      let m;
+      if (group === "halte") m = this.mob.halt(addr, t) ?? this.mob.go(addr, R.feu[0], group, speed, t, live, R.feu[0]);
+      else if (group === "sur-place") { m = this.mob.mob.get(addr) ?? this.mob.go(addr, R.feu[0], group, speed, t, live, R.feu[0]); }
+      else m = this.mob.go(addr, goal, group, speed, t, live, R.feu[(hash(addr) % 4)]);
+      if (m.legs.length && t >= m.legs[m.legs.length - 1].t1) m.legs = [];
+      const p = this.mob.pos(m, t);
+      const walking = Boolean(p.leg);
+      const here = !walking && dist([p.x, p.y], m.goal) < 3;
+      const scene = u.a.status === "working" ? this.act.scene(addr) : null;
+      let anim;
+      if (walking) anim = walkAnim(p.leg.b[0] - p.leg.a[0], p.leg.b[1] - p.leg.a[1]);
+      else if (u.a.status === "working") anim = (scene && (here || group === "sur-place") && this.act.anim(addr, u.h)) || "idle";
+      else if (u.a.status === "idle" && here) anim = "rest";
+      else anim = "idle";
+      return { ...u, m, leg: p.leg, x: p.x, y: p.y, walking, here: here || group === "sur-place", anim, scene: walking ? null : scene };
+    });
+    this.mob.keep(alive);
+    this.demo = list.some((a) => a.address.startsWith("demo-"));
+    if (live) this.chronicle(units);
+    this.pos = Object.fromEntries(units.map((u) => [u.a.address, [Math.round(u.x / 8) * 8, Math.round(u.y / 8) * 8, u.walking ? "marche" : u.scene ?? u.a.status]]));
+
+    // the camera: on the focused hero first, then it follows focus changes and minimap clicks
+    const focused = units.find((u) => u.a.focused);
+    if (!this.cam) { const f = focused ?? { x: this.W / 2, y: 360 }; this.centerOn(f.x, f.y); }
+    if (focused && focused.a.address !== this.lastFocus) { this.lastFocus = focused.a.address; this.centerOn(focused.x, focused.y); }
+    const go = shared("tdm.goto");
+    if (go && go.at !== this.gotoAt) { this.gotoAt = go.at; this.centerOn(go.x, go.y); }
+    const cam = this.clampCam(this.cam);
+    this.cam = cam;
+    const offX = this.W > WORLD.w ? Math.round((this.W - WORLD.w) / 2) : -Math.round(cam.x);
+    const offY = this.H > WORLD.h ? Math.round((this.H - WORLD.h) / 2) : -Math.round(cam.y);
+    const view = { x: Math.round(cam.x), y: Math.round(cam.y), w: this.W, h: this.H };
+    const vk = `${view.x},${view.y},${view.w},${view.h}`;
+    if (vk !== this.viewKey) { this.viewKey = vk; setShared("tdm.view", view); }
+
+    const ground = Array.from({ length: WORLD.tiles }, (_, i) =>
+      image(`${ART}/terre/jour-${i}.png`).absolute().left(i * WORLD.tile).top(0).w(WORLD.tile + (i < WORLD.tiles - 1 ? 3 : 0)).h(WORLD.h));
+    const things = BUILDINGS.map((b) => {
+      const [bw, bh] = SIZE[b.k];
+      const w = Math.round(bw * b.s), h = Math.round(bh * b.s);
+      return { z: b.y, el: div().absolute().left(b.x).top(b.y - h).w(w).h(h)
+        .child(image(`${V}/iso-${b.k}.svg`).absolute().left(0).top(0).w(w).h(h))
+        .when(night, (el) => el.child(image(`${V}/iso-${b.k}-nuit.svg`).absolute().left(0).top(0).w(w).h(h))) };
+    });
+    FIRES.forEach(([x, y], i) => things.push({ z: y - 6, el: this.fire(i, x, y, night, live) }));
+    // what the frame timer watches: on-screen heroes (and their foes), walkers' legs
+    const seen = (x, y) => x > cam.x - 120 && x < cam.x + this.W + 120 && y > cam.y - 140 && y < cam.y + this.H + 140;
+    this.anims = [];
+    for (const u of units) {
+      u.seen = seen(u.x, u.y);
+      const H = HEROES[u.h.key] ?? HEROES[u.h.base];
+      const info = H?.anims?.[u.anim] ?? H?.anims?.idle;
+      this.anims.push({ id: u.a.address, fps: u.seen && info ? info.fps : 0, n: info?.n ?? 1, ph: u.h.seed % 997, m: u.m });
+      if (u.seen && u.scene === "combat" && u.here) this.anims.push({ id: `foe-${u.a.address}`, fps: 8, n: 6, ph: u.h.seed % 997 });
+    }
+    this.vieOn = live;
+    for (const u of units) {
+      things.push({ z: u.y, el: this.hero(u, u.anim, t, night, live, u.here) });
+      const c = live && u.a.status === "working" ? this.act.creature(u, night, u.here && !u.walking, t) : null;
+      if (c) things.push(c);
+      const nz = u.a.status === "blocked" ? this.nazgul(u, night, live) : null;
+      if (nz) things.push(nz);
+    }
+    if (live) things.push(...vie(t, night));
+    this.sig = this.frameSig(t);
+    this.tick(cx, live);
+
+    const labels = LABELS.map(([k, x, y]) => div().absolute().left(x).top(y).px(6).py(1).rounded(2)
+      .bg("#22170fcc").border(1).border_color(P.goldLo)
+      .font_family(TITRE).font_weight(700).text_size(12).text_color(P.cream).child(tr("places")[k]));
+
+    const world = div().absolute().left(offX).top(offY).w(WORLD.w).h(WORLD.h)
+      .transition("left", { duration: this.drag ? 16 : 420, easing: "ease-out" })
+      .transition("top", { duration: this.drag ? 16 : 420, easing: "ease-out" })
+      .children(ground)
+      .when(night, (el) => el.child(div().absolute().left(0).top(0).w(WORLD.w).h(WORLD.h).bg("#0b1430").opacity(0.5)))
+      .children(labels)
+      .children(things.sort((p, q) => p.z - q.z).map((x) => x.el));
+
+    return div().id("carte").size_full().relative().overflow_hidden().bg("#2c4a22")
+      .on_size_change((size, cx) => {
+        const z = settings()?.zoom || 1;
+        const w = Math.round(size.width / z), h = Math.round(size.height / z);
+        if (w !== this.W || h !== this.H) {
+          const c = this.cam ? { x: this.cam.x + this.W / 2, y: this.cam.y + this.H / 2 } : null;
+          this.W = w; this.H = h;
+          if (c) this.centerOn(c.x, c.y);
+          cx.notify();
+        }
+      })
+      .on_mouse_down("left", (e) => { this.drag = { x: e.position?.x ?? 0, y: e.position?.y ?? 0, cam: { ...cam } }; })
+      .on_window_mouse_move((e, cx) => {
+        if (!this.drag) return;
+        if (e.pressed_button !== "left") { this.drag = null; return; }
+        const z = settings()?.zoom || 1;
+        this.cam = this.clampCam({
+          x: this.drag.cam.x - ((e.position?.x ?? 0) - this.drag.x) / z,
+          y: this.drag.cam.y - ((e.position?.y ?? 0) - this.drag.y) / z,
+        });
+        cx.notify();
+      })
+      .on_window_mouse_up("left", () => { this.drag = null; })
+      .child(world)
+      .when(Boolean(this.chronicleView()), (el) => el.child(this.chronicleView()))
+      .when(units.length === 0, (el) => el.child(h_flex().absolute().left(0).right(0).top(Math.round(this.H * 0.42)).justify_center()
+        .child(div().px(14).py(6).bg("#22170fe6").border(1).border_color(P.gold).rounded(2)
+          .child(txt(tr("empty"), 14, P.cream, 700)))))
+      .child(div().absolute().right(12).top(10).px(6).rounded(2).bg("#22170fcc")
+        .child(txt(`✥  ${tr("drag")}`, 11, P.muted, 700)))
+      .child(div().absolute().left(0).top(0).right(0).bottom(0).border(3).border_color(P.leatherHi))
+      .child(div().absolute().left(3).top(3).right(3).bottom(3).border(1).border_color(P.goldLo));
+  }
+}
