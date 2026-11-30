@@ -1,9 +1,29 @@
-// Terres Lointaines: the shared kit. Palette, faces, heroes (name and class from the terminal),
-// and the small pieces every role draws: text, medallions, status gems, banners, buttons.
+// Terre du Milieu: the shared kit. Palette, faces, the Fellowship's roster and each hero's look,
+// and the small pieces every role draws: text, portraits, status gems, banners, buttons.
+// Plain JavaScript checked against Herdr's types (tools/check.sh); the shapes below are JSDoc.
+
+/** A colour as Herdr's API takes it. @typedef {`#${string}`} Couleur */
+/** An agent's status. @typedef {"working" | "blocked" | "done" | "idle"} Statut */
+/**
+ * A hero: who an agent is on the map.
+ * @typedef {object} Hero
+ * @property {string} name        "Gandalf", "Frodon" (a 25th agent: "Gandalf II")
+ * @property {string} epithet     "le Gris", "fils d'Arathorn"
+ * @property {Classe} cls         its gesture class (decides its trade and its action loop)
+ * @property {string} race        "humain" | "elfe" | "nain" | "istar" (wizards)
+ * @property {boolean} small      a hobbit, drawn at 66 %
+ * @property {1 | 2 | 3} region   1 the Shire and Bree, 2 Rivendell and Isengard, 3 Rohan, Erebor, Gondor
+ * @property {string} prog        the program's name ("Claude Code")
+ * @property {number} seed        a stable hash of the terminal's address
+ * @property {string} key         sprite folder in art/heros ("elf-mage-gris")
+ * @property {string} base        the sprite it was repainted from, or itself ("elf-mage")
+ * @property {string} portrait    legacy pixel portrait path (unused since portraits are cut from sprites)
+ */
+/** @typedef {"mage" | "guerrier" | "rodeur" | "pretre" | "artificier" | "voleur"} Classe */
 
 import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { agents, spaces, shared, setShared, run } from "herdr";
+import { agents, spaces, shared, setShared, run, settings } from "herdr";
 import { isDemo, demoAgents, demoSpaces } from "./demo.js";
 import { HEROES } from "./heros-data.js";
 import { t, lang } from "./i18n.js";
@@ -16,7 +36,8 @@ export const DECO = "Cinzel Decorative";
 export const TITRE = "Cinzel";
 export const TEXTE = "Alegreya Sans";
 
-export const P = {
+/** The interface palette. */
+export const P = /** @type {const} */ ({
   ink: "#3a2716", inkSoft: "#6b4c2c", inkFaint: "#8f7352",
   parch: "#ecdcb4", parchHi: "#f6ebcd", parchLo: "#dcc493", parchEdge: "#b8955f",
   leather: "#22170f", leatherHi: "#33241a", leatherLo: "#150e09", well: "#1a120c",
@@ -24,7 +45,8 @@ export const P = {
   cream: "#f3e6c4", muted: "#cbb68c", dim: "#927d5e",
   red: "#b8312a",
   working: "#5fa84a", blocked: "#c8412f", done: "#d9a441", idle: "#8d89a8",
-};
+});
+/** @type {Record<string, Couleur>} */
 export const TONE = { working: P.working, blocked: P.blocked, done: P.done, idle: P.idle };
 
 export function hash(s) {
@@ -36,6 +58,9 @@ export function hash(s) {
 /** The agents and spaces to draw: the real ones, or the demo's invented ones. */
 export const lesAgents = () => (isDemo() ? demoAgents() : agents());
 export const lesEspaces = () => (isDemo() ? demoSpaces() : spaces());
+/** The window's zoom (event positions and sizes are window px; layout values are not). */
+export const zoom = () => Number(settings()?.zoom) || 1;
+
 /** Runs an app command for a click, except in the demo (its heroes have no terminal). */
 export const agir = (cmd, args) => (isDemo() ? null : run(cmd, args));
 
@@ -106,6 +131,13 @@ const CLS_FR = { mage: "mage", warrior: "guerrier", ranger: "rodeur", priest: "p
 const PORTRAIT_CLS = { mage: "mage", warrior: "guerrier", ranger: "rodeur", priest: "pretre", artificer: "artificier", rogue: "voleur" };
 
 /** The hero who lives in a terminal. */
+/**
+ * The hero who lives in a terminal (demo addresses "demo-N" are roster entry N).
+ * @param {string} address
+ * @param {{ key?: string, name?: string, shell?: boolean } | null} [program]
+ * @param {string | null} [app]
+ * @returns {Hero}
+ */
 export function heroOf(address, program, app) {
   const h = hash(address);
   const i = String(address).startsWith("demo-") ? Number(String(address).slice(5)) : roster()[address] ?? (h % ROSTER.length);
@@ -116,19 +148,22 @@ export function heroOf(address, program, app) {
   const [raceEn, clsEn, paint] = r.sprite.split("-");
   const race = paint ? "istar" : RACE_FR[raceEn];
   return {
-    name: (en ? r.en : r.fr) + num, epithet: en ? r.een : r.efr, cls: CLS_FR[clsEn], race, small: Boolean(r.small),
-    region: REGION[r.en] ?? 1 + ((h >>> 4) % 3),
+    name: (en ? r.en : r.fr) + num, epithet: en ? r.een : r.efr, cls: /** @type {Classe} */ (CLS_FR[clsEn]), race, small: Boolean(r.small),
+    region: /** @type {1 | 2 | 3} */ (REGION[r.en] ?? 1 + ((h >>> 4) % 3)),
     prog: program?.name ?? app ?? "", seed: h,
     key: r.sprite, base: `${raceEn}-${clsEn}`,
     portrait: paint ? `${ART}/h-${r.sprite}` : `${ART}/h-${RACE_FR[raceEn]}-${PORTRAIT_CLS[clsEn]}`,
   };
 }
+/** "Gandalf le Gris". @param {Hero} h */
 export const heroLine = (h) => `${h.name} ${h.epithet}`;
 
 // ------------------------------------------------------------------ pieces
-export const txt = (s, size = 14, color = P.cream, weight = 700) =>
+/** Text in Alegreya Sans. @param {unknown} s @param {number} [size] @param {Couleur} [color] @param {number} [weight] */
+export const txt = (s, size = 14, color = /** @type {Couleur} */ (P.cream), weight = 700) =>
   div().font_family(TEXTE).font_weight(weight).text_size(size).text_color(color).child(String(s ?? ""));
-export const title = (s, size = 16, color = P.goldHi, face = TITRE) =>
+/** A title in Cinzel. @param {unknown} s @param {number} [size] @param {Couleur} [color] @param {string} [face] */
+export const title = (s, size = 16, color = /** @type {Couleur} */ (P.goldHi), face = TITRE) =>
   div().font_family(face).font_weight(700).text_size(size).text_color(color).child(String(s ?? ""));
 
 /** A hero's portrait: a bust cut from its own map sprite (so it always matches), `size` tall. */
@@ -150,6 +185,7 @@ export function gem(st, key, size = 10) {
 }
 
 /** A realm's banner: a cloth pennant in its colour with a gold charge. */
+/** @type {Couleur[]} */
 const CLOTH = ["#7c2a24", "#2c4a7a", "#3c6436", "#5b3a6e", "#8a5a1e", "#25595c", "#6e2a46", "#4a4f5a"];
 const CHARGES = ["etoile", "tour", "epee", "lune", "chene", "couronne", "cle", "coupe"];
 export function banner(key, h = 36) {
@@ -162,7 +198,8 @@ export function banner(key, h = 36) {
 }
 
 /** A heading flourish. */
-export const fleuron = (color = P.goldLo, w = 80) => svg(art("fleuron")).w(w).h(Math.round(w * 12 / 80)).text_color(color).flex_none();
+/** A heading flourish. @param {Couleur} [color] @param {number} [w] */
+export const fleuron = (color = /** @type {Couleur} */ (P.goldLo), w = 80) => svg(art("fleuron")).w(w).h(Math.round(w * 12 / 80)).text_color(color).flex_none();
 
 /** A flat embossed button (parchment or leather face). */
 export function button(id, label, onClick, { tip = null, dark = false } = {}) {

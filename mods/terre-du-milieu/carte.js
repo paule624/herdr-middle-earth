@@ -19,7 +19,7 @@
 import { div, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { run, settings, shared, setShared, nextCommand, props, window as appWindow } from "herdr";
-import { P, TITRE, ART, txt, heroOf, heroLine, isNight, keepRoster, hash, lesAgents, agir } from "./kit.js";
+import { P, TITRE, ART, txt, heroOf, heroLine, isNight, keepRoster, hash, lesAgents, agir, zoom } from "./kit.js";
 import { HEROES } from "./heros-data.js";
 import { CREATURES } from "./creatures-data.js";
 import { WORLD, BRIDGE } from "./terre-data.js";
@@ -50,6 +50,7 @@ export const SIZE = {
   taverne: [111, 92], puits: [31, 34], panneau: [16, 31], tour: [66, 113], grange: [95, 72], atelier: [111, 83],
   temple: [115, 94], hotel: [147, 127], caserne: [115, 109], etal1: [59, 47], etal2: [59, 47],
 };
+/** Place names: [i18n key, x, y]. @type {Array<[string, number, number]>} */
 const LABELS = [
   ["comte", 300, 606], ["gue", 520, 318], ["lac", 214, 168], ["galgals", 520, 64], ["bois", 650, 14], ["pont", BRIDGE[0] - 60, BRIDGE[1] + 22],
   ["temple", 1222, 278], ["moria", 1548, 214], ["crocs", 1740, 8], ["fangorn", 1290, 612], ["tour", 1556, 372], ["rohan", 2066, 380],
@@ -68,7 +69,7 @@ export default class Carte {
     this.mob = new Mobilite();
     this.act = new Activites();
     this.pos = {};
-    this.gotoAt = shared("tdm.goto")?.at;
+    this.gotoAt = /** @type {{ x: number, y: number, at: number } | null} */ (shared("tdm.goto"))?.at;
     this.prev = null;                 // address -> status, for the chronicle
     this.seen = new Map();            // address -> { felled, commitT, pushT } already told
     this.blockedSince = new Map();
@@ -338,7 +339,7 @@ export default class Carte {
     const focused = units.find((u) => u.a.focused);
     if (!this.cam) { const f = focused ?? { x: this.W / 2, y: 360 }; this.centerOn(f.x, f.y); }
     if (focused && focused.a.address !== this.lastFocus) { this.lastFocus = focused.a.address; this.centerOn(focused.x, focused.y); }
-    const go = shared("tdm.goto");
+    const go = /** @type {{ x: number, y: number, at: number } | null} */ (shared("tdm.goto"));
     if (go && go.at !== this.gotoAt) { this.gotoAt = go.at; this.centerOn(go.x, go.y); }
     const cam = this.clampCam(this.cam);
     this.cam = cam;
@@ -394,7 +395,7 @@ export default class Carte {
 
     return div().id("carte").size_full().relative().overflow_hidden().bg("#2c4a22")
       .on_size_change((size, cx) => {
-        const z = settings()?.zoom || 1;
+        const z = zoom();
         const w = Math.round(size.width / z), h = Math.round(size.height / z);
         if (w !== this.W || h !== this.H) {
           const c = this.cam ? { x: this.cam.x + this.W / 2, y: this.cam.y + this.H / 2 } : null;
@@ -407,7 +408,7 @@ export default class Carte {
       .on_window_mouse_move((e, cx) => {
         if (!this.drag) return;
         if (e.pressed_button !== "left") { this.drag = null; return; }
-        const z = settings()?.zoom || 1;
+        const z = zoom();
         this.cam = this.clampCam({
           x: this.drag.cam.x - ((e.position?.x ?? 0) - this.drag.x) / z,
           y: this.drag.cam.y - ((e.position?.y ?? 0) - this.drag.y) / z,

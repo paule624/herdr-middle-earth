@@ -4,7 +4,7 @@
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { run, shared, setShared, settings, agents } from "herdr";
-import { P, ART, TITRE, DECO, txt, title, fleuron, portrait, gem, TONE, heroOf, lesAgents, agir } from "./kit.js";
+import { P, ART, TITRE, DECO, txt, title, fleuron, portrait, gem, TONE, heroOf, lesAgents, agir, zoom } from "./kit.js";
 import { WORLD } from "./terre-data.js";
 import { BUILDINGS, SIZE, animOn } from "./carte.js";
 import { t } from "./i18n.js";
@@ -16,11 +16,11 @@ export default class Commande {
     const mw = Math.max(120, this.w - 28);
     const k = mw / WORLD.w;
     const mh = Math.round(WORLD.h * k);
-    const pos = shared("tdm.pos") ?? {};
+    const pos = /** @type {Record<string, [number, number, string]>} */ (shared("tdm.pos") ?? {});
     const units = lesAgents().filter((a) => pos[a.address]).map((a) => ({
       a, h: heroOf(a.address, a.program, a.app), pos: { x: pos[a.address][0], y: pos[a.address][1] }, doing: pos[a.address][2],
     }));
-    const view = shared("tdm.view");
+    const view = /** @type {{ x: number, y: number, w: number, h: number } | null} */ (shared("tdm.view"));
     const fa = lesAgents().find((a) => a.focused);
     const sel = units.find((u) => u.a.focused) ?? (fa ? { a: fa, h: heroOf(fa.address, fa.program, fa.app), doing: fa.status } : null);
     const on = animOn();
@@ -29,7 +29,7 @@ export default class Commande {
       .border(1).border_color(P.goldLo)
       .on_mouse_down("left", (e, cx) => {
         cx.stop_propagation();
-        const z = settings()?.zoom || 1;
+        const z = zoom();
         const lx = (e.local_position?.x ?? 0) / z, ly = (e.local_position?.y ?? 0) / z;
         setShared("tdm.goto", { x: lx / k, y: ly / k, at: Date.now() });
       })
@@ -86,7 +86,7 @@ export default class Commande {
 
     return v_flex().id("commande").size_full().relative().overflow_hidden().bg(P.parch)
       .on_size_change((size, cx) => {
-        const z = settings()?.zoom || 1;
+        const z = zoom();
         const w = Math.round(size.width / z);
         if (w !== this.w) { this.w = w; cx.notify(); }
       })

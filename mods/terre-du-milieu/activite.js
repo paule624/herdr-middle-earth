@@ -25,6 +25,23 @@ import { HEROES } from "./heros-data.js";
 import { t as tr } from "./i18n.js";
 import { demoActivity } from "./demo.js";
 
+/**
+ * What the hook writes for a terminal (~/.local/state/terre-du-milieu/<terminal>.json).
+ * @typedef {object} Activite
+ * @property {"pense" | "eclaire" | "code" | "commande" | "test" | "web" | "medite" | "fini"} act  what it does now
+ * @property {number} [coups]     successful edits and commands this task (blows on the foe)
+ * @property {number} [err]       consecutive failed tools; errT the last one (ms)
+ * @property {number} [errT]
+ * @property {number} [errTache]  failed tools this task (3+: a troll)
+ * @property {number} [subs]      running subagents (wisps)
+ * @property {number} [tache]     prompt counter (seeds the foes)
+ * @property {{ ok: boolean, t: number }} [essai]  the last test run
+ * @property {number} [commitT]   last git commit (ms)
+ * @property {number} [pushT]     last git push (ms)
+ * @property {number} [t]         last event (ms)
+ */
+/** @typedef {"champ" | "foret" | "palantir" | "combat" | "mine" | "chasse" | "medite" | "test"} Scene */
+
 const CRE = `${ART}/creatures`;
 const FX = `${ART}/effets`;
 const POLL = 1000;

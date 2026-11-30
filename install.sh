@@ -25,7 +25,8 @@ done
 [ -d "$DEST" ] || { echo "Herdr home not found: $DEST (start the Herdr app once first)" >&2; exit 1; }
 mkdir -p "$DEST/mods" "$DEST/layouts" "$DEST/themes"
 
-rsync -a --delete --exclude .DS_Store "$REPO/mods/terre-du-milieu/" "$DEST/mods/terre-du-milieu/"
+# gpui-kit.d.ts and jsconfig.json are written by Herdr into the installed mod (the types tools/check.sh uses)
+rsync -a --delete --exclude .DS_Store --exclude gpui-kit.d.ts --exclude jsconfig.json "$REPO/mods/terre-du-milieu/" "$DEST/mods/terre-du-milieu/"
 cp "$REPO/layouts/Terre-du-Milieu.json" "$REPO/layouts/Terre-du-Milieu.png" "$DEST/layouts/"
 cp "$REPO/themes/Terre-du-Milieu.json" "$DEST/themes/"
 [ "$DEMO" = 1 ] && cp "$REPO/tools/Terre-du-Milieu-demo.json" "$DEST/layouts/"

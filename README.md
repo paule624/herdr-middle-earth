@@ -84,6 +84,14 @@ and ornaments, `tools/teintes.py` repaints the wizards (Gandalf's grey, Saruman'
 Radagast's brown) from the elf mage sprite, `tools/aigle.py` draws the eagle and
 `tools/anneau.py` the ring of the top bar.
 
+## Development
+
+The mod is plain JavaScript, which Herdr runs as it is (no build step). It is type-checked with
+JSDoc against the API of the Herdr installed on your machine: `./install.sh`, then
+`tools/check.sh` (needs Node; it fetches TypeScript with `npx` the first time). The types come
+from the `gpui-kit.d.ts` that Herdr writes into the installed mod, so the check always matches
+your Herdr version.
+
 ## Credits and licences
 
 - Code, map and tools: MIT (see `LICENSE`).

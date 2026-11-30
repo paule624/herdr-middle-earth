@@ -45,6 +45,7 @@ function patrol(t, x0, x1, y0, y1, v, seed) {
   return { ...at(0), to: at(0), left: 16, right: x0 > x1, moving: false, seg: `${n}d` };
 }
 
+/** Villagers' rounds: [sprite, x0, x1, y0, y1, speed px/s, seed, id]. @type {Array<[string, number, number, number, number, number, number, string]>} */
 const WALKERS = [
   ["fermier", 64, 440, 518, 518, 18, 3, "fermier"],
   ["paysanne", 110, 340, 452, 452, 22, 7, "paysanne"],
@@ -118,7 +119,9 @@ export function vie(t, night) {
   });
 
   // chimney smoke: the Prancing Pony, the forge (darker), Minas Tirith
-  [[528, 150, "#e8e2d4", 0], [2420, 132, "#8a8580", 1], [2744, 70, "#e8e2d4", 2]].forEach(([x, y, c, j]) => {
+  /** @type {Array<[number, number, `#${string}`, number]>} */
+  const CHIMNEYS = [[528, 150, "#e8e2d4", 0], [2420, 132, "#8a8580", 1], [2744, 70, "#e8e2d4", 2]];
+  CHIMNEYS.forEach(([x, y, c, j]) => {
     for (let k = 0; k < 3; k++) {
       const per = 3000 + k * 600 + j * 300;
       add(0, div().id(`fumee-${j}-${k}`).absolute().left(x + k * 4).w(7 + k * 2).h(7 + k * 2).bg(c)

@@ -14,6 +14,16 @@ import { ROAD } from "./terre-data.js";
 //   feu      idle              the camp fire
 //   salle    done              the hall where the quest is handed in
 //   route    working, nothing known (another agent than Claude Code): walks the road
+/**
+ * A region's places, each a list of spots [x, y] (world px); `route` is the stretch of road
+ * [x0, x1] its heroes walk when nothing more is known.
+ * @typedef {{ champ: number[][], foret: number[][], chasse: number[][], palantir: number[][], combat: number[][],
+ *   mine: number[][], feu: number[][], salle: number[][], route: number[] }} Region
+ */
+/** A stretch walked from a to b between times t0 and t1 (ms). @typedef {{ a: number[], b: number[], t0: number, t1: number }} Leg */
+/** A hero's body: where it stands (x, y), where it goes (goal), why (group), the legs left. @typedef {{ x: number, y: number, goal: number[], group: string | null, legs: Leg[] }} Corps */
+
+/** @type {Record<1 | 2 | 3, Region>} */
 export const REGIONS = {
   1: { // the Shire and Bree
     champ: [[110, 470], [250, 474], [140, 560], [300, 556], [400, 500], [200, 516]],
@@ -142,7 +152,10 @@ export const walkAnim = (dx, dy) => (dy > 0 || (dy === 0 && dx < 0) ? (dx <= 0 ?
 
 /** Every hero's body: where it stands, where it goes, the legs it walks. Lives in the map's view. */
 export class Mobilite {
-  constructor() { this.mob = new Map(); }
+  constructor() {
+    /** @type {Map<string, Corps>} */
+    this.mob = new Map();
+  }
 
   /** Where a body is at time t, and the leg it walks (null when standing). */
   pos(m, t) {

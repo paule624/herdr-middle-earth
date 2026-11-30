@@ -11,6 +11,7 @@ export const isDemo = () => Boolean(props()?.demo);
 const PROG = { key: "claude", name: "Claude Code", icon: null, tint: false, tile: null, color: null, shell: false, agent: true };
 
 // [roster index, status, activity, extras(t) → fields of the activity file]
+/** @type {Array<[number, string, string?, ((t: number) => object)?]>} */
 const CAST = [
   [0, "working", "web"],
   [1, "working", "commande"],

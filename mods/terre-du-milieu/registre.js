@@ -67,6 +67,7 @@ function questName(tab, here) {
 }
 
 function roman(n) {
+  /** @type {Array<[number, string]>} */
   const R = [[10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"]];
   let s = "", x = Math.max(1, n | 0);
   for (const [v, r] of R) while (x >= v) { s += r; x -= v; }
