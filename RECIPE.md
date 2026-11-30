@@ -19,8 +19,8 @@ chosen hero's card.
   Right: sun or moon and the clock (Cinzel 18 px).
 - **Left column (268 px):** a parchment panel `#ecdcb4` framed in leather and gold.
   "Royaumes": one card per space with a cloth banner (colour and gold charge from a hash of its
-  name), "I · NAME", "n quêtes · m héros", then its tabs as quests (status jewel, name — or the
-  agent's terminal title when the tab is unnamed — and the portraits of the heroes on it).
+  name), "I · NAME", "n quêtes · m héros", then its tabs as quests (status jewel, name, or the
+  agent's terminal title when the tab is unnamed, and the portraits of the heroes on it).
   Buttons "+ Quête" and "+ Royaume". Below (430 px): "Carte de la Terre du Milieu" with the
   minimap (gold squares for places, coloured dots for heroes, a gold frame for the view), the
   "Animations oui/non" switch, and "Héros choisi": the focused agent's portrait (81 px, hobbits

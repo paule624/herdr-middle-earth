@@ -1,4 +1,4 @@
-# Terre du Milieu — a Middle-earth layout for Herdr
+# Terre du Milieu: a Middle-earth layout for Herdr
 
 Your coding agents become the Fellowship. A pixel-art map of Middle-earth fills the top of the
 [Herdr](https://herdr.dev) window, your terminal sits below it, and every agent is a hero who
@@ -11,7 +11,7 @@ walks the road to where its work is done.
   Bilbo, Éowyn, Faramir, Théoden, Thorin, Saruman, Radagast… A name stays with its terminal.
   Hobbits are drawn smaller.
 - **Heroes really work in the world** (with the Claude Code hook). Editing code is a battle with
-  orcs, Uruk-hai, goblins, wargs or wraiths — every successful edit is a blow, four blows fell
+  orcs, Uruk-hai, goblins, wargs or wraiths: every successful edit is a blow, four blows fell
   a foe, and three failed tools bring a cave troll. Running commands or thinking is each hero's
   trade, chosen so its gesture fits: dwarves and warriors mine (the Barrow-downs, the Doors of
   Durin, Erebor), archers shoot at targets, wizards gaze into the palantír, hobbits and priests
@@ -22,7 +22,7 @@ walks the road to where its work is done.
   Isengard; Rohan, Erebor and Gondor), walks at its own pace along the road and around
   buildings and lakes, and never zaps from scene to scene. Idle, it walks back to the camp fire
   and sits down; done, it waits at its region's hall under a gold "?"; blocked, it halts on the
-  spot, shouts "You shall not pass!" — and after two minutes a Nazgûl starts circling it.
+  spot, shouts "You shall not pass!", and after two minutes a Nazgûl starts circling it.
 - **A chronicle** tells what happened: "Gimli felled an Uruk-hai", "A great eagle carries
   Éowyn's message away", "A Nazgûl circles Arwen… still waiting for an answer."
 - **The world lives on its own**: hens, a farmer and a peasant in the Shire, a merchant at his

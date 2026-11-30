@@ -78,7 +78,7 @@ export default class Commande {
           .child(div().font_family(TITRE).font_weight(700).text_size(12).text_color(P.gold).child(`${t("activity")} :`))
           .child(txt(t("doing")[sel.doing], 13, P.cream, 800).truncate())))
         .child(div().px(8).py(4).rounded(2).bg("#e2cc9a").border(1).border_color(P.parchEdge)
-          .child(txt(`${t("questLabel")} : ${/^\d+$/.test(a.tab_name ?? "") ? (String(a.title ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim() || a.tab_name) : (a.tab_name || "—")}`, 12, P.ink, 700).truncate()))
+          .child(txt(`${t("questLabel")} : ${/^\d+$/.test(a.tab_name ?? "") ? (String(a.title ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim() || a.tab_name) : (a.tab_name || "…")}`, 12, P.ink, 700).truncate()))
         .child(h_flex().gap(8)
           .child(btn("aller", t("go"), () => agir("agent.focus", { terminal: a.address })))
           .child(btn("suivant", `${t("next")}  »`, () => agir("agent.next", {}))));
