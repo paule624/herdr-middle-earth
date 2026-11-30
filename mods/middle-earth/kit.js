@@ -63,7 +63,7 @@ export const zoom = () => Number(settings()?.zoom) || 1;
 export const agir = (cmd, args) => (isDemo() ? null : run(cmd, args));
 
 // ------------------------------------------------------------------ heroes
-// The sprites are World of Codecraft's (MIT, Kevin Pardo): elves, dwarves and men, six classes.
+// The sprites are drawn by tools/compagnie.py.
 // Every agent becomes a member of the Fellowship (then of its friends), in the order agents
 // appear; a name stays with its terminal while it lives (shared "tdm.roster"). Hobbits are men
 // drawn smaller.

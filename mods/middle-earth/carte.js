@@ -13,8 +13,8 @@
 // Around them the world lives (vie.js). Day and night follow the clock. The "Animations" switch
 // (shared "tdm.anim") freezes everything.
 //
-// The cast, creatures, effects and ground are this project's own pixel art (tools/compagnie.py,
-// tools/bestiaire.py, tools/terre.py); the buildings are World of Codecraft's (MIT, Kevin Pardo).
+// The cast, creatures, effects, places and ground are this project's own pixel art (tools/compagnie.py,
+// tools/bestiaire.py, tools/village.py, tools/terre.py).
 // The ground (terre/*.png) is drawn by tools/terre.py.
 
 import { div, image } from "gpui-kit";
@@ -23,7 +23,8 @@ import { run, settings, shared, setShared, nextCommand, props, window as appWind
 import { P, TITRE, ART, txt, heroOf, heroLine, isNight, keepRoster, hash, lesAgents, agir, zoom } from "./kit.js";
 import { CREATURES } from "./bestiaire-data.js";
 import { WORLD, BRIDGE } from "./terre-data.js";
-import { REGIONS, FIRES, Mobilite, roadAt } from "./monde.js";
+import { VILLAGE } from "./village-data.js";
+import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "./monde.js";
 import { Activites, TRAVEL } from "./activite.js";
 import { vie, vieSig } from "./vie.js";
 import { t as tr, detectLang } from "./i18n.js";
@@ -33,27 +34,10 @@ const NAZGUL_AFTER = 120_000;   // a hero blocked this long draws a Black Rider
 const CHRONICLE = "tdm.chronique";
 const V = `${ART}/village`;
 
-export const BUILDINGS = [
-  { k: "grange", x: 90, y: 300, s: 1.8 },
-  { k: "puits", x: 300, y: 296, s: 1.8 },
-  { k: "etal1", x: 250, y: 420, s: 1.8 },
-  { k: "etal2", x: 120, y: 420, s: 1.8 },
-  { k: "panneau", x: 424, y: 330, s: 1.8 },
-  { k: "taverne", x: 480, y: 312, s: 1.8 },
-  { k: "temple", x: 1180, y: 272, s: 1.8 },
-  { k: "tour", x: 1530, y: 600, s: 1.8 },
-  { k: "caserne", x: 2010, y: 600, s: 1.8 },
-  { k: "atelier", x: 2290, y: 272, s: 1.8 },
-  { k: "hotel", x: 2640, y: 352, s: 2.2 },
-];
-export const SIZE = {
-  taverne: [111, 92], puits: [31, 34], panneau: [16, 31], tour: [66, 113], grange: [95, 72], atelier: [111, 83],
-  temple: [115, 94], hotel: [147, 127], caserne: [115, 109], etal1: [59, 47], etal2: [59, 47],
-};
 /** Place names: [i18n key, x, y]. @type {Array<[string, number, number]>} */
 const LABELS = [
-  ["comte", 300, 606], ["gue", 520, 318], ["lac", 214, 168], ["galgals", 520, 64], ["bois", 650, 14], ["pont", BRIDGE[0] - 60, BRIDGE[1] + 22],
-  ["temple", 1222, 278], ["moria", 1548, 214], ["crocs", 1740, 8], ["fangorn", 1290, 612], ["tour", 1556, 372], ["rohan", 2066, 380],
+  ["comte", 300, 606], ["gue", 520, 318], ["lac", 290, 132], ["galgals", 520, 64], ["bois", 650, 14], ["pont", BRIDGE[0] - 60, BRIDGE[1] + 22],
+  ["temple", 1222, 278], ["moria", 1548, 214], ["crocs", 1740, 8], ["fangorn", 1290, 612], ["tour", 1640, 470], ["rohan", 2066, 380],
   ["forge", 2350, 278], ["aube", 2730, 358],
 ];
 
@@ -359,11 +343,8 @@ export default class Carte {
     const ground = Array.from({ length: WORLD.tiles }, (_, i) =>
       image(`${ART}/terre/jour-${i}.png`).absolute().left(i * WORLD.tile).top(0).w(WORLD.tile + (i < WORLD.tiles - 1 ? 3 : 0)).h(WORLD.h));
     const things = BUILDINGS.map((b) => {
-      const [bw, bh] = SIZE[b.k];
-      const w = Math.round(bw * b.s), h = Math.round(bh * b.s);
-      return { z: b.y, el: div().absolute().left(b.x).top(b.y - h).w(w).h(h)
-        .child(image(`${V}/iso-${b.k}.svg`).absolute().left(0).top(0).w(w).h(h))
-        .when(night, (el) => el.child(image(`${V}/iso-${b.k}-nuit.svg`).absolute().left(0).top(0).w(w).h(h))) };
+      const [w, h] = VILLAGE[b.k];
+      return { z: b.y, el: image(`${V}/${b.k}${night ? "-n" : ""}.png`).absolute().left(b.x).top(b.y - h).w(w).h(h) };
     });
     FIRES.forEach(([x, y], i) => things.push({ z: y - 6, el: this.fire(i, x, y, night, live) }));
     // what the frame timer watches: on-screen heroes (and their foes), walkers' legs

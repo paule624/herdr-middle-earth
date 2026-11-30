@@ -6,7 +6,9 @@ import { h_flex, v_flex } from "gpui-base";
 import { run, shared, setShared, settings, agents } from "herdr";
 import { P, ART, TITRE, DECO, txt, title, fleuron, portrait, gem, TONE, heroOf, lesAgents, agir, zoom, heroKind } from "./kit.js";
 import { WORLD } from "./terre-data.js";
-import { BUILDINGS, SIZE, animOn } from "./carte.js";
+import { animOn } from "./carte.js";
+import { BUILDINGS } from "./monde.js";
+import { VILLAGE } from "./village-data.js";
 import { t } from "./i18n.js";
 
 export default class Commande {
@@ -35,8 +37,8 @@ export default class Commande {
       })
       .child(image(`${ART}/terre/minicarte.png`).absolute().left(0).top(0).w(mw).h(mh))
       .children(BUILDINGS.filter((b) => !["puits", "panneau", "etal1", "etal2"].includes(b.k)).map((b) => {
-        const [bw, bh] = SIZE[b.k];
-        return div().absolute().left(Math.round((b.x + (bw * b.s) / 2) * k) - 2).top(Math.round((b.y - (bh * b.s) / 3) * k) - 2)
+        const [bw, bh] = VILLAGE[b.k];
+        return div().absolute().left(Math.round((b.x + bw / 2) * k) - 2).top(Math.round((b.y - bh / 3) * k) - 2)
           .w(5).h(5).bg(P.goldHi).border(1).border_color(P.leatherLo);
       }))
       .children(units.map((u) => div().absolute().left(Math.round(u.pos.x * k) - 2).top(Math.round(u.pos.y * k) - 4)

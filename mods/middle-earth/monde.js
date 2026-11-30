@@ -3,6 +3,7 @@
 // Movement logic adapted from World of Codecraft's place.js (MIT, Kevin Pardo).
 
 import { ROAD } from "./terre-data.js";
+import { VILLAGE } from "./village-data.js";
 
 // Each region has a place for every kind of work, close together, so a hero switching tasks walks
 // a short way; the long walks are home to the fire and back.
@@ -87,13 +88,29 @@ export function roadAt(x) {
   return [x, ROAD[ROAD.length - 1][1] + 8];
 }
 
-// what a walker goes around off the road: the buildings' ground (the lower half of each sprite)
-// and the lakes, as boxes [x0, y0, x1, y1] in world px
+/** The places on the map (tools/village.py): left edge and ground line, in world px. */
+export const BUILDINGS = [
+  { k: "grange", x: 6, y: 182 },
+  { k: "smial", x: 66, y: 304 },
+  { k: "puits", x: 295, y: 296 },
+  { k: "etal1", x: 252, y: 420 },
+  { k: "etal2", x: 122, y: 420 },
+  { k: "panneau", x: 408, y: 330 },
+  { k: "taverne", x: 487, y: 312 },
+  { k: "temple", x: 1176, y: 272 },
+  { k: "tour", x: 1544, y: 600 },
+  { k: "caserne", x: 2012, y: 600 },
+  { k: "atelier", x: 2288, y: 272 },
+  { k: "hotel", x: 2649, y: 352 },
+];
+
+// what a walker goes around off the road: each place's ground (the lower part of its sprite, as
+// drawn by tools/village.py) and the lakes, as boxes [x0, y0, x1, y1] in world px
 export const OBSTACLES = [
-  [98, 235, 253, 300], [304, 266, 352, 296], [258, 378, 348, 420], [128, 378, 218, 420],   // barn, well, stalls
-  [488, 229, 672, 312],                                                                      // the Prancing Pony
-  [1188, 187, 1379, 272], [1538, 500, 1641, 600], [2018, 502, 2209, 600],                    // Rivendell, Isengard, Edoras
-  [2298, 198, 2482, 272], [2648, 212, 2955, 352],                                            // Erebor, Minas Tirith
+  ...BUILDINGS.filter((b) => b.k !== "panneau").map((b) => {
+    const [w, h] = VILLAGE[b.k];
+    return [b.x + 3, Math.round(b.y - h * 0.45), b.x + w - 3, b.y];
+  }),
   [168, 70, 420, 160], [1300, 545, 1410, 585],                                               // Lake Evendim, the pond
 ];
 const PAD = 12;

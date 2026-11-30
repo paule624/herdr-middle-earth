@@ -21,7 +21,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 Third-party parts keep their own licences:
-- mods/middle-earth/art/village (the isometric buildings) and
-  integrations/claude-code/middle-earth-activity.py come from or are adapted from World of
-  Codecraft by Kevin Pardo, MIT: see mods/middle-earth/LICENSE-world-of-codecraft.txt.
+- integrations/claude-code/middle-earth-activity.py and parts of the mod's code are adapted
+  from World of Codecraft by Kevin Pardo, MIT: see mods/middle-earth/LICENSE-world-of-codecraft.txt.
 - mods/middle-earth/fonts: SIL Open Font License 1.1 (OFL-*.txt).

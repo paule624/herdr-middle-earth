@@ -463,7 +463,7 @@ def ornaments():
 <circle cx="20" cy="21" r="2.2" fill="#b8312a"/>''')
 
 
-# the map itself is pixel art now (terre.py, heroes and village from World of Codecraft, MIT):
+# the map itself is pixel art now (terre.py, compagnie.py, bestiaire.py, village.py):
 # this script draws only the banners, charges and ornaments.
 banners(); ornaments()
 print("art written to", OUT)
