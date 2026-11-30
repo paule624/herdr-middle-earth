@@ -1,4 +1,4 @@
-// Terres Lointaines: every visible string, in French and English.
+// Middle-earth: every visible string, in French and English.
 // The language: TL_LANG, else the system's first language.
 
 import { exec, shared, setShared, props } from "herdr";

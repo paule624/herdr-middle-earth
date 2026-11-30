@@ -1,4 +1,4 @@
-// Terres Lointaines (The Far Lands): an epic-fantasy map for Herdr, ink and wash on parchment.
+// Middle-earth: the Fellowship on a pixel-art map of Middle-earth, for Herdr.
 // One mod, several roles (props.role):
 //   fronton   the top bar: crest, the Company, calls for aid, sun or moon, clock
 //   registre  the left column: realms (spaces) with banners, their quests (tabs) and heroes

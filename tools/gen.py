@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Terres Lointaines: draws every SVG of the mod (ink-and-wash map style).
+"""Middle-earth: draws the banners, charges and ornaments of the mod (SVG).
 
 Run: python3 -I gen.py <mod folder>   (writes <mod>/art/*.svg)
 Original art, seeded so a rebuild gives the same pictures.
