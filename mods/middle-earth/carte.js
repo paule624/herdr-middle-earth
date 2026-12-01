@@ -320,10 +320,13 @@ export default class Carte {
   }
 
   /** The minimap, bottom right of the map: all of Middle-earth, its halls, the heroes in their
-   *  status' colour, and a gold frame on what the map shows. Click it to travel, or drag the frame. */
+   *  status' colour, and a gold frame on what the map shows. Click it to travel, or drag the frame.
+   *  Half transparent until the pointer is over it. */
   minimap(units, cam) {
     const mw = Math.max(150, Math.min(220, this.W - 380 - 60)), k = mw / WORLD.w, mh = Math.round(WORLD.h * k);
-    return div().absolute().right(12).bottom(12).p(3).rounded(3).bg("#1a120ce0").border(1).border_color(P.goldLo)
+    // half seen through, so that it hides nothing of the map; whole under the pointer and while its frame is dragged
+    return div().id("minicarte-cadre").absolute().right(12).bottom(12).p(3).rounded(3).bg("#1a120ce0").border(1).border_color(P.goldLo)
+      .opacity(this.drag?.mini ? 1 : 0.5).hover((el) => el.opacity(1))
       .child(div().id("minicarte").relative().w(mw).h(mh).cursor_pointer().overflow_hidden()
         .on_mouse_down("left", (e, cx) => {
           cx.stop_propagation();                                 // not the start of a drag of the map
