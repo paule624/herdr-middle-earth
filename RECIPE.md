@@ -21,7 +21,7 @@ card; a minimap sits in the map's bottom right corner.
   "Royaumes": one card per space with a cloth banner (colour and gold charge from a hash of its
   name), "I · NAME", "n quêtes · m héros", then its tabs as quests (status jewel, name, or the
   agent's terminal title when the tab is unnamed, and the portraits of the heroes on it).
-  Buttons "+ Quête" and "+ Royaume". Below (430 px): "Héros choisi", then the "Animations
+  Buttons "+ Quête" and "+ Royaume". Below (528 px): "Héros choisi", then the "Animations
   oui/non" switch. In the map's bottom right corner, the minimap (gold squares for places,
   coloured dots for heroes, a gold frame for the view). "Héros choisi": the focused agent's portrait (81 px, hobbits
   60), name in Cinzel Decorative, epithet ("le Gris"), race and class, program, status,

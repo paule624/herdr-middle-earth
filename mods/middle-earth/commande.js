@@ -82,7 +82,7 @@ export default class Commande {
           .child(div().id("portrait").flex_none().p(4).rounded(3).bg(P.leather).border(2).border_color(P.goldLo)
             .when(!isDemo(), (el) => el.cursor_pointer().hover((s) => s.border_color(P.goldHi)).tooltip(t("change"))
               .on_click((_e, cx) => { this.pick = true; cx.notify(); }))
-            .child(portrait(h, 76)))
+            .child(portrait(h, 66)))
           .child(v_flex().flex_1().min_w(0).gap(2)
             .child(div().font_family(DECO).font_weight(700).text_size(18).text_color(P.ink).child(h.name))
             .child(txt(h.epithet, 13, P.inkSoft, 800))
@@ -111,12 +111,13 @@ export default class Commande {
       })
       .child(div().absolute().left(0).top(0).right(0).bottom(0).border(3).border_color(P.leatherHi))
       .child(div().absolute().left(5).top(5).right(5).bottom(5).border(1).border_color(P.goldLo))
-      .child(v_flex().id("commande-contenu").size_full().px(14).py(12).gap(7).overflow_y_scroll()
+      // inside the frame's two lines, so that what scrolls never passes over them
+      .child(div().absolute().left(7).top(7).right(7).bottom(7).overflow_hidden().child(v_flex().id("commande-contenu").size_full().px(7).py(5).gap(6).overflow_y_scroll()
         .child(v_flex().items_center().gap(2)
           .child(title(this.pick && sel && !isDemo() ? t("pick") : t("chosen"), 15, P.ink))
           .child(fleuron(P.goldLo, 100)))
         .child(card)
-        .child(h_flex().justify_center().pt(2).child(toggle)));
+        .child(h_flex().flex_none().justify_center().child(toggle))));
   }
 }
 
