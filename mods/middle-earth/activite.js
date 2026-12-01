@@ -278,6 +278,9 @@ export class Activites {
     return "work";
   }
 
+  /** True while the verdict of a test run stands over the hero: the dummy is down, or stood firm, and it strikes no more. */
+  verdict(addr) { return recent(this.file(addr)?.essai?.t, RESULT); }
+
   /** Effects hung from a hero's feet point. `here` = arrived at its scene's place. */
   layers(u, head, night, here) {
     const addr = u.a.address;

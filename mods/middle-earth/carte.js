@@ -448,7 +448,8 @@ export default class Carte {
       // the pose: two frames and their pace, mirrored when walking left; or, where the hero's trade
       // has one, a whole gesture frame by frame (tools/gestes.py)
       const st = u.a.status, there = here || group === "sur-place";
-      const usual = st === "working" && scene && there && !walking ? GESTES[u.h.id]?.[scene] ?? null : null;
+      // (it lowers its arm while a test's verdict shows: nobody strikes a dummy that lies on the ground)
+      const usual = st === "working" && scene && there && !walking && !this.act.verdict(addr) ? GESTES[u.h.id]?.[scene] ?? null : null;
       // its master stroke, while one plays (quete.js), takes the place of the gesture
       // (not at the rock or the heap its gesture draws beside it: they would vanish with the gesture)
       const stroke = usual && !usual.foot ? this.act.special(addr, t, GESTES[u.h.id]?.special) : null;
@@ -460,6 +461,7 @@ export default class Carte {
       else if (st === "done") frames = here ? ["done"] : ["still"];
       else if (st === "working") {
         if (gest) frames = [`${gest.name}-0`];      // the map shows the first frame; the gesture view plays the rest
+        else if (this.act.verdict(addr)) frames = ["still"];
         else if (scene && there) {
           if (scene === "foret") frames = ["still"];
           else if (scene === "medite") { frames = ["idle-a", "idle-b"]; fps = 1.2; }
