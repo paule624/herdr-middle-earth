@@ -59,13 +59,15 @@ read({ tA: { coups: 1, edits: 1, taches: 1, t: 5 }, tB: { coups: 2, edits: 2, co
 check("a count that fell is counted from nothing", sheet("frodon").coups, 5);
 
 // a foe falls every four edits, whatever the reading they come in
-check("the new terminal's first edit, after the two before it: three blows", sheet("frodon").abattus, 0);
-read({ tA: { coups: 2, edits: 2, taches: 1, t: 6 }, tB: { coups: 2, edits: 2, commits: 3, t: 3 } });
-check("the fourth edit fells a foe", sheet("frodon").abattus, 1);
+check("the new terminal's first edit fells nothing", sheet("frodon").abattus, 0);
+read({ tA: { coups: 3, edits: 3, taches: 1, t: 6 }, tB: { coups: 2, edits: 2, commits: 3, t: 3 } });
+check("nor its third", sheet("frodon").abattus, 0);
+read({ tA: { coups: 4, edits: 4, taches: 1, t: 6 }, tB: { coups: 2, edits: 2, commits: 3, t: 3 } });
+check("its fourth edit fells a foe", sheet("frodon").abattus, 1);
 read({ tA: { coups: 11, edits: 11, taches: 1, t: 7 }, tB: { coups: 2, edits: 2, commits: 3, t: 3 } });
-check("nine more edits: two foes, one blow kept", sheet("frodon").abattus, 3);
-read({ tA: { coups: 14, edits: 14, taches: 1, t: 8 }, tB: { coups: 2, edits: 2, commits: 3, t: 3 } });
-check("three more: a fourth foe", sheet("frodon").abattus, 4);
+check("at eleven edits: two foes, on the eighth", sheet("frodon").abattus, 2);
+read({ tA: { coups: 14, edits: 12, cmds: 2, taches: 1, t: 8 }, tB: { coups: 2, edits: 2, commits: 3, t: 3 } });
+check("the twelfth edit a third, and commands fell nothing", sheet("frodon").abattus, 3);
 check("FOE_BLOWS", FOE_BLOWS, 4);
 
 // levels, the master stroke, the talents

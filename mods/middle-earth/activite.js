@@ -30,7 +30,8 @@ import { Quete, SKILL_EVERY, fiche, hasSkill, knows, niveau, talent } from "./qu
  * What the hook writes for a terminal (~/.local/state/middle-earth/<terminal>.json).
  * @typedef {object} Activite
  * @property {"pense" | "eclaire" | "code" | "commande" | "test" | "web" | "medite" | "fini"} act  what it does now
- * @property {number} [coups]     successful edits and commands this task (blows on the foe)
+ * @property {number} [coups]     successful edits and commands this task (blows of the gesture)
+ * @property {number} [frappes]   successful edits since the terminal first worked (blows on the foe); an older hook has none
  * @property {number} [err]       consecutive failed tools; errT the last one (ms)
  * @property {number} [errT]
  * @property {number} [errTache]  failed tools this task (3+: a troll)
@@ -111,6 +112,8 @@ const beganAt = (u) => u.pose?.at ?? null;
 // a master stroke plays once: its last frame is held until the map takes the gesture back
 const held = (seq, u) => (beganAt(u) === null ? seq : [...seq, ...Array(10).fill(seq[seq.length - 1])]);
 const boss = (s) => (s?.errTache ?? 0) >= BOSS_AFTER;
+/** The blows that land on the foe: the edits (quete.js counts its foes on the same number); every blow with an older hook. */
+const strikes = (s) => s.frappes ?? s.coups ?? 0;
 // (a hero with the second talent of combat fells a foe in one blow less)
 const blowsFor = (s, addr, h) => (boss(s) ? BOSS_BLOWS : BLOWS - (h && knows(h.id, "combat", 1, addr.startsWith("demo-")) ? 1 : 0));
 const recent = (t, ms) => Boolean(t) && Date.now() - t < ms;
@@ -252,13 +255,17 @@ export class Activites {
   blows(addr, s, now, hero) {
     const region = hero.region;
     let h = this.hits.get(addr);
-    const coups = s.coups ?? 0;
-    if (!h || coups < h.coups || h.tache !== s.tache) { h = { coups, at: 0, felled: [], tache: s.tache }; this.hits.set(addr, h); return; }
-    if (coups > h.coups) {
+    const coups = s.coups ?? 0, hits = strikes(s);
+    if (!h || coups < h.coups || hits < h.frappes || h.tache !== s.tache) { h = { coups, frappes: hits, at: 0, hit: 0, felled: [], tache: s.tache }; this.hits.set(addr, h); return; }
+    if (hits > h.frappes) {
       const B = blowsFor(s, addr, hero);
-      const before = Math.floor(h.coups / B), after = Math.floor(coups / B);
+      const before = Math.floor(h.frappes / B), after = Math.floor(hits / B);
       // a foe falls only for a hero who is fighting (blows land on nothing elsewhere)
       if (after > before && this.scenes.get(addr)?.scene === "combat") h.felled.push({ species: boss(s) ? "troll" : foe(addr, s.tache, before, region), at: now });
+      h.frappes = hits;
+      h.hit = now;
+    }
+    if (coups > h.coups) {
       // not on top of one still playing: blows can come in a burst
       const demo = addr.startsWith("demo-"), every = SKILL_EVERY[niveau(fiche(hero.id, demo).xp).rang];
       if (Math.floor(coups / every) > Math.floor(h.coups / every) && now - (this.specials.get(addr) ?? 0) > SKILL_REST
@@ -484,11 +491,11 @@ export class Activites {
 
   fight(u, s, sfx, side, t, vue) {
     const addr = u.a.address;
-    const h = this.hits.get(addr) ?? { coups: s.coups ?? 0, at: 0, felled: [] };
+    const h = this.hits.get(addr) ?? { coups: s.coups ?? 0, at: 0, hit: 0, felled: [] };
     const B = blowsFor(s, addr, u.h);
-    const sp = boss(s) ? "troll" : foe(addr, s.tache ?? 0, Math.floor((s.coups ?? 0) / B), u.h.region);
+    const sp = boss(s) ? "troll" : foe(addr, s.tache ?? 0, Math.floor(strikes(s) / B), u.h.region);
     const now = Date.now();
-    const hit = now - h.at < 900;
+    const hit = now - h.hit < 900;
     const out = [];
     let top = 60;
     {
@@ -517,7 +524,7 @@ export class Activites {
       }
     }
     // blows left: pips over the foe, and its name
-    const left = B - ((s.coups ?? 0) % B);
+    const left = B - (strikes(s) % B);
     out.push(div().absolute().left(-2.5 * B).top(-top - 8).flex().gap(1)
       .children(Array.from({ length: B }, (_, i) => div().w(4).h(3).bg(i < left ? "#e5685a" : "#3a2a2a").border(1).border_color("#000000"))));
     out.push(div().absolute().left(-40).top(-top - 24).w(80).flex().justify_center()

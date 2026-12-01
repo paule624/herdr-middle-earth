@@ -16,7 +16,8 @@
 // The Claude Code hook counts the deeds of every terminal in a ledger, whatever layout Herdr shows
 // (integrations/claude-code/middle-earth-activity.py: counts that only grow); the map credits what
 // is new in it whenever it is on screen, so nothing done elsewhere is lost. A foe is felled every
-// four edits, counted from the ledger too: the fight the map draws is its picture, not its count.
+// four edits, counted from the ledger too; the map draws the fight on the same count of edits, so
+// its foe falls when the number on the card rises.
 // With a hook from before the ledger, the map counts from the activity files instead, foes
 // included, and only what happens while it is shown.
 //
@@ -148,12 +149,11 @@ export class Quete {
         this.gain(addr, id, what, n >= was ? n - was : n);       // a count that fell is a new terminal under an old name
         next[k] = n;
       }
-      // every few edits fell a foe (the map draws the fight when it shows; the count needs no map)
+      // every few edits fell a foe, counted on the edits since the terminal first worked: the map,
+      // which is given the same number (activity file, `frappes`), fells its foe on the same edit
       {
         const n = now.edits ?? 0, was = seen?.edits ?? 0, per = FOE_BLOWS - (talent(id, "combat").noeuds > 1 ? 1 : 0);
-        const blows = (seen?.reste ?? 0) + (n >= was ? n - was : n);
-        this.gain(addr, id, "abattu", Math.floor(blows / per));
-        next.reste = blows % per;
+        this.gain(addr, id, "abattu", Math.floor(n / per) - (n >= was ? Math.floor(was / per) : 0));
       }
       // its blows by kind feed its masteries: the edits its combat, the commands its trade of the moment
       const w = work?.(addr) ?? null;
