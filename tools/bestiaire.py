@@ -302,6 +302,32 @@ def effects():
     for (x, y) in ((0, 0), (1, 0), (2, 0), (3, 0), (4, 0), (3, 1), (2, 2), (1, 3), (0, 4), (1, 4), (2, 4), (3, 4), (4, 4)):
         f.px(x, y, hx("#e8e8f2"), glow=True)
     E["z"] = f.g
+    # the quest (quete.js): a rank's badge by the name and its ring at the feet
+    chevron = ((0, 2), (1, 1), (2, 0), (3, 1), (4, 2), (0, 3), (1, 2), (2, 1), (3, 2), (4, 3))
+    f = Fig(7, 6)
+    for (x, y) in chevron:
+        f.px(x + 1, y + 1, hx("#c8843c") if y < 3 else hx("#96602a"))
+    f.outline(); E["rang-1"] = f.g
+    f = Fig(7, 9)
+    for dy in (0, 3):
+        for (x, y) in chevron:
+            f.px(x + 1, y + 1 + dy, hx("#e4eaf2") if y < 3 else hx("#9aa4b4"))
+    f.outline(); E["rang-2"] = f.g
+    f = Fig(9, 9)                                        # a star
+    for (x, y) in ((4, 1), (4, 2), (3, 3), (4, 3), (5, 3), (1, 4), (2, 4), (3, 4), (4, 4), (5, 4), (6, 4), (7, 4), (2, 5), (3, 5), (4, 5), (5, 5), (6, 5),
+                   (3, 6), (5, 6), (2, 7), (6, 7), (3, 6), (4, 6)):
+        f.px(x, y, hx("#fff2b8") if (x, y) in ((4, 3), (4, 4), (3, 4)) else hx("#f2c25a") if y < 6 else hx("#c8922e"), glow=True)
+    f.outline(); E["rang-3"] = f.g
+    for k, (col, inner) in enumerate((("#c8843c", None), ("#dfe6f0", None), ("#f2c25a", "#fff2b8")), 1):
+        f = Fig(16, 8)
+        for y in range(8):
+            for x in range(16):
+                d = ((x - 7.5) / 8) ** 2 + ((y - 3.5) / 4) ** 2
+                if 0.55 <= d <= 1.0:
+                    f.px(x, y, hx(col), glow=True)
+                elif inner and 0.22 <= d <= 0.36:
+                    f.px(x, y, hx(inner), glow=True)
+        E[f"aura-{k}"] = f.g
     return E
 
 
