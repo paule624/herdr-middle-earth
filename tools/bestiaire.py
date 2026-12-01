@@ -13,6 +13,7 @@ import json, os, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from compagnie import Fig, hx, shade, draw, save  # noqa: E402
+from gestes import GX, figure, sword  # noqa: E402
 
 K = 3   # logical px per art pixel
 
@@ -49,6 +50,19 @@ POSE_OF = {
     "marchand": {"debout": "still", "pas": "walk-a"},
     "garde": {"debout": "still", "pas": "walk-a"},
 }
+
+
+# a foe's blade, posed with the heroes' rig (gestes.py) so that it is whole at any angle:
+# hero pose, sword arm, blade angle, lean
+FOE_POSE = {"pret": ("still", 75, 15, 0), "attaque": ("still", 100, 78, 1), "touche": ("blocked", 50, 60, -1)}
+
+
+def armed(spec, pose):
+    """A sword-bearing foe facing right; returns its grid and the column its feet stand at."""
+    hero_pose, a, th, lean = FOE_POSE[pose]
+    blade, hilt = spec["item"][1:3]
+    F, _ = figure(spec, pose=hero_pose, lean=lean, arm=("a", a), item=sword(th, blade, hilt, n=6 if spec["body"] == "hobbit" else 8))
+    return F.g, GX + 12
 
 
 # ------------------------------------------------------------------ hand-drawn creatures
@@ -311,10 +325,14 @@ def main(mod):
     fx = os.path.join(mod, "art", "effets")
     os.makedirs(fx, exist_ok=True)
     data = {}
-    def write(sp, pose, grid, faces_right):
+    def write(sp, pose, grid, faces_right, feet=None):
         d = os.path.join(out, sp)
         os.makedirs(d, exist_ok=True)
-        g, _ = crop(grid)
+        g, (x0, _y0) = crop(grid)
+        if feet is not None:                            # keep the feet in the middle whatever the blade does,
+            e, w = feet - x0, len(g[0])                 # so that the body stays put from pose to pose
+            half = max(e, w - e)
+            g = [[None] * (half - e) + r + [None] * (half - (w - e)) for r in g]
         left = mirror(g) if faces_right else g          # base files face left
         for m in (False, True):
             for n in (False, True):
@@ -323,7 +341,11 @@ def main(mod):
         data.setdefault(sp, {})[pose] = {"w": w * K, "h": h * K, "ax": w * K // 2, "ay": h * K - 2}
     for sp, spec in PEOPLE.items():
         for pose, hero_pose in POSE_OF[sp].items():
-            write(sp, pose, draw(spec, hero_pose), faces_right=True)    # their weapons strike right: turn them left
+            if spec.get("foe") and spec["item"][0] == "sword":
+                grid, feet = armed(spec, pose)
+                write(sp, pose, grid, True, feet)
+            else:
+                write(sp, pose, draw(spec, hero_pose), faces_right=True)    # their weapons strike right: turn them left
     for sp, (fn, poses) in DRAWN.items():
         for pose in poses:
             write(sp, pose, fn(pose), faces_right=False)
