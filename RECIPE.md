@@ -144,8 +144,9 @@ card; a minimap sits in the map's bottom right corner.
   and elven light gaze into the palantír, the spade works the fields), and `tools/gestes.py`
   also draws every hero with the pick and the spade: the trade then turns with the task's
   number, or stays the one pinned to the character (`activite.js`). The fields have a second
-  gesture, the harvest (`<scene>2` in `gestes-data.js`): `gestureOf` gives one then the other,
-  each time the hero's work brings it back there. A people's aptitude is the
+  gesture, the harvest, and so has the forest's edge, splitting logs (`<scene>2` in
+  `gestes-data.js`): `gestureOf` gives one then the other, each time the hero's work brings it
+  back there. A people's aptitude is the
   pace of the gesture, and so are the first and third talents of a branch (`paceOf`); the
   second is drawn beside the hero at its trade (`activite.js`). A master stroke waits for a gesture with nothing drawn beside the hero
   (the rock, the heap, the basket), which would vanish with it.
