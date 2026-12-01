@@ -121,7 +121,11 @@ CAST = {
 
 
 # ------------------------------------------------------------------ the parts
-def draw(spec, pose):
+def draw(spec, pose, rig=None):
+    """One figure in one pose, as a grid. `rig` (used by tools/apercu.py to animate a figure frame by
+    frame) may ask to leave an arm out ("no_arm_r", "no_arm_l"), to close the eyes ("blink") and to
+    skip the outline ("raw"); it gets back the Fig ("fig") and the figure's measures ("info")."""
+    rig = rig if rig is not None else {}
     f = Fig()
     body = spec["body"]
     skin = hx(SKIN.get(spec["skin"], spec["skin"]))
@@ -225,8 +229,8 @@ def draw(spec, pose):
         f.rect(xs[0], bt, xs[1], hand_y - 1 + dy, sleeve)
         f.rect(xs[0], hand_y + dy, xs[1], hand_y + dy, skin)
         return (xs[0] if side < 0 else xs[1], hand_y + dy)
-    hl = arm(ax_l, up_l, swing[0], -1)
-    hr = arm(ax_r, up_r, swing[1], 1)
+    hl = (ax_l[0], hand_y) if rig.get("no_arm_l") else arm(ax_l, up_l, swing[0], -1)
+    hr = (ax_r[1], hand_y) if rig.get("no_arm_r") else arm(ax_r, up_r, swing[1], 1)
 
     if spec.get("shield"):
         sc = hx(spec["shield"])
@@ -238,7 +242,7 @@ def draw(spec, pose):
     f.rect(x0, ht, x1, hb, skin)
     f.rect(x0, hb, x1, hb, skin2)
     ey = ht + 4
-    closed = pose in ("idle-a", "idle-b")
+    closed = pose in ("idle-a", "idle-b") or bool(rig.get("blink"))
     if closed:
         for x in (x0 + 2, x0 + 3, x1 - 3, x1 - 2):
             f.px(x, ey, hx("#3a2418"))
@@ -451,7 +455,11 @@ def draw(spec, pose):
         else:
             f.px(px_ + 1, py_ - 2, hx("#ff9a3c"), glow=True)
 
-    f.outline()
+    rig["fig"] = f
+    rig["info"] = dict(bt=bt, hb=hb, ht=ht, x0=x0, x1=x1, bx0=bx0, bx1=bx1, feet=feet, skin=skin, sleeve=sleeve,
+                       small=small, wide=wide)
+    if not rig.get("raw"):
+        f.outline()
     if spec.get("tint") and pose == "blocked":
         f.g = [[(None if c is None else shade(c, 1.45)) for c in row] for row in f.g]
     return f.g
