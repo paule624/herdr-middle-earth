@@ -14,8 +14,9 @@ Run: python3 gestes.py <mod>                          writes art/gestes/<id>/<ge
 
 Gestures: mine (the pick on a block of ore), hache and pelle (a blow from over the head), epee
 (cut, parry, cut), tir (an archer's shot), baton and lumiere (the light raised, a ring of it
-bursting), beche (digging, the clod tossed on a heap), ecrit (Bilbo at his book), guet (a hand
-to the brow at the forest's edge). And the master strokes of the quest, one per kind of gear:
+bursting), beche (digging, the clod tossed on a heap), cueille (the harvest: a carrot pulled from
+the row and tossed in a basket), ecrit (Bilbo at his book), guet (a hand to the brow at the
+forest's edge). And the master strokes of the quest, one per kind of gear:
 tranche (sword), salve (bow), fracas (axe), foudre (staff), etoiles (elven light), moisson (spade),
 anneau (Bilbo).
 
@@ -641,6 +642,80 @@ def beche(spec, k):
     return T, (HEAP[0] - 4, HEAP[0] + 5)
 
 
+BASKET = (FEET[0] + 23, FEET[1])
+LEAF, LEAF_D, ROOT, ROOT_D = hx("#4f9a3a"), hx("#2f6e2a"), hx("#f08a2c"), hx("#c8641c")
+WICKER = [hx(c) for c in ("#d6ab6a", "#b98a4a", "#8a6230")]
+EARTH = ("#7a5430", "#5e3e22")
+# the harvest: right arm, lean, crouch, a carrot in the hand
+HARVEST = [(("a", 15), 0, 0, False), (("a", 30), 1, 0, False), (("a", 28, 6), 1, 1, False), (("a", 24, 5), 2, 2, False),
+           (("a", 24, 5), 2, 2, False), (("a", 38, 5), 1, 1, True), (("a", 60), 0, 0, True), (("a", 100), -1, 0, True),
+           (("a", 100), -1, 0, True), (("a", 125), 0, 0, True), (("a", 95), 1, 0, False), (("a", 70), 1, 0, False),
+           (("a", 45), 0, 0, False), (("a", 20), 0, 0, False), (("a", 15), 0, 0, False), (("a", 15), 0, 0, False)]
+
+
+def carrot(put, x, y):
+    """A carrot hanging from the point it is held by: the leaves over the hand, the root under."""
+    put(x, y - 2, LEAF); put(x - 1, y - 1, LEAF_D); put(x + 1, y - 1, LEAF); put(x, y - 1, LEAF)
+    put(x, y, ROOT); put(x, y + 1, ROOT); put(x, y + 2, ROOT_D)
+
+
+def bare_hand(pulled):
+    """What the right hand holds at the harvest: nothing (the hero's own gear is laid down), or the
+    carrot it pulled; what is still in the earth does not show."""
+    def item(F, hand, ctx):
+        if pulled:
+            carrot(lambda x, y, c: F.px(x, y, c) if y < ctx["ground"] else None, hand[0], hand[1] + 1)
+        return {}
+    return item
+
+
+def cueille(spec, k):
+    """The harvest, 16 frames: bend to the row, grip the leaves, pull the carrot out in a burst of
+    earth, hold it up, toss it in the basket, wipe the brow."""
+    c = k % 16
+    arm, lean, crouch, pulled = HARVEST[c]
+    arm_l = ("a", 150, 5) if c in (14, 15) else None
+    F, _ = figure(spec, lean=lean, crouch=crouch, arm=arm, arm_l=arm_l, item=bare_hand(pulled), blink=c in (14, 15))
+    grip = _pt(figure(spec, lean=2, crouch=2, arm=("a", 24, 5), item=bare_hand(False))[1]["hand"])
+    toss = _pt(figure(spec, arm=("a", 125), item=bare_hand(False))[1]["hand"])
+    T = Fig(SW, SH)
+    R = Fig(SW, SH)                                              # the row: three tufts, a hole where the one in reach grew
+    gy = FEET[1]
+    for i, x in enumerate((grip[0] - 7, grip[0], grip[0] + 7)):
+        if i == 1 and 5 <= c <= 13:
+            R.px(x - 1, gy, hx(EARTH[1])); R.px(x, gy, hx(EARTH[0])); R.px(x + 1, gy, hx(EARTH[1]))
+            continue
+        for dx, dy, col in ((-1, -1, LEAF_D), (0, -1, LEAF), (1, -1, LEAF_D), (-2, -2, LEAF), (0, -2, LEAF), (2, -2, LEAF),
+                            (-1, -3, LEAF), (1, -3, LEAF), (0, 0, LEAF_D)):
+            R.px(x + dx, gy + dy, col)
+    R.outline()
+    B = Fig(SW, SH)                                              # the basket, a few carrots already in
+    for dy, x0, x1 in ((0, -3, 3), (-1, -4, 4), (-2, -4, 4), (-3, -5, 5)):
+        for dx in range(x0, x1 + 1):
+            B.px(BASKET[0] + dx, BASKET[1] + dy, WICKER[0] if dy == -3 else WICKER[1] if (dx + dy) % 2 else WICKER[2])
+    for dx, col in ((-3, ROOT), (-1, ROOT_D), (1, ROOT), (3, ROOT_D)):
+        B.px(BASKET[0] + dx, BASKET[1] - 4, col)
+    for dx in (-2, 2):
+        B.px(BASKET[0] + dx, BASKET[1] - 5, LEAF)
+    B.outline()
+    paste(T, R, 0, 0)
+    paste(T, B, 0, 0)
+    paste(T, F, OX, OY)
+    lit, matt = _puts(T)
+    if 5 <= c <= 8:                                              # the earth it comes out of
+        sparks(matt, grip[0], gy - 1, c - 5, 411, n=6, speed=1.5, grav=0.35, cols=EARTH, floor=gy)
+    if 10 <= c <= 12:                                            # the carrot flies to the basket
+        s = (c - 9) / 4
+        x = round(toss[0] + (BASKET[0] - toss[0]) * s)
+        y = round(toss[1] + (BASKET[1] - 6 - toss[1]) * s - 10 * s * (1 - s))
+        carrot(matt, x, y)
+    if c == 13:                                                  # it lands: one more in the basket, a puff either side
+        matt(BASKET[0], BASKET[1] - 6, LEAF); matt(BASKET[0], BASKET[1] - 5, ROOT)
+        for dx in (-7, 7):
+            matt(BASKET[0] + dx, BASKET[1] - 3, hx("#e8e2d0")); matt(BASKET[0] + dx + (1 if dx > 0 else -1), BASKET[1] - 4, hx("#e8e2d0"))
+    return T, (BASKET[0] - 6, BASKET[0] + 6)
+
+
 def ecrit(spec, k):
     """Bilbo at his book, 16 frames: the quill scratches along, stops, he thinks, eyes shut."""
     c = k % 16
@@ -1013,6 +1088,7 @@ def level_up(k):
 # gesture name -> (frames, frames per second, frame k of a character)
 GESTURES = {"mine": (24, 10, mine), "hache": (12, 10, hache), "pelle": (12, 10, pelle), "epee": (24, 10, epee),
             "tir": (24, 10, tir), "baton": (32, 10, baton), "lumiere": (32, 10, lumiere), "beche": (16, 10, beche),
+            "cueille": (16, 8, cueille),
             "ecrit": (16, 6, ecrit), "guet": (16, 4, guet),
             "tranche": (20, 10, tranche), "salve": (20, 10, salve), "fracas": (20, 10, fracas), "foudre": (20, 10, foudre),
             "etoiles": (20, 10, etoiles), "moisson": (20, 10, moisson), "anneau": (20, 10, anneau)}
@@ -1035,6 +1111,10 @@ for _plays in PLAYS.values():
 for _plays in PLAYS.values():
     _plays.setdefault("mine", "mine")
     _plays.setdefault("champ", "beche")
+
+
+# a scene may have a second gesture, played each time the hero's work brings it back there (activite.js)
+SECOND = {"champ": "cueille"}
 
 
 def strip(spec, name):
@@ -1095,7 +1175,7 @@ def main(mod):
         d = os.path.join(out, cid)
         made = {}
         skill = SKILL[spec["item"][0]]
-        for name in sorted(set(plays.values()) | {skill}):
+        for name in sorted(set(plays.values()) | {skill} | {SECOND[sc] for sc in plays if sc in SECOND}):
             n, fps, _fn = GESTURES[name]
             frames, box, foot, tips = strip(spec, name)
             os.makedirs(d, exist_ok=True)
@@ -1111,6 +1191,7 @@ def main(mod):
             if foot:
                 made[name]["foot"] = [(foot[0] - FEET[0]) * PX, (foot[1] - FEET[0]) * PX]
         data[cid] = {scene: made[name] for scene, name in plays.items()}
+        data[cid].update({f"{scene}2": made[SECOND[scene]] for scene in plays if scene in SECOND})
         data[cid]["special"] = made[skill]
     fxdir = os.path.join(mod, "art", "effets", "niveau")
     os.makedirs(fxdir, exist_ok=True)
@@ -1123,7 +1204,8 @@ def main(mod):
         f.write("// Generated by tools/gestes.py: the gestures animated frame by frame (art/gestes/<id>/<gesture>-<k>.png).\n")
         f.write("// Per hero and scene: frames <name>-<k>, n of them at fps; w, h the frame on screen, ax, ay its feet\n")
         f.write("// point, foot the span of what stands beside the hero (the ore, the heap), tip the point of the gear\n")
-        f.write("// on each frame (x, y pairs; -1: none), where an enchanted weapon's light rides. \"special\" is not a scene:\n")
+        f.write("// on each frame (x, y pairs; -1: none), where an enchanted weapon's light rides. <scene>2 is the scene's second\n")
+        f.write("// gesture, played every other time the hero comes back to it (the harvest, in the fields). \"special\" is not a scene:\n")
         f.write("// it is the hero's master stroke, played now and then in place of its gesture (quete.js).\n")
         f.write(f"export const GESTES = {json.dumps(data)};\n")
         f.write("// The light of a new level (art/effets/niveau/dessous-<k>.png behind the hero, dessus-<k>.png in front).\n")
