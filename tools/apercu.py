@@ -129,14 +129,15 @@ BEACONS = [NEAR[i] for i in (5, 4, 3, 2, 1)]          # they catch from Gondor w
 
 
 CITY = 305
+SUNK = 4            # how far the city's foot goes down behind the near hill, or it would float over it
 
 
 def white_city():
     """Minas Tirith, far off against the mountain's dark face: five walled tiers, the prow of rock
-    that cuts them, the white tower."""
+    that cuts them, the white tower. Its lowest wall stands behind the hills, which hide its foot."""
     cx = CITY
     for i in range(5):
-        half, y = 10 - 2 * i, 108 - 4 * i
+        half, y = 10 - 2 * i, 108 + SUNK - 4 * i
         for x in range(cx - half, cx + half + 1):
             lit = x < cx
             if (x + i) % 2 == 0:
@@ -148,13 +149,13 @@ def white_city():
         for x in range(cx - half + 2, cx + half - 1, 3):
             if x not in (cx, cx + 1):
                 put(x, y + 2, hx("#6e6880"))
-    for y in range(91, 112):
+    for y in range(91 + SUNK, 112 + SUNK):
         put(cx, y, hx("#a39d92"))
         put(cx + 1, y, hx("#8a8479"))
-    rect(cx - 1, 80, cx - 1, 91, WHITE)
-    rect(cx, 80, cx, 91, hx("#dcd6c8"))
-    put(cx - 1, 79, WHITE)
-    put(cx - 1, 78, hx("#c9c3b6"))
+    rect(cx - 1, 80 + SUNK, cx - 1, 91 + SUNK, WHITE)
+    rect(cx, 80 + SUNK, cx, 91 + SUNK, hx("#dcd6c8"))
+    put(cx - 1, 79 + SUNK, WHITE)
+    put(cx - 1, 78 + SUNK, hx("#c9c3b6"))
 
 
 def hill_top(x, base, amp, per, ph):
@@ -486,9 +487,9 @@ def far_life(t):
                     if (t + i * 3 + dx + dy) % 4 == 0:
                         put(px_ + dx, py_ + dy, hx("#ffd98a"))
     flap = (t // 6) % 2                                                    # the banner on the tower
-    put(CITY, 78, hx("#2f6a35"))
-    put(CITY + 1, 78 + flap, hx("#2f6a35"))
-    put(CITY + 2, 79 - flap, hx("#2f6a35"))
+    put(CITY, 78 + SUNK, hx("#2f6a35"))
+    put(CITY + 1, 78 + SUNK + flap, hx("#2f6a35"))
+    put(CITY + 2, 79 + SUNK - flap, hx("#2f6a35"))
     for x, y in RIVER:
         if cv[y][x] == WATER and (x - t // 4) % 8 == 0 and (y + x // 8) % 2 == 0:
             put(x, y, hx("#c8e6ff"))
