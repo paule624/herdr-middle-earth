@@ -18,7 +18,7 @@ const CAST = [
   [2, "working", "code", () => ({ subs: 2 })],
   [3, "working", "commande", (t) => ({ commitT: t - (t % 25000) + 1000 })],
   [4, "working", "pense"],
-  [5, "working", "pense"],
+  [5, "working", "pense", () => ({ tache: 2 })],          // Sam's second task in his fields: the harvest
   [6, "working", "code", (t) => ({ errTache: 3, err: 1, errT: t - (t % 12000) })],
   // a test run ends every 20 s, passing then failing: its verdict shows 5 s, then the hero strikes the dummy again
   [7, "working", "test", (t) => { const run = Math.floor((t - 15000) / 20000); return { essai: { ok: run % 2 === 0, t: run * 20000 + 15000 } }; }],
