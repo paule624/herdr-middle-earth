@@ -70,9 +70,10 @@ const REPLY = {
   epee: "PPPPPTTTPAAAAPPPPTTTPPPP", hache: "APPPPPTTTPPA", pelle: "APPPPPTTTPPA", tir: "PPPPPPPPPPPTTTPPPAAAAPPP",
   baton: "PPPPPPAAAAPPPPPPPPPPPPPPPTTTPPPP", lumiere: "PPPPPPAAAAPPPPPPPPPPPPPPPTTTPPPP",
 };
-// a hero's master stroke (quete.js) plays on every few blows of a task (SKILL_EVERY); it starts a moment
+// a hero's master stroke (quete.js) is owed on every few blows of a task (SKILL_EVERY) and plays as
+// soon as the hero is at its work with a gesture to play (it may be walking there, or reading); it starts a moment
 // after it is decided, the time for its view to be made
-const SKILL_LEAD = 250, SKILL_REST = 4000;
+const SKILL_LEAD = 250, SKILL_REST = 4000, SKILL_KEPT = 120000;
 // the gesture a hero plays now (its master stroke while one runs) and when that one began
 const gestOf = (u, sc) => u.pose?.stroke ?? GESTES[u.h.id]?.[sc];
 const beganAt = (u) => u.pose?.at ?? null;
@@ -104,6 +105,7 @@ export class Activites {
     this.late = new Set();            // terminals that were working at the last reading
     this.caught = false;              // the ledger was read once since the map came up
     this.specials = new Map();        // terminal -> when its hero's master stroke began
+    this.owed = new Map();            // terminal -> since when a master stroke is owed to its hero
   }
 
   scene(addr) { return this.off ? null : this.scenes.get(addr)?.scene ?? null; }
@@ -199,8 +201,14 @@ export class Activites {
     return false;
   }
 
-  /** When the master stroke of the hero at `addr` began, while it plays (`strip`: its frames). */
+  /** When the master stroke of the hero at `addr` began, while it plays (`strip`: its frames). The map
+   *  asks for a hero at its work with a gesture playing: a stroke owed to it begins then. */
   special(addr, t, strip) {
+    const due = this.owed.get(addr);
+    if (due !== undefined && strip) {
+      this.owed.delete(addr);
+      if (t - due < SKILL_KEPT) this.specials.set(addr, t + SKILL_LEAD);
+    }
     const at = this.specials.get(addr);
     return at !== undefined && strip && t - at < (strip.n / strip.fps) * 1000 ? at : null;
   }
@@ -218,7 +226,7 @@ export class Activites {
       // not on top of one still playing: blows can come in a burst
       const demo = addr.startsWith("demo-"), every = SKILL_EVERY[niveau(fiche(hero.id, demo).xp).rang];
       if (Math.floor(coups / every) > Math.floor(h.coups / every) && now - (this.specials.get(addr) ?? 0) > SKILL_REST
-        && hasSkill(hero.id, demo)) this.specials.set(addr, now + SKILL_LEAD);
+        && hasSkill(hero.id, demo)) this.owed.set(addr, now);
       h.coups = coups;
       h.at = now;
     }
