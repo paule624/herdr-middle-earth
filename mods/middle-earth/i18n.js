@@ -102,7 +102,7 @@ const S = {
     autoTip: "Métier : il en change à chaque nouvelle tâche.",
     keepTip: (m) => `Métier : toujours ${m}.`, aptUp: "Son peuple y est doué : le geste est plus vif.", aptDown: "Son peuple y est malhabile : le geste est plus lent.",
     ranksTip: "Vétéran au niveau 5 : arme enchantée · Champion au niveau 10 : arme dorée · Légende au niveau 20 : arme de légende. Le coup de maître revient plus souvent à chaque rang.",
-    deeds: { coups: "Coups portés", taches: "Quêtes", essais: "Épreuves", commits: "Sceaux", pushs: "Aigles", abattus: "Ennemis" },
+    deeds: { coups: "Coups", taches: "Quêtes", essais: "Épreuves", commits: "Sceaux", pushs: "Aigles", abattus: "Ennemis" },
     deedTip: {
       coups: (g) => `Coups portés : chaque édition ou commande réussie (+${g.coup} XP)`,
       taches: (g) => `Quêtes : chaque demande confiée à l'agent (+${g.tache} XP)`,
@@ -193,7 +193,7 @@ const S = {
     autoTip: "Trade: a new one with each task.",
     keepTip: (m) => `Trade: always ${m}.`, aptUp: "Its people have the knack: the gesture is quicker.", aptDown: "Its people are clumsy at it: the gesture is slower.",
     ranksTip: "Veteran at level 5: enchanted gear · Champion at level 10: gilded gear · Legend at level 20: gear of legend. The master stroke comes round more often with each rank.",
-    deeds: { coups: "Blows struck", taches: "Quests", essais: "Trials", commits: "Seals", pushs: "Eagles", abattus: "Foes" },
+    deeds: { coups: "Blows", taches: "Quests", essais: "Trials", commits: "Seals", pushs: "Eagles", abattus: "Foes" },
     deedTip: {
       coups: (g) => `Blows struck: every successful edit or command (+${g.coup} XP)`,
       taches: (g) => `Quests: every request given to the agent (+${g.tache} XP)`,
