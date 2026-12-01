@@ -62,7 +62,7 @@ card; a minimap sits in the map's bottom right corner.
 - **Working, with the hook:** the scene follows the activity file. Editing → battle at the
   region's battlefield: foe beside the hero on the side its gesture strikes (the elf archer
   aims left, everyone else right), name plate and blow pips over it; each successful edit
-  is a blow on it (commands play the gesture but do not hurt it), 4 fell it (fade and dust), 3 failed tools in a task bring a cave troll (8
+  is a blow on it (commands play the gesture but do not hurt it), 4 fell it (fade and dust; felled while the hero is still on its way, it falls once the hero is there), 3 failed tools in a task bring a cave troll (8
   blows); a failed tool flashes "Aïe !". Commands and thinking → the hero's trade: warriors and
   artificers mine (sparks and chips), rangers and rogues shoot at a target (arrows or knives
   flying), mages and priests gaze into the palantír (a dark globe with violet fire), hobbits
