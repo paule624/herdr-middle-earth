@@ -76,6 +76,16 @@ export function tradeOf(h, tache = 0) {
   if (list.length < 2) return own;
   return list[(Math.max(0, list.indexOf(own)) + tache) % list.length];     // its own first, then round
 }
+/** The gesture a hero plays in a scene, or null where none is drawn for it. A scene may have a second
+ *  one (the fields: digging, then the harvest): it changes each time the hero's work brings it back
+ *  there, which is every task when it is kept to that trade. */
+export function gestureOf(h, scene, tache = 0) {
+  const g = GESTES[h.id], second = g?.[`${scene}2`];
+  if (!second) return g?.[scene] ?? null;
+  const list = tradesOf(h), kept = pinned(h.id);
+  const round = (kept && list.includes(kept)) || list.length < 2 ? 1 : list.length;
+  return Math.floor(tache / round) % 2 ? second : g[scene];
+}
 // what a hero is made for: its people's trade goes faster under its hands, another slower (the
 // pace of the gesture)
 const APT = { nain: { mine: 1.3, champ: 0.8 }, hobbit: { champ: 1.3, mine: 0.8 }, elfe: { chasse: 1.3, mine: 0.8 },
@@ -148,6 +158,8 @@ export class Activites {
   }
 
   scene(addr) { return this.off ? null : this.scenes.get(addr)?.scene ?? null; }
+  /** The gesture of the hero `h` of the terminal at `addr` in a scene, for the task it is on. */
+  gesture(addr, h, scene) { return gestureOf(h, scene, this.files.get(addr)?.tache ?? 0); }
   file(addr) { return this.files.get(addr) ?? null; }
 
   /** Polls the activity files while some agent works; notifies only when something visible changes. */
@@ -358,7 +370,7 @@ export class Activites {
     }
     // the second talent of a trade shows where the hero plies it (quete.js)
     const gifted = here && TRADES.includes(sc) && knows(u.h.id, sc, 1, addr.startsWith("demo-"));
-    const beside = GESTES[u.h.id]?.[sc]?.foot;         // the span of the rock or the heap its gesture draws
+    const beside = this.gesture(addr, u.h, sc)?.foot;  // the span of the rock, the heap or the basket its gesture draws
     const bx = beside ? Math.round((beside[0] + beside[1]) / 2) : 26;
     if (gifted && sc === "mine") {
       // gold in the rock: nuggets leap from it

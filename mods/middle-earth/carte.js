@@ -451,7 +451,7 @@ export default class Carte {
       // has one, a whole gesture frame by frame (tools/gestes.py)
       const st = u.a.status, there = here || group === "sur-place";
       // (it lowers its arm while a test's verdict shows: nobody strikes a dummy that lies on the ground)
-      const usual = st === "working" && scene && there && !walking && !this.act.verdict(addr) ? GESTES[u.h.id]?.[scene] ?? null : null;
+      const usual = st === "working" && scene && there && !walking && !this.act.verdict(addr) ? this.act.gesture(addr, u.h, scene) : null;
       // its master stroke, while one plays (quete.js), takes the place of the gesture
       // (not at the rock or the heap its gesture draws beside it: they would vanish with the gesture)
       const stroke = usual && !usual.foot ? this.act.special(addr, t, GESTES[u.h.id]?.special) : null;

@@ -1,5 +1,6 @@
-// Checks that every foe an edit fells is seen to fall (activite.js), with Herdr, the clock and the
-// hook's files stubbed: a fall decided while the hero is elsewhere plays once it is at its fight.
+// Checks what the map plays of a terminal's activity (activite.js), with Herdr, the clock and the
+// hook's files stubbed: a foe felled while the hero is elsewhere falls once it is at its fight, and
+// the fields' two gestures take turns.
 // Run: node tools/test-activite.mjs
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -18,13 +19,14 @@ stub("kit.js", `export const P = {}, TITRE = "", ART = "";
 export const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 export const heroOf = () => ({ id: "sam" });`);
 stub("bestiaire-data.js", "export const CREATURES = {};");
-stub("gestes-data.js", "export const GESTES = {};");
+// (Frodo has no gesture drawn: he keeps to his own trade; Sam has three trades, the fields with two gestures)
+stub("gestes-data.js", `export const GESTES = { sam: { champ: { name: "beche" }, champ2: { name: "cueille" }, mine: { name: "mine" }, chasse: { name: "epee" } } };`);
 stub("i18n.js", "export const t = (k) => k;");
 stub("demo.js", "export const demoActivity = () => null;");
 const bare = (src) => src.replace('from "herdr"', 'from "./herdr.mjs"').replace('from "gpui-kit"', 'from "./gpui-kit.mjs"');
 for (const f of ["quete.js", "activite.js"]) writeFileSync(join(dir, f), bare(readFileSync(join(mod, f), "utf8")));
 const { files } = await import(pathToFileURL(join(dir, "herdr.mjs")).href);
-const { Activites, foe } = await import(pathToFileURL(join(dir, "activite.js")).href);
+const { Activites, foe, gestureOf, tradeOf, pin } = await import(pathToFileURL(join(dir, "activite.js")).href);
 
 let failed = 0;
 const check = (what, got, want) => {
@@ -114,6 +116,20 @@ const nth = (addr, n) => foe(addr, 1, n, frodon.region);
   await read({ act: "commande", coups: 5 });
   await until("combat", { act: "code", coups: 5 });
   check("an older hook's blows at the trade fell nothing", falling(), []);
+}
+
+// the fields have two gestures, digging and the harvest: one each time the hero's work brings it back there
+{
+  const sam = { id: "sam", region: 1, trade: "champ", race: "hobbit" };
+  const tasks = Array.from({ length: 12 }, (_, t) => t);
+  const fields = tasks.filter((t) => tradeOf(sam, t) === "champ");
+  check("Sam's trades take turns: the fields every third task", fields, [0, 3, 6, 9]);
+  check("there he digs, then harvests, then digs", fields.map((t) => gestureOf(sam, "champ", t).name), ["beche", "cueille", "beche", "cueille"]);
+  check("a trade with one gesture keeps it", [1, 4].map((t) => gestureOf(sam, "mine", t).name), ["mine", "mine"]);
+  pin("sam", "champ");
+  check("kept in the fields, he changes with every task", [0, 1, 2, 3].map((t) => gestureOf(sam, "champ", t).name), ["beche", "cueille", "beche", "cueille"]);
+  pin("sam", null);
+  check("a hero with no gesture drawn has none", gestureOf(frodon, "champ", 1), null);
 }
 
 console.log(`\n${failed ? `${failed} failed` : "all good"}`);
