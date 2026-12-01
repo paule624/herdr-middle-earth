@@ -73,7 +73,10 @@ card; a minimap sits in the map's bottom right corner.
   "Message envoyé !". One will-o'-the-wisp per running subagent.
 - **Working, no hook (other agents):** walks its region's road, a new stretch every ~40 s.
 - **Walking:** routes go onto the road, along it and off it, around buildings and lakes (the
-  lower part of each place's sprite, and the lakes, as boxes grown by 12 px), at each hero's sprite speed (hobbits 70 %). A scene changes only after it has
+  lower part of each place's sprite, and the lakes, as boxes; a walker keeps half a hero's width
+  from a house's side walls and a few steps from its door, 12 px from its back and from the
+  water, by the shortest way from corner to corner, and takes the low side of the road where it
+  runs along the foot of a house, so that no hero is drawn over a wall it passes), at each hero's sprite speed (hobbits 70 %). A scene changes only after it has
   been asked for 6 s and held 15 s, or 12 s and 35 s when it means walking elsewhere;
   meditation, tests and the end of work switch at once.
 - **Camera:** starts on the focused hero, follows focus changes, minimap clicks, drags on the minimap (its frame follows the pointer)
