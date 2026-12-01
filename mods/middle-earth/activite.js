@@ -106,6 +106,9 @@ const REPLY = {
 // soon as the hero is at its work with a gesture to play (it may be walking there, or reading); it starts a moment
 // after it is decided, the time for its view to be made
 const SKILL_LEAD = 250, SKILL_REST = 4000, SKILL_KEPT = 120000;
+// a foe felled while the hero is elsewhere (still at its trade, or walking to its fight) falls once
+// it is there, if that is not too late; a few wait at most, and they fall one after the other
+const FALL = 1300, FALL_KEPT = 120000, FALLS_KEPT = 3;
 // the gesture a hero plays now (its master stroke while one runs) and when that one began
 const gestOf = (u, sc) => u.pose?.stroke ?? GESTES[u.h.id]?.[sc];
 const beganAt = (u) => u.pose?.at ?? null;
@@ -141,6 +144,7 @@ export class Activites {
     this.caught = false;              // the ledger was read once since the map came up
     this.specials = new Map();        // terminal -> when its hero's master stroke began
     this.owed = new Map();            // terminal -> since when a master stroke is owed to its hero
+    this.due = new Map();             // terminal -> the foes felled whose fall is still to be seen
   }
 
   scene(addr) { return this.off ? null : this.scenes.get(addr)?.scene ?? null; }
@@ -203,14 +207,14 @@ export class Activites {
       const alive = new Set((this.list ?? []).map((u) => u.a.address));
       for (const u of this.list ?? []) {                         // the foes that just fell
         const h = this.hits.get(u.a.address);
-        for (const f of h?.felled ?? []) if (!f.paid) { f.paid = true; if (!this.quete.booked) this.quete.gain(u.a.address, u.h.id, "abattu"); }   // (with a ledger, quete.js counts them)
+        for (const f of [...(this.due.get(u.a.address) ?? []), ...(h?.felled ?? [])]) if (!f.paid) { f.paid = true; if (!this.quete.booked) this.quete.gain(u.a.address, u.h.id, "abattu"); }   // (with a ledger, quete.js counts them)
       }
       changed = this.quete.end(alive) || changed;
       for (const k of [...this.late]) if (!alive.has(k)) this.late.delete(k);
       for (const k of [...this.scenes.keys()]) if (!alive.has(k)) { this.scenes.delete(k); changed = true; }
       for (const h of this.hits.values()) {
         const n = h.felled.length;
-        h.felled = h.felled.filter((f) => now - f.at < 1300);
+        h.felled = h.felled.filter((f) => now - f.at < FALL);
         if (h.felled.length !== n) changed = true;
       }
     } finally { this.busy = false; }
@@ -252,6 +256,17 @@ export class Activites {
     return at !== undefined && strip && t - at < (strip.n / strip.fps) * 1000 ? at : null;
   }
 
+  /** The foes falling beside the hero at `addr`. The map asks for a hero at its fight, before it tells
+   *  the chronicle and draws the foe: a fall owed to it begins then, when none is playing. */
+  falls(addr, now) {
+    const h = this.hits.get(addr);
+    if (!h) return [];
+    const due = (this.due.get(addr) ?? []).filter((f) => now - f.since < FALL_KEPT);
+    if (!h.felled.length && due.length) h.felled.push(Object.assign(due.shift(), { at: now }));
+    this.due.set(addr, due);
+    return h.felled;
+  }
+
   blows(addr, s, now, hero) {
     const region = hero.region;
     let h = this.hits.get(addr);
@@ -260,8 +275,13 @@ export class Activites {
     if (hits > h.frappes) {
       const B = blowsFor(s, addr, hero);
       const before = Math.floor(h.frappes / B), after = Math.floor(hits / B);
-      // a foe falls only for a hero who is fighting (blows land on nothing elsewhere)
-      if (after > before && this.scenes.get(addr)?.scene === "combat") h.felled.push({ species: boss(s) ? "troll" : foe(addr, s.tache, before, region), at: now });
+      // edits fell their foes wherever the hero is (quete.js counts them so): the fall waits for it at
+      // its fight. An older hook counts every blow: away from the fight, those land on nothing
+      if (after > before && (s.frappes !== undefined || this.scenes.get(addr)?.scene === "combat")) {
+        const due = (this.due.get(addr) ?? []).filter((f) => now - f.since < FALL_KEPT);
+        for (let n = before; n < after; n++) due.push({ species: boss(s) ? "troll" : foe(addr, s.tache, n, region), since: now });
+        this.due.set(addr, due.slice(-FALLS_KEPT));
+      }
       h.frappes = hits;
       h.hit = now;
     }
@@ -535,10 +555,10 @@ export class Activites {
         if (!F) continue;
         const p = F.touche;
         out.push(image(`${CRE}/${f.species}/touche${side > 0 ? "" : "-g"}${sfx}.png`).id(`chute-${addr}-${f.at}`).absolute().left(side * 14 - p.ax).top(-p.ay).w(p.w).h(p.h)
-          .loop("opacity", { from: 0.9, to: 0, period: 1300 }).loop("top", { from: -p.ay, to: -p.ay - 16, period: 1300 }));
+          .loop("opacity", { from: 0.9, to: 0, period: FALL }).loop("top", { from: -p.ay, to: -p.ay - 16, period: FALL }));
       }
       out.push(div().id(`poussiere-${addr}-${f.at}`).absolute().left(side * 14 - 14).top(-22).size(28).rounded(14).bg("#e8e2d0aa")
-        .loop("opacity", { from: 0.8, to: 0, period: 1300 }));
+        .loop("opacity", { from: 0.8, to: 0, period: FALL }));
     }
     return out;
   }

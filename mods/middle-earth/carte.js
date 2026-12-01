@@ -454,6 +454,8 @@ export default class Carte {
       // (not at the rock or the heap its gesture draws beside it: they would vanish with the gesture)
       const stroke = usual && !usual.foot ? this.act.special(addr, t, GESTES[u.h.id]?.special) : null;
       const gest = usual, master = stroke === null ? null : GESTES[u.h.id].special;
+      // a foe felled while it was on its way falls now that it is at its fight
+      if (st === "working" && scene === "combat" && there && !walking) this.act.falls(addr, t);
       if (master) this.strokeEnd = Math.min(this.strokeEnd ?? Infinity, stroke + (master.n / master.fps) * 1000);
       let frames = ["still"], fps = 0;
       if (walking) frames = ["walk-a"];        // the walk plays in its own view (hero)
