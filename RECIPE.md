@@ -21,11 +21,10 @@ card; a minimap sits in the map's bottom right corner.
   "Royaumes": one card per space with a cloth banner (colour and gold charge from a hash of its
   name), "I · NAME", "n quêtes · m héros", then its tabs as quests (status jewel, name, or the
   agent's terminal title when the tab is unnamed, and the portraits of the heroes on it).
-  Buttons "+ Quête" and "+ Royaume". Below (528 px): "Héros choisi", then the "Animations
-  oui/non" switch. In the map's bottom right corner, the minimap (gold squares for places,
+  Buttons "+ Quête" and "+ Royaume". Below (496 px): "Héros choisi". In the map's bottom right corner, the minimap (gold squares for places,
   coloured dots for heroes, a gold frame for the view). "Héros choisi": the focused agent's portrait (81 px, hobbits
   60), name in Cinzel Decorative, epithet ("le Gris"), race and class, program, status,
-  "Activité : …" and its quest, with "Aller" and "Suivant ».
+  "Activité : …", the trades to pin (or "Auto"), its quest, with "Suivant »" and "Héros".
 - **Map (top right, takes the rest):** a world of 3000 × 640 px in pixel art (one art pixel =
   3 px). West to east: the Shire's hedged fields, Bag End (a round green door in a hill) where
   the road starts, a barn, a well, two market stalls and a signpost; Lake Evendim; the
@@ -82,7 +81,7 @@ card; a minimap sits in the map's bottom right corner.
 - **Chronicle:** joins, quests set out, quests done, calls for aid, foes felled, commits,
   pushes, Nazgûl; 40 kept in the mod's localStorage.
 - **Clicks:** a hero, a portrait or a "!" pill focuses its terminal; a realm or quest selects
-  it; "Aller" / "Suivant ». In the demo, clicks do nothing (its heroes have no terminal).
+  it; "Suivant »" goes to the next agent, "Héros" opens the choice of its character. In the demo, clicks do nothing (its heroes have no terminal).
 - **Portraits** everywhere are the head and shoulders of the hero's own figure (`still.png`),
   so the bar, the realms, the card and the pane header always show the hero of the map.
 - **Poses:** walking `walk-a`/`walk-b` at 4 fps (mirrored when going left), working at its
@@ -90,7 +89,6 @@ card; a minimap sits in the map's bottom right corner.
   pipe for Gandalf and Bilbo), `blocked` (arms up, mouth open), `done` (gear raised, a smile).
 - **Day and night:** night from 20:00 to 07:00: a blue wash over the ground, night sprites (`-n`) for heroes and
   places, whose windows and forge stay lit, brighter fire glows, guards' lanterns.
-- **Animations off:** everything freezes on its first frame, no timers.
 
 ## Built from
 
@@ -138,9 +136,12 @@ card; a minimap sits in the map's bottom right corner.
   opacity loops in step (`-6 → 7` and `7 → -6`, linear).
 - **Gesture sides:** every figure faces the viewer and strikes to the right: targets and foes
   stand on its right (an archer's target farther away). Creature files face left, "-g" right.
-- **Trades follow the gear,** so the work frames always show the right gesture: axes mine,
-  swords and bows drill at a target, staves and elven light gaze into the palantír, the spade
-  works the fields.
+- **A hero's own trade follows its gear** (axes mine, swords and bows drill at a target, staves
+  and elven light gaze into the palantír, the spade works the fields), and `tools/gestes.py`
+  also draws every hero with the pick and the spade: the trade then turns with the task's
+  number, or stays the one pinned to the character (`activite.js`). A people's aptitude is the
+  pace of the gesture. A master stroke waits for a gesture with nothing drawn beside the hero
+  (the rock, the heap), which would vanish with it.
 - **`setShared` from render** only when the value changes (`tdm.view`), positions at most once
   a second (`tdm.pos`), or every mod redraws in a loop.
 - **A mod reload stops its tasks:** camera commands right after an install may be missed.

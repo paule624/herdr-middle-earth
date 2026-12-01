@@ -14,10 +14,11 @@ walks the road to where its work is done.
   Hobbits are drawn smaller.
 - **Heroes really work in the world** (with the Claude Code hook). Editing code is a battle with
   orcs, Uruk-hai, goblins, wargs or wraiths: every successful edit is a blow, four blows fell
-  a foe, and three failed tools bring a cave troll. Running commands or thinking is each hero's
-  trade, chosen so its gesture fits: dwarves and warriors mine (the Barrow-downs, the Doors of
-  Durin, Erebor), archers shoot at targets, wizards gaze into the palantír, hobbits and priests
-  work the fields. Reading code is scouting a forest under circling crows; tests are a training
+  a foe, and three failed tools bring a cave troll. Running commands or thinking is a trade:
+  each hero starts with its own (axes mine at the Barrow-downs, the Doors of Durin or Erebor,
+  swords and bows drill at a target, wizards gaze into the palantír, the spade works the
+  fields) and takes up another with each new task, pick or spade in hand whatever it bears.
+  Reading code is scouting a forest under circling crows; tests are a training
   dummy that falls when they pass; a commit seals a scroll; a push sends a great eagle east;
   every subagent is a will-o'-the-wisp.
 - **They walk.** Each hero lives in its region (the Shire and Bree; Rivendell, Moria and
@@ -40,6 +41,11 @@ walks the road to where its work is done.
   every sixth successful blow of a task: a crescent of light off the sword, three arrows one on
   the other, the axe splitting the ground, lightning called down by the staff, a fall of stars
   from the elven light, flowers springing up around Sam's spade, and Bilbo vanishing.
+- **Trades and what each people is made for**: the chosen hero's card pins its trade (Hunt,
+  Mine, Fields, Palantír) or leaves it to change with each task. A dwarf mines faster and digs
+  slower, a hobbit the other way round, an elf shoots faster, a wizard reads the stone faster,
+  a man drills a little faster: the gesture plays quicker or slower, and the card marks it
+  with a plus or a minus.
 - **Gear that shows its rank**: a Veteran's gear takes a pale light that rides its point through
   every gesture, the blade's tip, the axe's head, the bow's horn, the staff's gem; a Champion's
   turns to gold and leaves a trail, a Legend's burns brighter and trails longer. Each rank also
@@ -51,8 +57,8 @@ walks the road to where its work is done.
   Brandywine, a crow on Isengard, guards with lanterns at night, smoking chimneys, a glowing
   forge. Day and night follow your clock.
 - **On the left**: the realms (your spaces) with heraldic banners and their quests (tabs); a
-  chosen hero's card with what it is doing; an Animations switch. In the map's bottom right
-  corner, a minimap (click to travel).
+  chosen hero's card with what it is doing. In the map's bottom right corner, a minimap (click
+  to travel).
 - French or English, from your system language.
 
 ## Install
