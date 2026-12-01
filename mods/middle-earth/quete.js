@@ -109,7 +109,7 @@ export class Quete {
     const deed = { coup: "coups", tache: "taches", essai: "essais", echec: "essais", commit: "commits", push: "pushs", abattu: "abattus", troll: "abattus" }[what];
     f[deed] += n;
     const after = niveau(f.xp);
-    if (after.n > before.n) this.ups.set(addr, { n: after.n, rang: after.rang, rose: after.rang > before.rang, at: Date.now(), told: false });
+    if (after.n > before.n) this.ups.set(addr, { n: after.n, rang: after.rang, rose: after.rang > before.rang, at: Date.now(), told: false, preview: false });
     this.dirty = true;
   }
 

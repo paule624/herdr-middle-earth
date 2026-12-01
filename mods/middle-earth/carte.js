@@ -67,6 +67,7 @@ export default class Carte {
     cx.spawn(async (cx) => {
       for (;;) {
         const c = await nextCommand();
+        if (c === "levelup") { this.previewUp(); cx.notify(); continue; }
         const to = { west: [480, 360], centre: [1450, 380], east: [2480, 380] }[c];
         if (to) { this.centerOn(to[0], to[1]); cx.notify(); }
       }
@@ -166,7 +167,7 @@ export default class Carte {
     if (gest?.foot) el = el.child(div().absolute().left(gest.foot[0]).top(-3).w(gest.foot[1] - gest.foot[0]).h(8).rounded(8).bg("#00000033"));
     // the quest (quete.js): the level by the name, the rank's ring at the feet, the burst of a new level
     const lv = niveau(fiche(h.id, this.demo).xp);
-    const up = this.demo ? (id === "demo-3" && t % 25000 > 1000 && t % 25000 < 4200 ? { n: lv.n, at: t - (t % 25000) + 1000 } : null) : this.act.quete.up(id);
+    const up = this.act.quete.up(id) ?? (this.demo && id === "demo-3" && t % 25000 > 1000 && t % 25000 < 4200 ? { n: lv.n, at: t - (t % 25000) + 1000 } : null);
     // the light of a new level, frame by frame from the moment it was reached (tools/gestes.py): one
     // layer behind the hero, one in front; the last frame is empty and is held until the light goes
     const light = (layer) => {
@@ -253,7 +254,7 @@ export default class Carte {
       if (s?.commitT && s.commitT > k.commitT && now - s.commitT < 60_000) { k.commitT = s.commitT; this.tell(tr("chron").sealed(u.h.name), "done"); }
       if (s?.pushT && s.pushT > k.pushT && now - s.pushT < 60_000) { k.pushT = s.pushT; this.tell(tr("chron").eagle(u.h.name), "done"); }
       const up = this.act.quete.up(addr);
-      if (up && up.at > (k.up ?? 0)) { k.up = up.at; this.tell(up.rose ? tr("chron").rank(u.h.name, tr("ranks")[up.rang]) : tr("chron").level(u.h.name, up.n), "done"); }
+      if (up && !up.preview && up.at > (k.up ?? 0)) { k.up = up.at; this.tell(up.rose ? tr("chron").rank(u.h.name, tr("ranks")[up.rang]) : tr("chron").level(u.h.name, up.n), "done"); }
       this.seen.set(addr, k);
       // the Black Rider's clock
       if (u.a.status === "blocked") { if (!this.blockedSince.has(addr)) { this.blockedSince.set(addr, this.demo ? now - 10 * 60_000 : now); } }
@@ -278,6 +279,17 @@ export default class Carte {
         .when(live, (e) => e.loop("opacity", { from: 0.55, to: 0.95, period: 1600 })))
       .child(div().absolute().left(-40).top(-D.ay - 22).w(80).flex().justify_center()
         .child(div().px(4).rounded(2).bg("#120a14dd").border(1).border_color("#5a2030").font_family(TITRE).font_weight(700).text_size(10).text_color("#e08a8a").child(tr("nazgul")))) };
+  }
+
+  /** Plays the light of a new level on the focused hero, to see it (`herdr-app do middle-earth.levelup`);
+   *  nothing is gained. */
+  previewUp() {
+    const a = lesAgents().find((x) => x.focused) ?? lesAgents()[0];
+    if (!a) return;
+    const lv = niveau(fiche(heroOf(a.address, a.program, a.app).id, this.demo).xp);
+    this.act.quete.ups.set(a.address, { n: lv.n, rang: lv.rang, rose: false, at: Date.now(), told: true, preview: true });
+    const p = this.pos[a.address];
+    if (p) this.centerOn(p[0], p[1]);
   }
 
   /** The minimap, bottom right of the map: all of Middle-earth, its halls, the heroes in their

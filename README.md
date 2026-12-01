@@ -115,6 +115,9 @@ JSDoc against the API of the Herdr installed on your machine: `./install.sh`, th
 from the `gpui-kit.d.ts` that Herdr writes into the installed mod, so the check always matches
 your Herdr version.
 
+`herdr-app do middle-earth.levelup` plays the light of a new level on the focused hero, to see
+it without waiting for one (nothing is gained).
+
 ## Credits and licences
 
 - Code, map and tools: MIT (see `LICENSE`).
