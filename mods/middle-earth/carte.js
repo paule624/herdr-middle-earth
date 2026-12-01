@@ -320,15 +320,17 @@ export default class Carte {
   }
 
   /** The minimap, bottom right of the map: all of Middle-earth, its halls, the heroes in their
-   *  status' colour, and a gold frame on what the map shows. Click it to travel. */
+   *  status' colour, and a gold frame on what the map shows. Click it to travel, or drag the frame. */
   minimap(units, cam) {
     const mw = Math.max(150, Math.min(220, this.W - 380 - 60)), k = mw / WORLD.w, mh = Math.round(WORLD.h * k);
     return div().absolute().right(12).bottom(12).p(3).rounded(3).bg("#1a120ce0").border(1).border_color(P.goldLo)
       .child(div().id("minicarte").relative().w(mw).h(mh).cursor_pointer().overflow_hidden()
         .on_mouse_down("left", (e, cx) => {
           cx.stop_propagation();                                 // not the start of a drag of the map
-          const z = zoom();
-          this.centerOn((e.local_position?.x ?? 0) / z / k, (e.local_position?.y ?? 0) / z / k);
+          const z = zoom(), lx = e.local_position?.x ?? 0, ly = e.local_position?.y ?? 0;
+          this.centerOn(lx / z / k, ly / z / k);
+          // the frame then follows the pointer until the button is let go, even off the minimap
+          this.drag = { mini: { x: (e.position?.x ?? 0) - lx, y: (e.position?.y ?? 0) - ly, k, moved: false } };
           cx.notify();
         })
         .child(image(`${ART}/terre/minicarte.png`).absolute().left(0).top(0).w(mw).h(mh))
@@ -523,9 +525,11 @@ export default class Carte {
       .bg("#22170fcc").border(1).border_color(P.goldLo)
       .font_family(TITRE).font_weight(700).text_size(12).text_color(P.cream).child(tr("places")[k]));
 
+    // (a click on the minimap glides there; the map follows a drag at once)
+    const dragging = Boolean(this.drag) && this.drag.mini?.moved !== false;
     const world = div().absolute().left(offX).top(offY).w(WORLD.w).h(WORLD.h)
-      .transition("left", { duration: this.drag ? 16 : 420, easing: "ease-out" })
-      .transition("top", { duration: this.drag ? 16 : 420, easing: "ease-out" })
+      .transition("left", { duration: dragging ? 16 : 420, easing: "ease-out" })
+      .transition("top", { duration: dragging ? 16 : 420, easing: "ease-out" })
       .children(ground)
       .when(night, (el) => el.child(div().absolute().left(0).top(0).w(WORLD.w).h(WORLD.h).bg("#0b1430").opacity(0.5)))
       .children(labels)
@@ -546,8 +550,9 @@ export default class Carte {
       .on_window_mouse_move((e, cx) => {
         if (!this.drag) return;
         if (e.pressed_button !== "left") { this.drag = null; return; }
-        const z = zoom();
-        this.cam = this.clampCam({
+        const z = zoom(), m = this.drag.mini;
+        if (m) { m.moved = true; this.centerOn(((e.position?.x ?? 0) - m.x) / z / m.k, ((e.position?.y ?? 0) - m.y) / z / m.k); }
+        else this.cam = this.clampCam({
           x: this.drag.cam.x - ((e.position?.x ?? 0) - this.drag.x) / z,
           y: this.drag.cam.y - ((e.position?.y ?? 0) - this.drag.y) / z,
         });
