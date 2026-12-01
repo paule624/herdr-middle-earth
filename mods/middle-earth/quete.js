@@ -15,23 +15,31 @@
 //
 // The Claude Code hook counts the deeds of every terminal in a ledger, whatever layout Herdr shows
 // (integrations/claude-code/middle-earth-activity.py: counts that only grow); the map credits what
-// is new in it whenever it is on screen, so nothing done elsewhere is lost. The foes are felled on
-// the map itself and count only while it shows. With a hook from before the ledger, the map counts
-// from the activity files instead, and only what happens while it is shown.
+// is new in it whenever it is on screen, so nothing done elsewhere is lost. A foe is felled every
+// four edits, counted from the ledger too: the fight the map draws is its picture, not its count.
+// With a hook from before the ledger, the map counts from the activity files instead, foes
+// included, and only what happens while it is shown.
 //
 // Saved in the shared value "tdm.quete" (Herdr persists it and every block of the layout reads it):
-//   heros  character id -> { xp, coups, essais, commits, pushs, abattus, taches }
+//   heros  character id -> { xp, coups, essais, commits, pushs, abattus, taches, m: branch -> mastery }
 //   lu     terminal -> the ledger's counts already credited, and the character they went to
 //   vu     terminal -> what was last credited from its activity file (hook without a ledger)
 //   livre  true once a ledger was read: the activity files are never counted from again
 // so that restarting Herdr, or a second map, never credits the same work twice.
 // The demo credits nothing and shows invented levels.
+//
+// Beside its level a hero has a mastery in each branch of its work: combat (fed by its edits) and
+// its trades, the hunt, the mine, the fields, the palantír (fed by its commands, to the trade it
+// plies at the time, activite.js). What its people are made for rises faster. Mastery n starts at
+// 10 (n - 1)²; at 3, 6 and 10 a branch gives a talent: a quicker gesture, something that shows
+// (foes felled in three blows, gold in the rock, flowers, a bull's-eye, a second halo), then a
+// quicker gesture still.
 
 import { shared, setShared } from "herdr";
 import { hash } from "./kit.js";
 
 const KEY = "tdm.quete";
-export const GAIN = { coup: 1, tache: 5, essai: 8, echec: 2, commit: 15, push: 25, abattu: 5, troll: 20 };
+export const GAIN = { coup: 1, tache: 5, essai: 8, echec: 2, commit: 15, push: 25, abattu: 5 };
 const RANKS = [1, 5, 10, 20];
 const STEP = 30;
 export const SKILL_LEVEL = 3;
@@ -39,10 +47,29 @@ const UP_SHOWN = 3200;       // ms a rise in level stays on the map: its light l
 // the ledger's counts and what each one earns
 const COUNTS = /** @type {const} */ ([["coups", "coup"], ["taches", "tache"], ["essais", "essai"], ["echecs", "echec"], ["commits", "commit"], ["pushs", "push"]]);
 
-/** @typedef {{ xp: number, coups: number, essais: number, commits: number, pushs: number, abattus: number, taches: number }} Fiche */
+/** @typedef {{ xp: number, coups: number, essais: number, commits: number, pushs: number, abattus: number, taches: number, m: Record<string, number> }} Fiche */
 
 /** @returns {Fiche} */
-const blank = () => ({ xp: 0, coups: 0, essais: 0, commits: 0, pushs: 0, abattus: 0, taches: 0 });
+const blank = () => ({ xp: 0, coups: 0, essais: 0, commits: 0, pushs: 0, abattus: 0, taches: 0, m: {} });
+
+export const BRANCHES = ["combat", "chasse", "mine", "champ", "palantir"];
+/** The edits that fell a foe (one less with the second talent of combat). */
+export const FOE_BLOWS = 4;
+/** The masteries that give a branch's three talents. */
+export const NODES = [3, 6, 10];
+const CRAFT = 10;
+// `herdr-app do middle-earth.talents` shows every talent, on the map and in the hero's card, to see
+// them (a shared value: the map and the card are two blocks)
+const PREVIEW = "tdm.apercu";
+export const previewing = () => Boolean(shared(PREVIEW));
+export const setPreview = (on) => { if (previewing() !== on) setShared(PREVIEW, on); };
+
+/** The mastery an amount of practice makes: n, how far into it, how much it takes, the talents it gave (0 to 3). */
+export function maitrise(xp) {
+  const n = Math.floor(Math.sqrt(Math.max(0, xp) / CRAFT)) + 1;
+  const from = CRAFT * (n - 1) ** 2;
+  return { n, into: Math.floor(xp - from), need: CRAFT * n ** 2 - from, noeuds: NODES.filter((l) => n >= l).length };
+}
 
 /** The level an amount of experience makes: n, how far into it, how much it takes, the rank (0 to 3). */
 export function niveau(xp) {
@@ -59,11 +86,17 @@ export function fiche(id, demo = false) {
   if (demo) {
     const n = DEMO_LEVEL[id] ?? 1 + (hash(id) % 5), r = hash(`${id}:xp`) % 100;
     const xp = STEP * (n - 1) ** 2 + Math.round((STEP * (2 * n - 1) * r) / 100);
-    return { xp, coups: Math.round(xp * 0.55), essais: Math.round(xp / 70), commits: Math.round(xp / 90), pushs: Math.round(xp / 260), abattus: Math.round(xp / 45), taches: Math.round(xp / 60) };
+    const m = Object.fromEntries(BRANCHES.map((b) => [b, CRAFT * (Math.max(1, Math.round(n * (0.35 + (hash(`${id}:${b}`) % 50) / 100))) - 1) ** 2 + (hash(`${b}:${id}`) % 9)]));
+    return { xp, coups: Math.round(xp * 0.55), essais: Math.round(xp / 70), commits: Math.round(xp / 90), pushs: Math.round(xp / 260), abattus: Math.round(xp / 45), taches: Math.round(xp / 60), m };
   }
   const s = /** @type {{ heros?: Record<string, Fiche> } | null} */ (shared(KEY));
   return { ...blank(), ...(s?.heros?.[id] ?? {}) };
 }
+
+/** A character's mastery of a branch. */
+export const talent = (id, branch, demo = false) => maitrise(fiche(id, demo).m?.[branch] ?? 0);
+/** Whether it has the branch's talent number `node` (0 to 2). */
+export const knows = (id, branch, node, demo = false) => previewing() || talent(id, branch, demo).noeuds > node;
 
 /** Whether a character has the level for its master stroke. */
 export const hasSkill = (id, demo = false) => niveau(fiche(id, demo).xp).n >= SKILL_LEVEL;
@@ -76,6 +109,7 @@ export const GEAR_TRAIL = [0, 0, 2, 4];
 export class Quete {
   constructor() {
     this.ups = new Map();        // terminal -> { n, rang, at }: the level its hero just reached
+    this.news = [];              // the talents just gained ({ addr, id, branch, node }), for the chronicle
     this.draft = null;
   }
 
@@ -93,8 +127,10 @@ export class Quete {
    * @param {Record<string, Record<string, number>>} book
    * @param {(addr: string) => string | null} living  the character in a terminal that is open
    * @param {(addr: string) => string} guess          the one a closed terminal would have had
+   * @param {(addr: string) => { trade: string, apt: (branch: string) => number } | null} [work]
+   *   the trade the hero of an open terminal plies now, and what its people are made for
    */
-  ledger(book, living, guess) {
+  ledger(book, living, guess, work) {
     const d = this.draft;
     if (!d) return;
     if (!d.livre) { d.livre = true; d.vu = {}; this.dirty = true; }
@@ -107,6 +143,20 @@ export class Quete {
         this.gain(addr, id, what, n >= was ? n - was : n);       // a count that fell is a new terminal under an old name
         next[k] = n;
       }
+      // every few edits fell a foe (the map draws the fight when it shows; the count needs no map)
+      {
+        const n = now.edits ?? 0, was = seen?.edits ?? 0, per = FOE_BLOWS - (talent(id, "combat").noeuds > 1 ? 1 : 0);
+        const blows = (seen?.reste ?? 0) + (n >= was ? n - was : n);
+        this.gain(addr, id, "abattu", Math.floor(blows / per));
+        next.reste = blows % per;
+      }
+      // its blows by kind feed its masteries: the edits its combat, the commands its trade of the moment
+      const w = work?.(addr) ?? null;
+      for (const k of ["edits", "cmds"]) {
+        const n = now[k] ?? 0, was = seen?.[k] ?? 0, branch = k === "edits" ? "combat" : w?.trade;
+        if (w && branch) this.craft(addr, id, branch, (n >= was ? n - was : n) * w.apt(branch));
+        next[k] = n;                                             // (a closed terminal's are dropped: nobody plies a trade there)
+      }
       if (JSON.stringify(seen) !== JSON.stringify(next)) { d.lu[addr] = next; this.dirty = true; }
     }
     for (const addr of Object.keys(d.lu)) if (!book[addr]) { delete d.lu[addr]; this.dirty = true; }
@@ -118,10 +168,22 @@ export class Quete {
     const f = this.draft.heros[id] = { ...blank(), ...(this.draft.heros[id] ?? {}) };
     const before = niveau(f.xp);
     f.xp += GAIN[what] * n;
-    const deed = { coup: "coups", tache: "taches", essai: "essais", echec: "essais", commit: "commits", push: "pushs", abattu: "abattus", troll: "abattus" }[what];
+    const deed = { coup: "coups", tache: "taches", essai: "essais", echec: "essais", commit: "commits", push: "pushs", abattu: "abattus" }[what];
     f[deed] += n;
     const after = niveau(f.xp);
     if (after.n > before.n) this.ups.set(addr, { n: after.n, rang: after.rang, rose: after.rang > before.rang, learned: before.n < SKILL_LEVEL && after.n >= SKILL_LEVEL, at: Date.now(), told: false, preview: false });
+    this.dirty = true;
+  }
+
+  /** Adds practice to a branch of the hero's work. */
+  craft(addr, id, branch, n) {
+    if (!this.draft || !(n > 0) || addr.startsWith("demo-")) return;
+    const f = this.draft.heros[id] = { ...blank(), ...(this.draft.heros[id] ?? {}) };
+    f.m = { ...(f.m ?? {}) };
+    const before = maitrise(f.m[branch] ?? 0);
+    f.m[branch] = Math.round(((f.m[branch] ?? 0) + n) * 10) / 10;
+    const after = maitrise(f.m[branch]);
+    for (let k = before.noeuds; k < after.noeuds; k++) this.news.push({ addr, id, branch, node: k });
     this.dirty = true;
   }
 

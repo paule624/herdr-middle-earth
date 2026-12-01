@@ -26,9 +26,9 @@ import { VILLAGE } from "./village-data.js";
 import { GESTES, NIVEAU } from "./gestes-data.js";
 import { Geste } from "./geste.js";
 import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "./monde.js";
-import { Activites, TRAVEL, aptitude } from "./activite.js";
+import { Activites, TRAVEL, paceOf } from "./activite.js";
 import { vie, vieSig } from "./vie.js";
-import { GEAR_TRAIL, fiche, niveau } from "./quete.js";
+import { GEAR_TRAIL, fiche, niveau, previewing, setPreview } from "./quete.js";
 import { t as tr, detectLang } from "./i18n.js";
 
 const TICK = 100;
@@ -61,6 +61,7 @@ export default class Carte {
     try { this.log = JSON.parse(localStorage.getItem(CHRONICLE) ?? "[]"); } catch { this.log = []; }
     cx.timer.every(60000, (cx) => { const n = props()?.nuit ?? isNight(); if (n !== this.night) { this.night = n; cx.notify(); } });
     cx.timer.every(1500, () => keepRoster());
+    setPreview(false);                // a preview never outlives the map it was asked on
     // camera commands (keys in KEYS.json): the Shire and Bree, Rivendell and Isengard, Rohan and Gondor
     cx.spawn(async (cx) => {
       for (;;) {
@@ -68,6 +69,7 @@ export default class Carte {
         if (c === "levelup") { this.previewUp(); cx.notify(); continue; }
         // the light of each rank on every hero's gear in turn, then back to their own, to see them
         if (c === "gear") { this.gearShown = ((this.gearShown ?? 0) + 1) % 4; cx.notify(); continue; }
+        if (c === "talents") { setPreview(!previewing()); cx.notify(); continue; }   // every talent shown, or back to their own
         if (c === "skill") { for (const a of lesAgents()) if (a.status === "working") this.act.owed.set(a.address, Date.now()); cx.notify(); continue; }
         const to = { west: [480, 360], centre: [1450, 380], east: [2480, 380] }[c];
         if (to) { this.centerOn(to[0], to[1]); cx.notify(); }
@@ -266,6 +268,10 @@ export default class Carte {
       for (const [addr] of this.prev) if (!cur.has(addr)) this.tell(tr("chron").leaves(), "idle");
     }
     this.prev = cur;
+    for (const g of this.act.quete.news.splice(0)) {            // the talents just gained
+      const u = units.find((x) => x.a.address === g.addr);
+      if (u) this.tell(tr("chron").talent(u.h.name, tr("nodes")[g.branch][g.node], tr("branches")[g.branch]), "done");
+    }
     for (const u of units) {
       const addr = u.a.address, s = this.act.file(addr), h = this.act.hits.get(addr);
       const k = this.seen.get(addr) ?? { felled: 0, commitT: s?.commitT ?? 0, pushT: s?.pushT ?? 0 };
@@ -461,7 +467,7 @@ export default class Carte {
           else { frames = ["work-a", "work-b"]; fps = 2.6; }
         }
       } else if (here) { frames = ["idle-a", "idle-b"]; fps = 1.3; }   // by the fire
-      const pose = { frames, fps, mirror: walking && p.leg.b[0] - p.leg.a[0] < 0, gest, at: stroke, stroke: master, pace: usual && scene ? aptitude(u.h, scene) : 1 };
+      const pose = { frames, fps, mirror: walking && p.leg.b[0] - p.leg.a[0] < 0, gest, at: stroke, stroke: master, pace: usual && scene ? paceOf(u.h, scene, addr.startsWith("demo-")) : 1 };
       return { ...u, m, leg: p.leg, x: p.x, y: p.y, walking, here: there, pose, scene: walking ? null : scene };
     });
     this.mob.keep(alive);

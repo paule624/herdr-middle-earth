@@ -24,7 +24,7 @@ import { CREATURES } from "./bestiaire-data.js";
 import { GESTES } from "./gestes-data.js";
 import { t as tr } from "./i18n.js";
 import { demoActivity } from "./demo.js";
-import { Quete, SKILL_EVERY, fiche, hasSkill, niveau } from "./quete.js";
+import { Quete, SKILL_EVERY, fiche, hasSkill, knows, niveau, talent } from "./quete.js";
 
 /**
  * What the hook writes for a terminal (~/.local/state/middle-earth/<terminal>.json).
@@ -80,6 +80,14 @@ export function tradeOf(h, tache = 0) {
 const APT = { nain: { mine: 1.3, champ: 0.8 }, hobbit: { champ: 1.3, mine: 0.8 }, elfe: { chasse: 1.3, mine: 0.8 },
   istar: { palantir: 1.3, mine: 0.8 }, humain: { chasse: 1.15 } };
 export const aptitude = (h, trade) => APT[h.race]?.[trade] ?? 1;
+/** The branch of a hero's work a scene belongs to (quete.js): its masteries. */
+export const branchOf = (scene) => (scene === "combat" || scene === "test" ? "combat" : TRADES.includes(scene) ? scene : null);
+/** The pace of a hero's gesture in a scene: what its people are made for, and its talents there. */
+export function paceOf(h, scene, demo = false) {
+  const b = branchOf(scene);
+  if (!b) return 1;
+  return aptitude(h, scene) * (knows(h.id, b, 2, demo) ? 1.25 : knows(h.id, b, 0, demo) ? 1.1 : 1);
+}
 // each region's foes: the Shire and Bree (wargs, goblins), Rivendell and Isengard (orcs, goblins,
 // a spectre near the Moria), Rohan and Gondor (orcs, Uruk-hai, wargs)
 const FOES = { 1: ["loup", "gobelin", "loup"], 2: ["orque", "gobelin", "spectre", "orque"], 3: ["orque", "uruk", "loup", "uruk"] };
@@ -103,7 +111,8 @@ const beganAt = (u) => u.pose?.at ?? null;
 // a master stroke plays once: its last frame is held until the map takes the gesture back
 const held = (seq, u) => (beganAt(u) === null ? seq : [...seq, ...Array(10).fill(seq[seq.length - 1])]);
 const boss = (s) => (s?.errTache ?? 0) >= BOSS_AFTER;
-const blowsFor = (s) => (boss(s) ? BOSS_BLOWS : BLOWS);
+// (a hero with the second talent of combat fells a foe in one blow less)
+const blowsFor = (s, addr, h) => (boss(s) ? BOSS_BLOWS : BLOWS - (h && knows(h.id, "combat", 1, addr.startsWith("demo-")) ? 1 : 0));
 const recent = (t, ms) => Boolean(t) && Date.now() - t < ms;
 
 function wanted(u, s, now) {
@@ -158,7 +167,11 @@ export class Activites {
       try { book = JSON.parse((await readTextFile(`${dir}/quete.json`)) ?? "null"); } catch { book = null; }
       if (book && typeof book === "object") {
         const ids = new Map((this.list ?? []).map((u) => [u.a.address, u.h.id]));
-        this.quete.ledger(book, (addr) => ids.get(addr) ?? null, (addr) => heroOf(addr).id);
+        const us = new Map((this.list ?? []).map((u) => [u.a.address, u]));
+        this.quete.ledger(book, (addr) => ids.get(addr) ?? null, (addr) => heroOf(addr).id, (addr) => {
+          const u = us.get(addr);
+          return u ? { trade: tradeOf(u.h, this.files.get(addr)?.tache ?? 0), apt: (b) => aptitude(u.h, b) } : null;
+        });
       }
       const booked = this.quete.booked;
       this.caught = true;
@@ -187,7 +200,7 @@ export class Activites {
       const alive = new Set((this.list ?? []).map((u) => u.a.address));
       for (const u of this.list ?? []) {                         // the foes that just fell
         const h = this.hits.get(u.a.address);
-        for (const f of h?.felled ?? []) if (!f.paid) { f.paid = true; this.quete.gain(u.a.address, u.h.id, f.species === "troll" ? "troll" : "abattu"); }
+        for (const f of h?.felled ?? []) if (!f.paid) { f.paid = true; if (!this.quete.booked) this.quete.gain(u.a.address, u.h.id, "abattu"); }   // (with a ledger, quete.js counts them)
       }
       changed = this.quete.end(alive) || changed;
       for (const k of [...this.late]) if (!alive.has(k)) this.late.delete(k);
@@ -242,7 +255,7 @@ export class Activites {
     const coups = s.coups ?? 0;
     if (!h || coups < h.coups || h.tache !== s.tache) { h = { coups, at: 0, felled: [], tache: s.tache }; this.hits.set(addr, h); return; }
     if (coups > h.coups) {
-      const B = blowsFor(s);
+      const B = blowsFor(s, addr, hero);
       const before = Math.floor(h.coups / B), after = Math.floor(coups / B);
       // a foe falls only for a hero who is fighting (blows land on nothing elsewhere)
       if (after > before && this.scenes.get(addr)?.scene === "combat") h.felled.push({ species: boss(s) ? "troll" : foe(addr, s.tache, before, region), at: now });
@@ -312,6 +325,43 @@ export class Activites {
           .loop("left", { from: f > 0 ? 12 : -26, to: f > 0 ? 62 : -76, period: per, easing: "linear" })
           .loop("opacity", { from: 1.6, to: -0.4, period: per, easing: "linear" }));
       }
+    }
+    // the second talent of a trade shows where the hero plies it (quete.js)
+    const gifted = here && TRADES.includes(sc) && knows(u.h.id, sc, 1, addr.startsWith("demo-"));
+    const beside = GESTES[u.h.id]?.[sc]?.foot;         // the span of the rock or the heap its gesture draws
+    const bx = beside ? Math.round((beside[0] + beside[1]) / 2) : 26;
+    if (gifted && sc === "mine") {
+      // gold in the rock: nuggets leap from it
+      for (let k = 0; k < 3; k++) {
+        const per = 1300 + k * 260 + k0, side = k === 1 ? 1 : -1;
+        out.push(div().id(`pepite-${addr}-${k}`).absolute().w(5).h(4).rounded(1).bg(k === 2 ? "#fff0a8" : "#ffcf3a").border(1).border_color("#a8741a")
+          .loop("left", { from: bx - 2, to: bx + side * (10 + k * 7), period: per, easing: "ease-out" })
+          .loop("top", { from: -24, to: -44 - k * 6, period: per / 2, easing: "ease-out" })
+          .loop("opacity", { from: 1.4, to: 0, period: per, easing: "linear" }));
+      }
+    }
+    if (gifted && sc === "champ") {
+      // flowers come up where it digs
+      const cols = /** @type {const} */ (["#e0524a", "#f2c84a", "#ffffff", "#e88ab8", "#6aa8e8"]);
+      for (let k = 0; k < 5; k++) {
+        const x = [-30, -18, 14, bx + 16, bx + 28][k], per = 2600 + k * 420;
+        out.push(div().id(`fleur-${addr}-${k}`).absolute().left(x).top(-8).w(6).h(10)
+          .loop("opacity", { from: -0.4, to: 1.4, period: per })
+          .child(div().absolute().left(2).top(4).w(2).h(6).bg("#3c7a2c"))
+          .child(div().absolute().left(0).top(0).w(6).h(5).rounded(3).bg(cols[k]))
+          .child(div().absolute().left(2).top(1).w(2).h(2).bg(k === 1 ? "#c8742a" : "#f6e27a")));
+      }
+    }
+    if (gifted && sc === "chasse") {
+      // a bull's-eye: gold flashes on the target
+      const tx = u.h.item === "bow" ? 84 : 51, S = CREATURES._effets["enchant-2"];
+      if (S) out.push(image(`${FX}/enchant-2.png`).id(`mille-${addr}`).absolute().left(tx - S.w / 2).top(-36 - S.h / 2).w(S.w).h(S.h)
+        .loop("opacity", { from: -1.2, to: 1, period: 1500 + k0, easing: "ease-in" }));
+    }
+    if (gifted && sc === "palantir") {
+      // the stone answers: a second, wider halo
+      out.push(div().id(`vision-${addr}`).absolute().left(-2).top(-58).w(74).h(64).rounded(37).border(2).border_color("#d8c2ff")
+        .loop("opacity", { from: 0, to: 0.7, period: 2300 }));
     }
     if (here && sc === "foret") {
       for (let k = 0; k < 2; k++) {
@@ -429,7 +479,7 @@ export class Activites {
   fight(u, s, sfx, side, t, vue) {
     const addr = u.a.address;
     const h = this.hits.get(addr) ?? { coups: s.coups ?? 0, at: 0, felled: [] };
-    const B = blowsFor(s);
+    const B = blowsFor(s, addr, u.h);
     const sp = boss(s) ? "troll" : foe(addr, s.tache ?? 0, Math.floor((s.coups ?? 0) / B), u.h.region);
     const now = Date.now();
     const hit = now - h.at < 900;
@@ -446,8 +496,9 @@ export class Activites {
       const gest = gestOf(u, "combat"), reply = gest && REPLY[gest.name];
       const view = reply ? vue(`foe-${addr}`, `${sp}:${sfx}`, {
         frames: ["pret", "attaque", "touche"].map((pose) => ({ src: `${CRE}/${sp}/${pose}${g}${sfx}.png`, x: -D[pose].ax, y: -D[pose].ay + 4, w: D[pose].w, h: D[pose].h })),
-        seq: held([...reply].map((c) => "PAT".indexOf(c)), u), fps: gest.fps, w: 0, h: 0, phase: beganAt(u) === null ? u.h.seed % 997 : -beganAt(u) },
-      `${gest.name}:${beganAt(u) ?? ""}`) : null;
+        seq: held([...reply].map((c) => "PAT".indexOf(c)), u), fps: gest.fps * (beganAt(u) === null ? u.pose?.pace ?? 1 : 1), w: 0, h: 0,
+        phase: beganAt(u) === null ? u.h.seed % 997 : -beganAt(u) },
+      `${gest.name}:${beganAt(u) ?? ""}:${u.pose?.pace ?? 1}`) : null;
       if (hit) {
         out.push(sprite("touche"));
         out.push(div().id(`impact-${addr}`).absolute().left(-6).top(-D.pret.h / 2 - 4).size(12).rounded(6).bg("#fff6d8").loop("opacity", { from: 1, to: 0, period: 450 }));
