@@ -70,30 +70,30 @@ CAST = {
                     robe="#8a8d96", item=("staff", "#7a5230", "#e8f4ff"), pipe=True),
     "aragorn": dict(body="human", skin="hale", hair=("shoulder", "#3a281c"), beard=("stubble", "#5a4030"), tunic="#4a3a2c",
                     cloak=("#3f4a3a", False), pants="#3a3028", boots="#2a1e16", belt="#6b4a2a", item=("sword", "#c8ccd4", "#6b4a2a")),
-    "legolas": dict(body="human", skin="pale", hair=("long", "#ecd27a"), ears=True, tunic="#5f8a3e", cloak=("#4a6a32", False),
+    "legolas": dict(body="human", girth=-1, skin="pale", hair=("long", "#ecd27a"), ears=True, tunic="#5f8a3e", cloak=("#4a6a32", False),
                     pants="#5a4a32", boots="#4a3a26", belt="#6b4a2a", item=("bow", "#8a5a2e")),
     "gimli": dict(body="dwarf", skin="hale", hair=("short", "#b8481e"), beard=("dwarf", "#c4512a"), hat=("helm", "#9a9aa2"),
                   tunic="#7a7a84", cloak=None, pants="#5a4030", boots="#3a2a1c", belt="#6b4a2a", item=("axe", "#b8bcc4", "#6b4a2a")),
-    "frodon": dict(body="hobbit", skin="clair", hair=("curly", "#3e2818"), tunic="#ece4cc", vest="#6a8a4a", cloak=("#5f7a48", True),
+    "frodon": dict(body="hobbit", girth=-1, skin="clair", hair=("curly", "#3e2818"), tunic="#ece4cc", vest="#6a8a4a", cloak=("#5f7a48", True),
                    pants="#6b5235", belt="#5a4030", item=("sword", "#dfe8f4", "#6b4a2a"), ring=True),
-    "sam": dict(body="hobbit", skin="hale", hair=("curly", "#a8743a"), tunic="#ece4cc", vest="#b0602a", cloak=None,
+    "sam": dict(body="hobbit", girth=1, skin="hale", hair=("curly", "#a8743a"), tunic="#ece4cc", vest="#b0602a", cloak=None,
                 pants="#6b5235", belt="#5a4030", item=("spade", "#9a9aa2", "#7a5230"), pack=True),
-    "boromir": dict(body="human", skin="hale", hair=("shoulder", "#7a4a24"), beard=("short", "#7a4a24"), tunic="#8a2a24",
+    "boromir": dict(body="human", girth=1, skin="hale", hair=("shoulder", "#7a4a24"), beard=("short", "#7a4a24"), tunic="#8a2a24",
                     cloak=("#4a3424", False), pants="#3a2a22", boots="#2a1e16", belt="#6b4a2a", item=("sword", "#c8ccd4", "#6b4a2a"),
                     shield="#7a2a24", horn=True),
     "merry": dict(body="hobbit", skin="clair", hair=("curly", "#7a4a22"), tunic="#ece4cc", vest="#c9a03a", cloak=("#5a6a3a", False),
                   pants="#6b5235", belt="#5a4030", item=("sword", "#dfe8f4", "#6b4a2a")),
-    "pippin": dict(body="hobbit", skin="clair", hair=("curly", "#b88a4a"), tunic="#ece4cc", vest="#2e2e36", cloak=("#26262c", False),
+    "pippin": dict(body="hobbit", tall=-1, girth=-1, skin="clair", hair=("curly", "#b88a4a"), tunic="#ece4cc", vest="#2e2e36", cloak=("#26262c", False),
                    pants="#3a3a42", belt="#5a4030", item=("sword", "#dfe8f4", "#6b4a2a"), tree=True),
-    "galadriel": dict(body="gown", skin="pale", hair=("waist", "#f2d27a"), ears=True, robe="#f2f0ea", circlet="#e8eef8",
+    "galadriel": dict(body="gown", girth=-1, skin="pale", hair=("waist", "#f2d27a"), ears=True, robe="#f2f0ea", circlet="#e8eef8",
                       item=("light",)),
     "elrond": dict(body="robe", skin="clair", hair=("long", "#2a1e18"), ears=True, robe="#7a2a3a", circlet="#d4a017",
                    item=("light",)),
     "arwen": dict(body="gown", skin="pale", hair=("waist", "#241a16"), ears=True, robe="#4a5a8a", circlet="#dfe8f4",
                   item=("light",)),
-    "bilbon": dict(body="hobbit", skin="clair", hair=("curly", "#b8b0a4"), tunic="#ece4cc", vest="#a8302a", cloak=None,
+    "bilbon": dict(body="hobbit", girth=1, skin="clair", hair=("curly", "#b8b0a4"), tunic="#ece4cc", vest="#a8302a", cloak=None,
                    pants="#6b5235", belt="#5a4030", item=("book", "#7a3a22"), pipe=True),
-    "eowyn": dict(body="gown", skin="clair", hair=("waist", "#ecd27a"), robe="#e8e4d8", trim="#4a7a3a",
+    "eowyn": dict(body="gown", girth=-1, skin="clair", hair=("waist", "#ecd27a"), robe="#e8e4d8", trim="#4a7a3a",
                   item=("sword", "#c8ccd4", "#6b4a2a"), shield="#3f6a3a"),
     "faramir": dict(body="human", skin="hale", hair=("short", "#6a4a2a"), beard=("stubble", "#7a5a3a"), tunic="#3f5a2e",
                     cloak=("#4a6a3a", True), pants="#3a3028", boots="#2a1e16", belt="#6b4a2a", item=("bow", "#7a5230")),
@@ -133,7 +133,9 @@ def draw(spec, pose, rig=None):
     small = body == "hobbit"
     wide = body == "dwarf"
     # vertical layout per body: head top, head bottom, body top, feet row
-    ht = {"human": 4, "robe": 4, "gown": 4, "hobbit": 7, "dwarf": 6}[body]
+    tall = spec.get("tall", 0)                  # a build of its own: rows taller (+) or shorter (-) than its people
+    short = min(0, tall)                        # a shorter one has a shorter chest and shorter arms
+    ht = {"human": 4, "robe": 4, "gown": 4, "hobbit": 7, "dwarf": 6}[body] - tall
     hb = ht + 7
     feet = 22
     bob = 1 if pose in ("walk-b", "idle-b") else 0
@@ -141,6 +143,9 @@ def draw(spec, pose, rig=None):
     hb += bob
     x0, x1 = (7, 16) if wide else (8, 15)      # head span
     bx0, bx1 = (6, 17) if wide else (8, 15)    # body span
+    lx, rx = (bx0 + 1, bx1 - 2) if not wide else (bx0 + 2, bx1 - 3)     # the legs stand where its people's do
+    girth = spec.get("girth", 0)               # and stouter (+) or slimmer (-) by a column a side
+    bx0, bx1 = bx0 - girth, bx1 + girth
     bt = hb + 1
     item = spec.get("item", (None,))
     kind = item[0]
@@ -156,7 +161,8 @@ def draw(spec, pose, rig=None):
     hcol = hx(hair[1]) if hair else None
     if hair and hair[0] in ("long", "waist"):
         bottom = {"long": bt + 4, "waist": bt + 7}[hair[0]]
-        f.rect(x0 - 1, ht + 2, x1 + 1, bottom, shade(hcol, 0.86))
+        f.rect(x0 - 1, ht + 2, x1 + 1, bt - 1, shade(hcol, 0.86))
+        f.rect(max(x0, bx0) - 1, bt, min(x1, bx1) + 1, bottom, shade(hcol, 0.86))    # no wider than the back it falls on
     if spec.get("pack"):
         f.rect(bx1, bt, bx1 + 2, bt + 4, hx("#7a5a3a"))
         f.rect(bx1 + 1, bt - 1, bx1 + 3, bt + 1, hx("#3a3a3e"))          # Sam's pan on the pack
@@ -180,9 +186,10 @@ def draw(spec, pose, rig=None):
         f.rect(bx0, bt, bx1, feet - 4 if not small else feet - 3, tc)
         if spec.get("vest"):
             vc = hx(spec["vest"])
-            f.rect(bx0, bt, bx0 + 2, feet - 3, vc)
-            f.rect(bx1 - 2, bt, bx1, feet - 3, vc)
-            f.px(bx0 + 3, bt + 2, hx("#d4a017"))
+            vw = 2 + min(0, girth)                                       # a slim one's vest still shows the shirt
+            f.rect(bx0, bt, bx0 + vw, feet - 3, vc)
+            f.rect(bx1 - vw, bt, bx1, feet - 3, vc)
+            f.px(bx0 + vw + 1, bt + 2, hx("#d4a017"))
         belt_y = feet - 5 if not small else feet - 4
         f.rect(bx0, belt_y, bx1, belt_y, hx(spec["belt"]))
         f.px((bx0 + bx1) // 2, belt_y, hx("#d4a017"))
@@ -190,7 +197,6 @@ def draw(spec, pose, rig=None):
         pc = hx(spec["pants"])
         lift_l = 1 if pose == "walk-a" else 0
         lift_r = 1 if pose == "walk-b" else 0
-        lx, rx = (bx0 + 1, bx1 - 2) if not wide else (bx0 + 2, bx1 - 3)
         top = belt_y + 1
         f.rect(lx, top, lx + 1, feet - 1 - lift_l, pc)
         f.rect(rx, top, rx + 1, feet - 1 - lift_r, pc)
@@ -207,7 +213,8 @@ def draw(spec, pose, rig=None):
         if spec.get("horn"):
             f.rect(bx0 + 1, belt_y + 1, bx0 + 2, belt_y + 1, hx("#efe6d0"))
         if spec.get("tree"):   # a white tree on black livery
-            f.px(12, bt + 2, hx("#f2f2f2")); f.px(11, bt + 1, hx("#f2f2f2")); f.px(13, bt + 1, hx("#f2f2f2"))
+            ty = bt + 2 + short
+            f.px(12, ty, hx("#f2f2f2")); f.px(11, ty - 1, hx("#f2f2f2")); f.px(13, ty - 1, hx("#f2f2f2"))
 
     # ---- arms (pose decides where the hands are)
     sleeve = hx(spec.get("tunic") or spec.get("robe"))
@@ -219,7 +226,7 @@ def draw(spec, pose, rig=None):
     swing = {"walk-a": (1, -1), "walk-b": (-1, 1)}.get(pose, (0, 0))
     up_l = pose == "blocked"
     up_r = pose in ("blocked", "done") or (pose == "work-a" and kind in ("sword", "axe", "staff", "spade", "light"))
-    hand_y = bt + 4
+    hand_y = bt + 4 + short
 
     def arm(xs, up, dy, side):
         if up:
