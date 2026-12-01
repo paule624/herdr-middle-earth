@@ -1,4 +1,4 @@
-![Middle-earth: a Herdr layout for your coding agents](banner.png)
+![Middle-earth: a Herdr layout for your coding agents](banner.gif)
 
 # Middle-earth: a Herdr layout for your coding agents
 
@@ -88,7 +88,7 @@ villagers, animals and effects in the same style, `tools/village.py` the places 
 Prancing Pony, Rivendell, Orthanc, Meduseld, the gate of Erebor, Minas Tirith and the Shire's barn,
 well, stalls and signpost, front-facing like the heroes), `tools/terre.py` the ground, `tools/gen.py`
 the banners and ornaments, `tools/aigle.py` the eagle, `tools/anneau.py` the ring of the top
-bar and `tools/apercu.py` the title card at the top of this page (`banner.png`). One art pixel is 3 logical px everywhere.
+bar and `tools/apercu.py` the animated title card at the top of this page (`banner.gif`, written frame by frame through `tools/gifio.py`, and a still `banner.png`). One art pixel is 3 logical px everywhere.
 
 ## Development
 

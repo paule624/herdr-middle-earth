@@ -113,7 +113,7 @@ chosen hero's card.
 - **Art:** the Fellowship by `tools/compagnie.py`; foes (orc, Uruk-hai, goblin, warg, wraith,
   cave troll), the dummy, villagers, animals and effects by `tools/bestiaire.py`; the ground by
   `tools/terre.py`; the places by `tools/village.py`; banners and ornaments by `tools/gen.py`; the
-  eagle by `tools/aigle.py`; the ring by `tools/anneau.py`; the title card `banner.png` by `tools/apercu.py`. Fonts Cinzel, Cinzel Decorative, Alegreya Sans (OFL).
+  eagle by `tools/aigle.py`; the ring by `tools/anneau.py`; the animated title card `banner.gif` (and its still `banner.png`) by `tools/apercu.py`, encoded by `tools/gifio.py`. Fonts Cinzel, Cinzel Decorative, Alegreya Sans (OFL).
 - **Hook:** `integrations/claude-code/middle-earth-activity.py` writes
   `~/.local/state/middle-earth/<HC_TERMINAL_ID>.json`: `act` (pense, eclaire, code,
   commande, test, web, medite, fini), `coups`, `err`, `errT`, `errTache`, `subs`, `tache`,
