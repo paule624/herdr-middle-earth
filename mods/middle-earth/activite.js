@@ -357,9 +357,12 @@ export class Activites {
     }
     if (gifted && sc === "chasse") {
       // a bull's-eye: gold flashes on the target
-      const tx = u.h.item === "bow" ? 84 : 51, S = CREATURES._effets["enchant-2"];
-      if (S) out.push(image(`${FX}/enchant-2.png`).id(`mille-${addr}`).absolute().left(tx - S.w / 2).top(-36 - S.h / 2).w(S.w).h(S.h)
-        .loop("opacity", { from: -1.2, to: 1, period: 1500 + k0, easing: "ease-in" }));
+      const tx = u.h.item === "bow" ? 84 : 51, S = CREATURES._effets["enchant-3"], per = 1500 + k0;
+      // a gold ring closes on the bull's-eye, then it flashes
+      out.push(div().id(`cerne-${addr}`).absolute().left(tx - 9).top(-45).size(18).rounded(9).border(2).border_color("#ffcf3a")
+        .loop("opacity", { from: 0.1, to: 1.3, period: per, easing: "ease-in" }));
+      if (S) out.push(image(`${FX}/enchant-3.png`).id(`mille-${addr}`).absolute().left(tx - S.w / 2).top(-36 - S.h / 2).w(S.w).h(S.h)
+        .loop("opacity", { from: -0.5, to: 1.5, period: per, easing: "ease-in" }));
     }
     if (gifted && sc === "palantir") {
       // the stone answers: a second, wider halo
