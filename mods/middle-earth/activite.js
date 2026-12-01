@@ -345,11 +345,11 @@ export class Activites {
       const cols = /** @type {const} */ (["#e0524a", "#f2c84a", "#ffffff", "#e88ab8", "#6aa8e8"]);
       for (let k = 0; k < 5; k++) {
         const x = [-30, -18, 14, bx + 16, bx + 28][k], per = 2600 + k * 420;
-        out.push(div().id(`fleur-${addr}-${k}`).absolute().left(x).top(-8).w(6).h(10)
-          .loop("opacity", { from: -0.4, to: 1.4, period: per })
-          .child(div().absolute().left(2).top(4).w(2).h(6).bg("#3c7a2c"))
-          .child(div().absolute().left(0).top(0).w(6).h(5).rounded(3).bg(cols[k]))
-          .child(div().absolute().left(2).top(1).w(2).h(2).bg(k === 1 ? "#c8742a" : "#f6e27a")));
+        out.push(div().id(`fleur-${addr}-${k}`).absolute().left(x).top(-11).w(8).h(13)
+          .loop("opacity", { from: 0.2, to: 1.8, period: per })
+          .child(div().absolute().left(3).top(5).w(2).h(8).bg("#3c7a2c"))
+          .child(div().absolute().left(0).top(0).w(8).h(7).rounded(4).bg(cols[k]).border(1).border_color("#00000055"))
+          .child(div().absolute().left(3).top(2).w(2).h(2).bg(k === 1 ? "#c8742a" : "#f6e27a")));
       }
     }
     if (gifted && sc === "chasse") {
