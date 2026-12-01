@@ -159,8 +159,8 @@ card; a minimap sits in the map's bottom right corner.
 
 - `herdr-app check mods/middle-earth` passes.
 - With the demo layout, the map shows: Gandalf at the palantír, Aragorn shooting right at a
-  target, Legolas fighting on his left, Gimli mining at Erebor, hobbits in the fields with
-  "· · ·", Boromir against a cave troll, Merry at the dummy, Pippin sitting by the fire,
+  target, Legolas fighting on his left, Gimli mining at Erebor, Sam at the harvest in his fields with
+  "· · ·", Bilbo splitting logs at the forest's edge, Boromir against a cave troll, Merry at the dummy, Pippin sitting by the fire,
   Galadriel meditating, Elrond under a "?" at Rivendell, Arwen blocked with a Nazgûl beside
   her, a chronicle filling up, an eagle flying east every 30 s.
 - A real Claude Code agent with the hook walks to its trade's place when it runs commands and
