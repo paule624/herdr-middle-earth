@@ -16,7 +16,7 @@ Gestures: mine (the pick on a block of ore), hache and pelle (a blow from over t
 (cut, parry, cut), tir (an archer's shot), baton and lumiere (the light raised, a ring of it
 bursting), beche (digging, the clod tossed on a heap), cueille (the harvest: a carrot pulled from
 the row and tossed in a basket), ecrit (Bilbo at his book), guet (a hand to the brow at the
-forest's edge). And the master strokes of the quest, one per kind of gear:
+forest's edge), bois (splitting logs on a block). And the master strokes of the quest, one per kind of gear:
 tranche (sword), salve (bow), fracas (axe), foudre (staff), etoiles (elven light), moisson (spade),
 anneau (Bilbo).
 
@@ -669,20 +669,16 @@ def bare_hand(pulled):
     return item
 
 
-def cueille(spec, k):
-    """The harvest, 16 frames: bend to the row, grip the leaves, pull the carrot out in a burst of
-    earth, hold it up, toss it in the basket, wipe the brow."""
-    c = k % 16
-    arm, lean, crouch, pulled = HARVEST[c]
-    arm_l = ("a", 150, 5) if c in (14, 15) else None
-    F, _ = figure(spec, lean=lean, crouch=crouch, arm=arm, arm_l=arm_l, item=bare_hand(pulled), blink=c in (14, 15))
+def harvest_ground(spec, c=None):
+    """What a hero harvests from, on a strip frame: the row (three tufts, a hole where the one in its
+    reach grew while frame `c` of the harvest has it out) and the basket, a few carrots already in.
+    Returns the frame and where the hand grips."""
     grip = _pt(figure(spec, lean=2, crouch=2, arm=("a", 24, 5), item=bare_hand(False))[1]["hand"])
-    toss = _pt(figure(spec, arm=("a", 125), item=bare_hand(False))[1]["hand"])
     T = Fig(SW, SH)
-    R = Fig(SW, SH)                                              # the row: three tufts, a hole where the one in reach grew
+    R = Fig(SW, SH)
     gy = FEET[1]
     for i, x in enumerate((grip[0] - 7, grip[0], grip[0] + 7)):
-        if i == 1 and 5 <= c <= 13:
+        if i == 1 and c is not None and 5 <= c <= 13:
             R.px(x - 1, gy, hx(EARTH[1])); R.px(x, gy, hx(EARTH[0])); R.px(x + 1, gy, hx(EARTH[1]))
             continue
         for dx, dy, col in ((-1, -1, LEAF_D), (0, -1, LEAF), (1, -1, LEAF_D), (-2, -2, LEAF), (0, -2, LEAF), (2, -2, LEAF),
@@ -700,6 +696,19 @@ def cueille(spec, k):
     B.outline()
     paste(T, R, 0, 0)
     paste(T, B, 0, 0)
+    return T, grip
+
+
+def cueille(spec, k):
+    """The harvest, 16 frames: bend to the row, grip the leaves, pull the carrot out in a burst of
+    earth, hold it up, toss it in the basket, wipe the brow."""
+    c = k % 16
+    arm, lean, crouch, pulled = HARVEST[c]
+    arm_l = ("a", 150, 5) if c in (14, 15) else None
+    F, _ = figure(spec, lean=lean, crouch=crouch, arm=arm, arm_l=arm_l, item=bare_hand(pulled), blink=c in (14, 15))
+    toss = _pt(figure(spec, arm=("a", 125), item=bare_hand(False))[1]["hand"])
+    T, grip = harvest_ground(spec, c)
+    gy = FEET[1]
     paste(T, F, OX, OY)
     lit, matt = _puts(T)
     if 5 <= c <= 8:                                              # the earth it comes out of
@@ -730,6 +739,68 @@ def guet(spec, k):
     look = ("a", 150, 5) if 3 <= c <= 9 else ("a", 110, 4) if c in (2, 10) else None
     F, _ = figure(spec, lean=1 if 4 <= c <= 8 else 0, crouch=1 if c in (12, 13) else 0, arm_l=look, blink=c in (0, 14))
     return _on(F), None
+
+
+BARK, BARK_D, WOOD, WOOD_L, RING = hx("#6b4a2a"), hx("#4e3520"), hx("#d9b077"), hx("#ecd0a0"), hx("#b98a4a")
+
+
+def wood_axe(spec):
+    """The axe a hero splits logs with: its own if it bears one, a woodcutter's otherwise."""
+    head, haft = spec["item"][1:3] if spec["item"][0] == "axe" else ("#b8c4cc", "#7a5430")
+    return lambda th, smear: axe(th, head, haft, smear)
+
+
+def bois(spec, k):
+    """Splitting logs, 16 frames: the axe raised and brought down on a log stood on the block (the
+    miners' swing), its halves falling either side in a burst of chips; then a new log is set up."""
+    c = k % 16
+    tool = wood_axe(spec)
+    if c < 12:
+        a, th, al, lean, crouch, smear = MINE_SWING[c]
+        F, _ = figure(spec, lean=lean, crouch=crouch, arm=("a", a), arm_l=("a", al), item=tool(th, smear), blink=c in (6, 7))
+    else:                                                        # a new log: it bends to the block, the axe at rest
+        F, _ = figure(spec, lean=1, crouch=1 if c in (13, 14) else 0, arm=("a", 30), arm_l=("a", 70 if c in (13, 14) else 30, 5),
+                      item=tool(25, None))
+    tip = _pt(figure(spec, lean=1, crouch=1, arm=("a", 80), arm_l=("a", 40), item=tool(95, None))[1]["tip"])
+    gy = FEET[1]
+    bx = tip[0] + 1                                              # the block stands under the blow
+    top = min(gy - 4, tip[1] + 5)                                # its top, the log's foot
+    T = Fig(SW, SH)
+    B = Fig(SW, SH)
+    for y in range(top, gy + 1):                                 # the block: a stump, rings on its top
+        for dx in range(-4, 5):
+            B.px(bx + dx, y, RING if y == top and abs(dx) < 4 else WOOD if y == top else BARK_D if dx in (-4, 4) or (dx + y) % 3 == 0 else BARK)
+    for i, (dx, dy) in enumerate(((6, 0), (9, 0), (7, -3))):     # split wood at its foot (no more: the next hero stands close)
+        for ex in range(3):
+            for ey in range(3):
+                B.px(bx + dx + ex, gy - 2 + dy + ey, WOOD_L if ey == 0 else WOOD if (ex + i) % 2 else RING)
+    B.outline()
+    L = Fig(SW, SH)                                              # the log, whole until the blow
+    age = c - 6
+    if c < 6 or c >= 13:
+        for y in range(top - 6, top):
+            for dx in range(-2, 2):
+                L.px(bx + dx, y, WOOD_L if y == top - 6 else BARK_D if dx == -2 else BARK)
+    elif 0 <= age <= 5:                                          # its two halves fall either side, white wood showing
+        for side in (-1, 1):
+            fall = min(age, 4)
+            x0 = bx + side * (2 + fall * 2) - (1 if side < 0 else 0)
+            y0 = top - 5 + fall * (1 if age < 3 else 2) - (2 if age == 1 else 0)
+            y0 = min(y0, gy - 3) if abs(x0 - bx) > 5 else min(y0, top - 3)
+            for ey in range(3 if age >= 3 else 5):
+                for ex in range(2 if age < 3 else 4):
+                    L.px(x0 + (ex if age >= 3 else ex * side), y0 + ey, WOOD_L if (ex == 0) == (side > 0) or ey == 0 else BARK)
+    L.outline()
+    paste(T, B, 0, 0)
+    paste(T, L, 0, 0)
+    paste(T, F, OX, OY)
+    lit, matt = _puts(T)
+    if age == 0:
+        star(lit, tip[0], tip[1], 3)
+    if 0 <= age <= 5:                                            # chips of white wood
+        sparks(matt, tip[0], tip[1], age, 733, n=7, arc=(-math.pi * 0.95, math.pi * 0.05), speed=2.0, grav=0.4,
+               cols=("#ecd0a0", "#d9b077"), floor=gy)
+    return T, (bx - 5, bx + 12)
 
 
 # ------------------------------------------------------------------ the skills (quete.js)
@@ -1088,7 +1159,7 @@ def level_up(k):
 # gesture name -> (frames, frames per second, frame k of a character)
 GESTURES = {"mine": (24, 10, mine), "hache": (12, 10, hache), "pelle": (12, 10, pelle), "epee": (24, 10, epee),
             "tir": (24, 10, tir), "baton": (32, 10, baton), "lumiere": (32, 10, lumiere), "beche": (16, 10, beche),
-            "cueille": (16, 8, cueille),
+            "cueille": (16, 8, cueille), "bois": (16, 10, bois),
             "ecrit": (16, 6, ecrit), "guet": (16, 4, guet),
             "tranche": (20, 10, tranche), "salve": (20, 10, salve), "fracas": (20, 10, fracas), "foudre": (20, 10, foudre),
             "etoiles": (20, 10, etoiles), "moisson": (20, 10, moisson), "anneau": (20, 10, anneau)}
@@ -1114,7 +1185,7 @@ for _plays in PLAYS.values():
 
 
 # a scene may have a second gesture, played each time the hero's work brings it back there (activite.js)
-SECOND = {"champ": "cueille"}
+SECOND = {"champ": "cueille", "foret": "bois"}
 
 
 def strip(spec, name):
@@ -1205,7 +1276,7 @@ def main(mod):
         f.write("// Per hero and scene: frames <name>-<k>, n of them at fps; w, h the frame on screen, ax, ay its feet\n")
         f.write("// point, foot the span of what stands beside the hero (the ore, the heap), tip the point of the gear\n")
         f.write("// on each frame (x, y pairs; -1: none), where an enchanted weapon's light rides. <scene>2 is the scene's second\n")
-        f.write("// gesture, played every other time the hero comes back to it (the harvest, in the fields). \"special\" is not a scene:\n")
+        f.write("// gesture, played every other time the hero comes back to it (the harvest in the fields, logs split at the forest's edge). \"special\" is not a scene:\n")
         f.write("// it is the hero's master stroke, played now and then in place of its gesture (quete.js).\n")
         f.write(f"export const GESTES = {json.dumps(data)};\n")
         f.write("// The light of a new level (art/effets/niveau/dessous-<k>.png behind the hero, dessus-<k>.png in front).\n")
