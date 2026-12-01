@@ -7,7 +7,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { shared } from "herdr";
 import { P, ART, TITRE, DECO, txt, title, fleuron, portrait, gem, TONE, heroOf, heroAt, setHero, CAST_SIZE, lesAgents, agir, zoom, heroKind } from "./kit.js";
 import { t } from "./i18n.js";
-import { fiche, niveau, SKILL_EVERY, SKILL_LEVEL } from "./quete.js";
+import { GAIN, fiche, knows, niveau, previewing, setPreview, talent, NODES, SKILL_EVERY, SKILL_LEVEL } from "./quete.js";
 import { aptitude, pin, pinned, tradesOf } from "./activite.js";
 import { isDemo } from "./demo.js";
 import { CREATURES } from "./bestiaire-data.js";
@@ -47,17 +47,59 @@ export default class Commande {
         .child(h_flex().child(btn("annuler", t("cancel"), (_e, cx) => { this.pick = false; cx.notify(); })));
     };
 
+    // the hero's talents (quete.js): a path per branch of its work, its three talents along it as
+    // medallions the mastery reaches one after the other
+    const talents = (h) => {
+      const demo = isDemo(), all = previewing();
+      const row = (b, i) => {
+        const m = talent(h.id, b, demo), apt = b === "combat" ? 1 : aptitude(h, b);
+        const at = m.n + m.into / m.need;                       // where the mastery stands, 1 to 10 and beyond
+        const got = (k) => knows(h.id, b, k, demo);
+        const stage = (k) => {                                  // the stretch of path that leads to talent k
+          const from = k ? NODES[k - 1] : 1, fill = all ? 1 : Math.max(0, Math.min(1, (at - from) / (NODES[k] - from)));
+          return div().flex_1().min_w(0).h(4).bg("#cdb98a").child(div().h(4).w(`${Math.round(100 * fill)}%`).bg(P.gold));
+        };
+        const node = (k) => {
+          const on = got(k), next = !on && (k === 0 || got(k - 1));
+          return div().id(`talent-${b}-${k}`).flex_none().size(16).rounded(8).border(2).border_color(on ? P.goldLo : next ? P.gold : "#cdb98a")
+            .bg(on ? P.gold : P.parchHi).flex().items_center().justify_center()
+            .tooltip(`${t("nodes")[b][k]} : ${t("nodeTip")[k === 0 ? "quick" : k === 2 ? "master" : b]} (${t("mastery")} ${NODES[k]})`)
+            .child(div().size(4).rounded(2).bg(on ? P.leather : "#00000000"));
+        };
+        const name = (k) => h_flex().flex_1().min_w(0).justify_end()
+          .child(txt(t("nodes")[b][k], 10, got(k) ? P.ink : P.inkFaint, got(k) ? 800 : 700).truncate());
+        return v_flex().id(`branche-${b}`).gap(3).pt(i ? 7 : 0).when(i > 0, (el) => el.border_t(1).border_color(P.parchEdge))
+          .child(h_flex().gap(6).items_center()
+            .child(div().font_family(TITRE).font_weight(700).text_size(13).text_color(P.ink).child(t("branches")[b]))
+            .when(apt !== 1, (el) => el.child(txt(apt > 1 ? t("gifted") : t("clumsy"), 10, apt > 1 ? "#4f7a2a" : P.inkFaint, 800).flex_none()))
+            .child(div().flex_1())
+            .child(txt(`${t("mastery")} ${m.n}`, 11, P.inkSoft, 800).flex_none()))
+          .child(h_flex().items_center().children([0, 1, 2].flatMap((k) => [stage(k), node(k)])))
+          .child(h_flex().children([0, 1, 2].map(name)));
+      };
+      return v_flex().id("talents").gap(7).tooltip(t("talentsTip"))
+        .child(h_flex().gap(8).items_center()
+          .child(portrait(h, 30))
+          .child(div().flex_1().min_w(0).font_family(DECO).font_weight(700).text_size(15).text_color(P.ink).child(h.name))
+          .child(div().w(92).flex_none().flex().child(btn("retour", `«  ${t("back")}`, (_e, cx) => { this.tree = false; setPreview(false); cx.notify(); }))))
+        .child(v_flex().gap(7).px(9).py(8).rounded(2).bg(P.parchHi).border(1).border_color(P.parchEdge)
+          .children(["combat", ...tradesOf(h)].map(row)))
+        .child(txt(t("talentsHint"), 11, P.inkFaint, 700));
+    };
+
     const card = !sel ? v_flex().flex_1().items_center().justify_center().child(txt(t("noneChosen"), 13, P.inkFaint, 700)) : (() => {
       const { a, h } = sel;
       const st = a.status;
       if (this.pick && !isDemo()) return picker(a, h);
+      if (this.tree || previewing()) return talents(h);
       // the quest (quete.js): level, rank, experience towards the next level, deeds
       const f = fiche(h.id, isDemo()), lv = niveau(f.xp);
       const badge = CREATURES._effets[`rang-${lv.rang}`];
-      const deed = (k) => h_flex().w_full().justify_between().gap(6)
+      const deedTip = (k) => t("deedTip")[k](GAIN);
+      const deed = (k) => h_flex().id(`fait-${k}`).w_full().justify_between().gap(6).tooltip(deedTip(k))
         .child(txt(t("deeds")[k], 12, P.inkSoft, 700).truncate())
         .child(txt(String(f[k]), 12, P.ink, 800).flex_none());
-      const quest = v_flex().id("fiche").gap(5).px(8).py(6).rounded(2).bg(P.parchHi).border(1).border_color(P.parchEdge).tooltip(t("deedsTip"))
+      const quest = v_flex().id("fiche").gap(5).px(8).py(6).rounded(2).bg(P.parchHi).border(1).border_color(P.parchEdge).tooltip(["coups", "taches", "abattus", "essais", "commits", "pushs"].map(deedTip).join("\n"))
         .child(h_flex().id("rang").gap(6).items_center().tooltip(t("ranksTip"))
           .when(Boolean(badge), (el) => el.child(image(`${ART}/effets/rang-${lv.rang}.png`).flex_none().w(Math.round(badge.w * 2 / 3)).h(Math.round(badge.h * 2 / 3))))
           .child(div().font_family(TITRE).font_weight(700).text_size(13).text_color(P.ink).child(`${t("level")} ${lv.n}`))
@@ -109,8 +151,9 @@ export default class Commande {
         .child(div().px(8).py(4).rounded(2).bg("#e2cc9a").border(1).border_color(P.parchEdge)
           .child(txt(`${t("questLabel")} : ${/^\d+$/.test(a.tab_name ?? "") ? (String(a.title ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim() || a.tab_name) : (a.tab_name || "…")}`, 12, P.ink, 700).truncate()))
         .child(h_flex().gap(6)
-          .child(btn("suivant", `${t("next")}  »`, () => agir("agent.next", {})))
-          .when(!isDemo(), (el) => el.child(btn("changer", t("hero"), (_e, cx) => { this.pick = true; cx.notify(); }).tooltip(t("change")))));
+          .when(!isDemo(), (el) => el.child(btn("changer", t("hero"), (_e, cx) => { this.pick = true; cx.notify(); }).tooltip(t("change"))))
+          .child(btn("arbre", t("talents"), (_e, cx) => { this.tree = true; cx.notify(); }))
+          .child(btn("suivant", `${t("next")}  »`, () => agir("agent.next", {}))));
     })();
 
     return v_flex().id("commande").size_full().relative().overflow_hidden().bg(P.parch)
@@ -124,7 +167,7 @@ export default class Commande {
       // inside the frame's two lines, so that what scrolls never passes over them
       .child(div().absolute().left(7).top(7).right(7).bottom(7).overflow_hidden().child(v_flex().id("commande-contenu").size_full().px(7).py(5).gap(6).overflow_y_scroll()
         .child(v_flex().items_center().gap(2)
-          .child(title(this.pick && sel && !isDemo() ? t("pick") : t("chosen"), 15, P.ink))
+          .child(title(this.pick && sel && !isDemo() ? t("pick") : (this.tree || previewing()) && sel ? t("talents") : t("chosen"), 15, P.ink))
           .child(fleuron(P.goldLo, 100)))
         .child(card)));
   }
