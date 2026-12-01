@@ -1030,6 +1030,13 @@ for _plays in PLAYS.values():
     _plays["foret"] = "guet"            # reading and searching: everyone scouts the forest's edge
 
 
+# any hero may be sent to the mine or the fields, whatever it bears (activite.js): where its gear has
+# no gesture of its own there, it takes up the pick or the spade
+for _plays in PLAYS.values():
+    _plays.setdefault("mine", "mine")
+    _plays.setdefault("champ", "beche")
+
+
 def strip(spec, name):
     """Every frame of a gesture, cut to the box they share: frames, box, the foot of what is struck,
     and where the point of the gear is on each frame (its tip, the upper horn of a bow), or None: the
