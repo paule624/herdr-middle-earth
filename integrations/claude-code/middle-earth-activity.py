@@ -14,6 +14,12 @@ Claude Code hook (async, never blocks). Writes ~/.local/state/middle-earth/<HC_T
   errTache tool failures this task (3+ = the next creature is a boss)
   essai    last test run {ok, t} (act "test" while it runs)   commitT / pushT  last git commit / push (ms)
 
+It also keeps the quest's ledger, ~/.local/state/middle-earth/quete.json (read by quete.js): per
+terminal, how many deeds were done since it first worked (coups, taches, essais, echecs, commits,
+pushs) and t, the last one (ms). The counts only ever grow, so the heroes gain experience whatever
+layout Herdr shows, and the map credits what is new when it is next on screen. An entry untouched
+for 30 days is dropped.
+
 Outside Herdr (no HC_TERMINAL_ID) it does nothing. Subagents' own tool calls are ignored.
 """
 import fcntl, json, os, re, sys, time
@@ -79,6 +85,8 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
     s.setdefault("tache", 0)
     s.setdefault("subs", 0)
 
+    deeds = {}                      # what this event adds to the quest's ledger
+
     def act(a):
         if s.get("act") != a:
             s["act"], s["depuis"] = a, now
@@ -91,6 +99,7 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
         pass  # a subagent's own tools: the main hero's scene stays
     elif name == "UserPromptSubmit":
         s.update(tache=s["tache"] + 1, coups=0, err=0, errTache=0)
+        deeds["taches"] = 1
         act("pense")
     elif name == "PreToolUse":
         k = kind(tool)
@@ -100,19 +109,24 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
     elif name == "PostToolUse":
         if tool in EDIT or tool == "Bash":  # every successful edit or command is a blow on the creature
             s["coups"] = s.get("coups", 0) + 1
+            deeds["coups"] = 1
         s["err"] = 0
         if TEST.search(cmd):
             s["essai"] = {"ok": True, "t": now}
+            deeds["essais"] = 1
         if COMMIT.search(cmd):
             s["commitT"] = now
+            deeds["commits"] = 1
         if PUSH.search(cmd):
             s["pushT"] = now
+            deeds["pushs"] = 1
     elif name == "PostToolUseFailure":
         s["err"] = s.get("err", 0) + 1
         s["errTache"] = s.get("errTache", 0) + 1
         s["errT"] = now
         if TEST.search(cmd):
             s["essai"] = {"ok": False, "t": now}
+            deeds["echecs"] = 1
     elif name == "PreCompact":
         act("medite")
     elif name == "SessionStart":
@@ -129,3 +143,21 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
     with open(tmp, "w") as f:
         json.dump(s, f)
     os.replace(tmp, path)
+
+    if deeds or name == "SessionStart":
+        ledger = os.path.join(DIR, "quete.json")
+        try:
+            with open(ledger) as f:
+                book = json.load(f)
+        except Exception:
+            book = {}
+        if deeds:
+            e = book.setdefault(term, {})
+            for k, n in deeds.items():
+                e[k] = e.get(k, 0) + n
+            e["t"] = now
+        if name == "SessionStart":
+            book = {k: e for k, e in book.items() if now - e.get("t", 0) < 30 * 86400 * 1000}
+        with open(ledger + ".tmp", "w") as f:
+            json.dump(book, f)
+        os.replace(ledger + ".tmp", ledger)

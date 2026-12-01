@@ -48,6 +48,13 @@ open(dest, "a").write("\n")
 EOF
 echo "Middle-earth installed in $DEST"
 
+# a hook installed earlier follows the layout: it is this project's own file, already agreed to
+INSTALLED_HOOK="$HOME/.claude/hooks/middle-earth-activity.py"
+if [ "$HOOK" = 0 ] && [ -f "$INSTALLED_HOOK" ] && ! cmp -s "$REPO/integrations/claude-code/middle-earth-activity.py" "$INSTALLED_HOOK"; then
+  cp "$REPO/integrations/claude-code/middle-earth-activity.py" "$INSTALLED_HOOK"
+  echo "Activity hook updated ($INSTALLED_HOOK)"
+fi
+
 if [ "$HOOK" = 1 ]; then
   echo
   echo "The activity hook tells the map what each Claude Code agent is doing (reading, editing,"
