@@ -30,13 +30,13 @@ walks the road to where its work is done.
   Éowyn's message away", "A Nazgûl circles Arwen… still waiting for an answer."
 - **A quest that plays itself**: every member of the Fellowship gains experience from the real
   work of the agent playing it (1 for a successful edit or command, 5 for a task taken up, 8 for
-  a passing test run, 15 for a commit, 25 for a push, 5 for a foe felled, 20 for a troll) and
+  a passing test run, 15 for a commit, 25 for a push, 5 for a foe felled, one every four edits) and
   rises in level. The level stands by its name on the map, a chevron then a star mark its rank
   (Companion, Veteran at level 5, Champion at 10, Legend at 20), a ring glows at its feet, and
   a column of light greets each new level. The chosen hero's card shows its experience and its
-  deeds. Nothing is clicked, nothing is lost, and it is saved between sessions. The hook counts
-  the work whatever layout Herdr shows; the map credits it when it is next on screen (the foes
-  alone are felled on the map, and count only while it shows).
+  deeds, and says on hover what each one counts and earns. Nothing is clicked, nothing is lost,
+  and it is saved between sessions. The hook counts the work whatever layout Herdr shows, also
+  behind a wrapper such as `rtk git push`; the map credits it when it is next on screen.
 - **Master strokes**: at level 3 a hero learns the stroke of its gear, which then plays by itself
   every sixth successful blow of a task: a crescent of light off the sword, three arrows one on
   the other, the axe splitting the ground, lightning called down by the staff, a fall of stars
@@ -46,6 +46,13 @@ walks the road to where its work is done.
   slower, a hobbit the other way round, an elf shoots faster, a wizard reads the stone faster,
   a man drills a little faster: the gesture plays quicker or slower, and the card marks it
   with a plus or a minus.
+- **Masteries and talents**: beside its level a hero grows a mastery in each branch of its work,
+  Combat from its edits and each trade from the commands run while it plies it, faster where
+  its people have the knack. A branch gives three talents, at mastery 3, 6 and 10: a quicker
+  gesture, then something that shows (foes felled in three blows, nuggets of gold leaping from
+  the rock, flowers where it digs, a flash of gold on the target, a second halo round the
+  palantír), then a quicker gesture still. "Talents" in the card shows the paths; nothing is
+  chosen there, each talent comes with practice, and the chronicle tells it.
 - **Gear that shows its rank**: a Veteran's gear takes a pale light that rides its point through
   every gesture, the blade's tip, the axe's head, the bow's horn, the staff's gem; a Champion's
   turns to gold and leaves a trail, a Legend's burns brighter and trails longer. Each rank also
@@ -133,6 +140,12 @@ your Herdr version.
 `herdr-app do middle-earth.skill` the master stroke of every hero at its work, to see them
 without waiting (nothing is gained). `herdr-app do middle-earth.gear` shows the light of each
 rank's gear in turn on every hero at its work, the fourth call giving them back their own.
+`herdr-app do middle-earth.talents` lights every talent, on the map and in the card, and a
+second call puts them out.
+
+`python3 tools/test-hook.py` plays a session's events to the hook in a throwaway home and checks
+every deed it counts; `node tools/test-quete.mjs` feeds a ledger to the quest and checks the
+hero's sheet.
 
 ## Credits and licences
 

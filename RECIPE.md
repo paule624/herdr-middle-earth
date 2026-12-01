@@ -24,7 +24,8 @@ card; a minimap sits in the map's bottom right corner.
   Buttons "+ Quête" and "+ Royaume". Below (496 px): "Héros choisi". In the map's bottom right corner, the minimap (gold squares for places,
   coloured dots for heroes, a gold frame for the view). "Héros choisi": the focused agent's portrait (81 px, hobbits
   60), name in Cinzel Decorative, epithet ("le Gris"), race and class, program, status,
-  "Activité : …", the trades to pin (or "Auto"), its quest, with "Suivant »" and "Héros".
+  "Activité : …", the trades to pin (or "Auto"), its quest, with "Héros", "Talents" and "Suivant »".
+  "Talents" turns the card into the hero's paths: per branch a line of three medallions, gold once gained.
 - **Map (top right, takes the rest):** a world of 3000 × 640 px in pixel art (one art pixel =
   3 px). West to east: the Shire's hedged fields, Bag End (a round green door in a hill) where
   the road starts, a barn, a well, two market stalls and a signpost; Lake Evendim; the
@@ -81,7 +82,7 @@ card; a minimap sits in the map's bottom right corner.
 - **Chronicle:** joins, quests set out, quests done, calls for aid, foes felled, commits,
   pushes, Nazgûl; 40 kept in the mod's localStorage.
 - **Clicks:** a hero, a portrait or a "!" pill focuses its terminal; a realm or quest selects
-  it; "Suivant »" goes to the next agent, "Héros" opens the choice of its character. In the demo, clicks do nothing (its heroes have no terminal).
+  it; "Héros" opens the choice of its character, "Talents" its paths, "Suivant »" goes to the next agent. In the demo, clicks do nothing (its heroes have no terminal).
 - **Portraits** everywhere are the head and shoulders of the hero's own figure (`still.png`),
   so the bar, the realms, the card and the pane header always show the hero of the map.
 - **Poses:** walking `walk-a`/`walk-b` at 4 fps (mirrored when going left), working at its
@@ -140,7 +141,8 @@ card; a minimap sits in the map's bottom right corner.
   and elven light gaze into the palantír, the spade works the fields), and `tools/gestes.py`
   also draws every hero with the pick and the spade: the trade then turns with the task's
   number, or stays the one pinned to the character (`activite.js`). A people's aptitude is the
-  pace of the gesture. A master stroke waits for a gesture with nothing drawn beside the hero
+  pace of the gesture, and so are the first and third talents of a branch (`paceOf`); the
+  second is drawn beside the hero at its trade (`activite.js`). A master stroke waits for a gesture with nothing drawn beside the hero
   (the rock, the heap), which would vanish with it.
 - **`setShared` from render** only when the value changes (`tdm.view`), positions at most once
   a second (`tdm.pos`), or every mod redraws in a loop.
