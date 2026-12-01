@@ -328,6 +328,21 @@ def effects():
                 elif inner and 0.22 <= d <= 0.36:
                     f.px(x, y, hx(inner), glow=True)
         E[f"aura-{k}"] = f.g
+    # the light on a ranked hero's gear (quete.js): it rides the weapon's point through its gesture
+    for k, (r, core, mid, rim) in enumerate(((2, "#ffffff", "#cfeaff", "#8fd0ff"), (3, "#ffffff", "#ffe9a8", "#f2c25a"), (4, "#ffffff", "#fff2b8", "#ffb347")), 1):
+        n = 2 * r + 1
+        f = Fig(n, n)
+        for i in range(-r, r + 1):
+            col = hx(core) if abs(i) <= 1 and k > 1 or i == 0 else hx(mid) if abs(i) < r else hx(rim)
+            f.px(r + i, r, col, glow=True)
+            f.px(r, r + i, col, glow=True)
+        if k > 1:                                                # the diagonals of a fuller star
+            for i in (-1, 1):
+                for j in (-1, 1):
+                    f.px(r + i, r + j, hx(mid), glow=True)
+                    if k > 2:
+                        f.px(r + 2 * i, r + 2 * j, hx(rim), glow=True)
+        E[f"enchant-{k}"] = f.g
     return E
 
 
