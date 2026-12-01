@@ -15,8 +15,8 @@ Claude Code hook (async, never blocks). Writes ~/.local/state/middle-earth/<HC_T
   essai    last test run {ok, t} (act "test" while it runs)   commitT / pushT  last git commit / push (ms)
 
 It also keeps the quest's ledger, ~/.local/state/middle-earth/quete.json (read by quete.js): per
-terminal, how many deeds were done since it first worked (coups, taches, essais, echecs, commits,
-pushs) and t, the last one (ms). The counts only ever grow, so the heroes gain experience whatever
+terminal, how many deeds were done since it first worked (coups, and among them edits and cmds,
+taches, essais, echecs, commits, pushs) and t, the last one (ms). The counts only ever grow, so the heroes gain experience whatever
 layout Herdr shows, and the map credits what is new when it is next on screen. An entry untouched
 for 30 days is dropped.
 
@@ -45,9 +45,14 @@ cmd = str((ev.get("tool_input") or {}).get("command") or "") if tool == "Bash" e
 # drop heredoc bodies and quoted strings: only the commands themselves count
 cmd = re.sub(r"<<-?\s*['\"]?(\w+)['\"]?[^\n]*\n.*?\n\s*\1\b", " ", cmd, flags=re.S)
 cmd = re.sub(r"'[^']*'|\"(?:\\.|[^\"\\])*\"", "''", cmd)
-# only real commands: at the start of the command line or after ; & | ( (not inside quoted text or heredocs)
-AT = r"(?:^|[;&|(]\s*)(?:\w+=\S+\s+)*"
-TEST = re.compile(AT + r"((bun|npm|pnpm|yarn|npx|bunx)\s+(run\s+)?test|vitest|jest|pytest|playwright\s+test|cargo\s+test|go\s+test|rspec|phpunit|mix\s+test|deno\s+test)\b", re.M)
+# only real commands: at the start of the command line or after ; & | ( (not inside quoted text or heredocs),
+# behind variables and the wrappers a command may be run through (rtk rewrites `git push` to `rtk git push`)
+AT = r"(?:^|[;&|(]\s*)(?:\w+=\S+\s+)*(?:(?:rtk|sudo|command|exec|time|nice|nohup|env)\s+(?:proxy\s+)?(?:-\S+\s+)*(?:\w+=\S+\s+)*)*"
+# a test script of the package manager (with its flags: `pnpm --filter app test`), or a test runner, itself or through one
+VIA = r"(?:(?:npx|bunx|(?:bun|npm|pnpm|yarn)(?:\s+(?:exec|dlx|run|x))?|python3?\s+-m)\s+(?:--?\S+(?:\s+[^-\s]\S*)?\s+)*)?"
+TEST = re.compile(AT + r"((bun|npm|pnpm|yarn)\s+(--?\S+(\s+[^-\s]\S*)?\s+)*(run\s+)?test|" + VIA
+                  + r"(vitest|jest|pytest|playwright\s+test|rspec|phpunit)|cargo\s+test|go\s+test|mix\s+test|deno\s+test|make\s+(test|check)|node\s+--test"
+                  + r"|(python3?|node|bun|deno\s+run|sh|bash)\s+(\S*/)?tests?[-_.][\w.-]*\.(py|m?js|ts|sh))\b", re.M)
 COMMIT = re.compile(AT + r"git\s+(-C\s+\S+\s+)?commit\b", re.M)
 PUSH = re.compile(AT + r"git\s+(-C\s+\S+\s+)?push\b", re.M)
 
@@ -110,6 +115,7 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
         if tool in EDIT or tool == "Bash":  # every successful edit or command is a blow on the creature
             s["coups"] = s.get("coups", 0) + 1
             deeds["coups"] = 1
+            deeds["edits" if tool in EDIT else "cmds"] = 1   # which mastery it feeds: combat, or the trade
         s["err"] = 0
         if TEST.search(cmd):
             s["essai"] = {"ok": True, "t": now}
