@@ -40,6 +40,10 @@ walks the road to where its work is done.
   every sixth successful blow of a task: a crescent of light off the sword, three arrows one on
   the other, the axe splitting the ground, lightning called down by the staff, a fall of stars
   from the elven light, flowers springing up around Sam's spade, and Bilbo vanishing.
+- **Gear that shows its rank**: a Veteran's gear takes a pale light that rides its point through
+  every gesture, the blade's tip, the axe's head, the bow's horn, the staff's gem; a Champion's
+  turns to gold and leaves a trail, a Legend's burns brighter and trails longer. Each rank also
+  brings the master stroke round sooner: every fifth blow, then every fourth, then every third.
 - **Choose who is who**: click the chosen hero's portrait to give that agent another member of
   the Fellowship; the levels belong to the characters.
 - **The world lives on its own**: hens, a farmer and a peasant in the Shire, a merchant at his
@@ -121,7 +125,8 @@ your Herdr version.
 
 `herdr-app do middle-earth.levelup` plays the light of a new level on the focused hero, and
 `herdr-app do middle-earth.skill` the master stroke of every hero at its work, to see them
-without waiting (nothing is gained).
+without waiting (nothing is gained). `herdr-app do middle-earth.gear` shows the light of each
+rank's gear in turn on every hero at its work, the fourth call giving them back their own.
 
 ## Credits and licences
 
