@@ -21,6 +21,7 @@ import { div, image } from "gpui-kit";
 import { home, readTextFile } from "herdr";
 import { P, TITRE, ART, hash } from "./kit.js";
 import { CREATURES } from "./bestiaire-data.js";
+import { GESTES } from "./gestes-data.js";
 import { t as tr } from "./i18n.js";
 import { demoActivity } from "./demo.js";
 
@@ -200,8 +201,8 @@ export class Activites {
       }
     }
     if (here && sc === "mine") {
-      // sparks off the rock face, and grey chips
-      for (let k = 0; k < 5; k++) {
+      // sparks off the rock face, and grey chips (a hero with the gesture has them drawn in its frames)
+      for (let k = 0; k < (GESTES[u.h.id]?.mine ? 0 : 5); k++) {
         const per = 520 + k * 110 + k0 / 2, side = k % 2 ? -1 : 1, spark = k < 3;
         out.push(div().id(`etincelle-${addr}-${k}`).absolute().w(spark ? 3 : 4).h(spark ? 3 : 3).bg(spark ? (k === 1 ? "#ffd66b" : "#ff9a3c") : "#9a958c")
           .loop("left", { from: side * 8, to: side * (20 + k * 7), period: per, easing: "ease-out" })

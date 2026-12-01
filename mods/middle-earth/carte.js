@@ -24,6 +24,8 @@ import { P, TITRE, ART, txt, heroOf, heroLine, isNight, keepRoster, hash, lesAge
 import { CREATURES } from "./bestiaire-data.js";
 import { WORLD, BRIDGE } from "./terre-data.js";
 import { VILLAGE } from "./village-data.js";
+import { GESTES } from "./gestes-data.js";
+import { Geste } from "./geste.js";
 import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "./monde.js";
 import { Activites, TRAVEL } from "./activite.js";
 import { vie, vieSig } from "./vie.js";
@@ -57,6 +59,7 @@ export default class Carte {
     this.prev = null;                 // address -> status, for the chronicle
     this.seen = new Map();            // address -> { felled, commitT, pushT } already told
     this.blockedSince = new Map();
+    this.gestes = new Map();          // address -> { key, entity }: the gesture views of the heroes at work
     try { this.log = JSON.parse(localStorage.getItem(CHRONICLE) ?? "[]"); } catch { this.log = []; }   // a minimap click left over from before is not a new one
     cx.timer.every(60000, (cx) => { const n = props()?.nuit ?? isNight(); if (n !== this.night) { this.night = n; cx.notify(); } });
     cx.timer.every(1500, () => keepRoster());
@@ -124,12 +127,15 @@ export default class Carte {
   /** One hero: rings, sprite frames (all stacked, one shown), markers, scene effects, name, hit box. */
   hero(u, t, night, live, here) {
     const { a, h } = u;
-    const { frames, fps, mirror } = u.pose;
+    const { frames, fps, mirror, gest } = u.pose;
+    const view = gest ? this.gestes.get(a.address) : null;
     // the cast's figures: 24 art px shown at 72 px (3 px per pixel, like the ground), feet at the bottom
     const w = 72, hh = 72, ax = 36, ay = 70, sc = h.small ? 0.8 : 1;
+    // a gesture's frames are wider (the swing, what it strikes, the sparks): their own box and feet point
+    const fw = gest?.w ?? w, fh = gest?.h ?? hh, fax = gest?.ax ?? ax, fay = gest?.ay ?? ay;
     const k = live && u.seen && fps ? Math.floor(((t + (h.seed % 997)) / 1000) * fps) % frames.length : 0;
-    const sfx = `${mirror ? "-g" : ""}${night ? "-n" : ""}`;
-    const dir = `${ART}/compagnie/${h.id}`;
+    const sfx = `${mirror && !gest ? "-g" : ""}${night ? "-n" : ""}`;
+    const dir = `${ART}/${gest ? "gestes" : "compagnie"}/${h.id}`;
     const st = a.status;
     const head = -ay + (h.small ? 18 : 4);
     const id = a.address;
@@ -145,11 +151,14 @@ export default class Carte {
       .transition("top", { duration: dur, easing: "linear" });
     // a soft shadow under the feet
     el = el.child(div().absolute().left(-Math.round(16 * sc)).top(-4).w(Math.round(32 * sc)).h(8).rounded(8).bg("#00000033"));
+    if (gest?.foot) el = el.child(div().absolute().left(gest.foot[0]).top(-3).w(gest.foot[1] - gest.foot[0]).h(8).rounded(8).bg("#00000033"));
     if (a.focused) el = el.child(image(`${ART}/effets/ring-selected.png`).absolute().left(-30).top(-17).w(60).h(33));
     if (st === "blocked") el = el.child(lp(image(`${ART}/effets/ring-blocked.png`).id(`rb-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.25, to: 1, period: 480 })));
     if (st === "done" && here) el = el.child(lp(image(`${ART}/effets/ring-done.png`).id(`rd-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.45, to: 1, period: 1100 })));
-    el = el.child(div().absolute().left(-ax).top(-ay).w(w).h(hh)
-      .children(frames.map((f, i) => image(`${dir}/${f}${sfx}.png`).absolute().left(0).top(0).w(w).h(hh).opacity(i === k ? 1 : 0))));
+    // a gesture plays in its own view (geste.js); until that view exists, its first frame stands in
+    el = el.child(view && view.key === u.gestKey ? div().absolute().left(-fax).top(-fay).w(fw).h(fh).child(view.entity)
+      : div().absolute().left(-fax).top(-fay).w(fw).h(fh)
+        .children(frames.map((f, i) => image(`${dir}/${f}${sfx}.png`).absolute().left(0).top(0).w(fw).h(fh).opacity(i === k ? 1 : 0))));
     if (st === "blocked") {
       el = el.child(lp(image(`${ART}/effets/m-blocked.png`).id(`mb-${id}`).absolute().left(-12).top(head - 42).w(24).h(39),
         (e) => e.loop("top", { from: head - 42, to: head - 50, period: 500 })));
@@ -246,12 +255,32 @@ export default class Carte {
         .child(div().flex_1().min_w(0).truncate().font_family("Alegreya Sans").font_weight(700).text_size(12).text_color(TONE_C[l.kind] ?? P.cream).child(l.text))));
   }
 
+  /** The gesture views wanted now: made and released here, from the frame timer (a view cannot be
+   *  made while rendering), then the map is drawn once more to mount them. */
+  syncGestes(cx) {
+    let changed = false;
+    for (const [addr, g] of this.gestes) {
+      const w = this.gestWant.get(addr);
+      if (w && w.key === g.key) { if (w.on !== g.on) { g.on = w.on; g.entity.set_props({ ...w.props, on: w.on }); } continue; }
+      g.entity.release();
+      this.gestes.delete(addr);
+      changed = true;
+    }
+    for (const [addr, w] of this.gestWant) {
+      if (this.gestes.has(addr)) continue;
+      this.gestes.set(addr, { key: w.key, on: w.on, entity: cx.new(Geste, { ...w.props, on: w.on }) });
+      changed = true;
+    }
+    if (changed) cx.notify();
+  }
+
   /** One data timer; it redraws only when something visible changes: a frame of an on-screen
    *  hero or foe, a walker starting a new leg, a villager's step. */
   tick(cx, need) {
     if (need && !this.timer) {
       this.timer = cx.timer.every(TICK, (cx) => {
         if (appWindow()?.visible === false) return;
+        if (this.gestStale) { this.gestStale = false; this.syncGestes(cx); }
         const s = this.frameSig(Date.now());
         if (s !== this.sig) { this.sig = s; cx.notify(); }
       });
@@ -304,21 +333,24 @@ export default class Carte {
       const walking = Boolean(p.leg);
       const here = !walking && dist([p.x, p.y], m.goal) < 3;
       const scene = u.a.status === "working" ? this.act.scene(addr) : null;
-      // the pose: two frames and their pace, mirrored when walking left
+      // the pose: two frames and their pace, mirrored when walking left; or, where the hero's trade
+      // has one, a whole gesture frame by frame (tools/gestes.py)
       const st = u.a.status, there = here || group === "sur-place";
+      const gest = st === "working" && scene && there && !walking ? GESTES[u.h.id]?.[scene] ?? null : null;
       let frames = ["still"], fps = 0;
       if (walking) { frames = ["walk-a", "walk-b"]; fps = 4; }
       else if (st === "blocked") frames = ["blocked"];
       else if (st === "done") frames = here ? ["done"] : ["still"];
       else if (st === "working") {
-        if (scene && there) {
+        if (gest) frames = [`${scene}-0`];      // the map shows the first frame; the gesture view plays the rest
+        else if (scene && there) {
           if (scene === "foret") frames = ["still"];
           else if (scene === "medite") { frames = ["idle-a", "idle-b"]; fps = 1.2; }
           else if (scene === "palantir" && !["staff", "light", "book"].includes(u.h.item)) frames = ["still"];
           else { frames = ["work-a", "work-b"]; fps = 2.6; }
         }
       } else if (here) { frames = ["idle-a", "idle-b"]; fps = 1.3; }   // by the fire
-      const pose = { frames, fps, mirror: walking && p.leg.b[0] - p.leg.a[0] < 0 };
+      const pose = { frames, fps, mirror: walking && p.leg.b[0] - p.leg.a[0] < 0, gest };
       return { ...u, m, leg: p.leg, x: p.x, y: p.y, walking, here: there, pose, scene: walking ? null : scene };
     });
     this.mob.keep(alive);
@@ -355,6 +387,16 @@ export default class Carte {
       this.anims.push({ id: u.a.address, fps: u.seen ? u.pose.fps : 0, n: u.pose.frames.length, ph: u.h.seed % 997, m: u.m });
       if (u.seen && u.scene === "combat" && u.here) this.anims.push({ id: `foe-${u.a.address}`, fps: 8, n: 6, ph: u.h.seed % 997 });
     }
+    // the gesture views: one per hero at its work, alive while it stays there
+    this.gestWant = new Map();
+    for (const u of units) {
+      const g = u.pose.gest;
+      if (!g || !live) continue;
+      u.gestKey = `${u.h.id}:${u.scene}:${night ? "n" : "j"}`;
+      this.gestWant.set(u.a.address, { key: u.gestKey, on: u.seen, props: { dir: `${ART}/gestes/${u.h.id}`, name: u.scene, sfx: night ? "-n" : "", n: g.n, fps: g.fps, w: g.w, h: g.h, phase: u.h.seed % 997 } });
+    }
+    this.gestStale = [...this.gestes].some(([addr, g]) => { const w = this.gestWant.get(addr); return !w || w.key !== g.key || w.on !== g.on; })
+      || [...this.gestWant.keys()].some((addr) => !this.gestes.has(addr));
     this.vieOn = live;
     for (const u of units) {
       things.push({ z: u.y, el: this.hero(u, t, night, live, u.here) });
