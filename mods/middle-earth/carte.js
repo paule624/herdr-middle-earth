@@ -27,7 +27,7 @@ import { VILLAGE } from "./village-data.js";
 import { GESTES, NIVEAU } from "./gestes-data.js";
 import { Geste } from "./geste.js";
 import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "./monde.js";
-import { Activites, TRAVEL } from "./activite.js";
+import { Activites, TRAVEL, aptitude } from "./activite.js";
 import { vie, vieSig } from "./vie.js";
 import { GEAR_TRAIL, fiche, niveau } from "./quete.js";
 import { t as tr, detectLang } from "./i18n.js";
@@ -156,7 +156,8 @@ export default class Carte {
             ...(sp ? Array.from({ length: sp.n }, (_, i) => ({ src: file(sp.name, i), x: gest.ax - sp.ax, y: gest.ay - sp.ay, w: sp.w, h: sp.h })) : []),
           ],
           seq: stroke ? Array.from({ length: stroke.n + 10 }, (_, i) => gest.n + Math.min(i, stroke.n - 1)) : Array.from({ length: gest.n }, (_, i) => i),
-          fps: (stroke ?? gest).fps, w: gest.w, h: gest.h, phase: stroke ? -u.pose.at : h.seed % 997, suit }, `${u.pose.at ?? ""}:${rang}`)
+          fps: stroke ? stroke.fps : gest.fps * u.pose.pace, w: gest.w, h: gest.h, phase: stroke ? -u.pose.at : h.seed % 997, suit },
+        `${u.pose.at ?? ""}:${rang}:${u.pose.pace}`)
         // the walk: a leg, both feet down, the other leg, both feet down
         : this.vue(a.address, `${h.id}:marche:${g}`, u.seen, {
           frames: ["walk-a", "still", "walk-b"].map((f) => ({ src: `${c}/${f}${g}.png`, x: 0, y: 0, w: 72, h: 72 })),
@@ -445,7 +446,8 @@ export default class Carte {
       const st = u.a.status, there = here || group === "sur-place";
       const usual = st === "working" && scene && there && !walking ? GESTES[u.h.id]?.[scene] ?? null : null;
       // its master stroke, while one plays (quete.js), takes the place of the gesture
-      const stroke = usual ? this.act.special(addr, t, GESTES[u.h.id]?.special) : null;
+      // (not at the rock or the heap its gesture draws beside it: they would vanish with the gesture)
+      const stroke = usual && !usual.foot ? this.act.special(addr, t, GESTES[u.h.id]?.special) : null;
       const gest = usual, master = stroke === null ? null : GESTES[u.h.id].special;
       if (master) this.strokeEnd = Math.min(this.strokeEnd ?? Infinity, stroke + (master.n / master.fps) * 1000);
       let frames = ["still"], fps = 0;
@@ -461,7 +463,7 @@ export default class Carte {
           else { frames = ["work-a", "work-b"]; fps = 2.6; }
         }
       } else if (here) { frames = ["idle-a", "idle-b"]; fps = 1.3; }   // by the fire
-      const pose = { frames, fps, mirror: walking && p.leg.b[0] - p.leg.a[0] < 0, gest, at: stroke, stroke: master };
+      const pose = { frames, fps, mirror: walking && p.leg.b[0] - p.leg.a[0] < 0, gest, at: stroke, stroke: master, pace: usual && scene ? aptitude(u.h, scene) : 1 };
       return { ...u, m, leg: p.leg, x: p.x, y: p.y, walking, here: there, pose, scene: walking ? null : scene };
     });
     this.mob.keep(alive);

@@ -8,6 +8,7 @@ import { shared, setShared } from "herdr";
 import { P, ART, TITRE, DECO, txt, title, fleuron, portrait, gem, TONE, heroOf, heroAt, setHero, CAST_SIZE, lesAgents, agir, zoom, heroKind } from "./kit.js";
 import { animOn } from "./carte.js";
 import { t } from "./i18n.js";
+import { aptitude, pin, pinned, tradesOf } from "./activite.js";
 import { fiche, niveau, SKILL_EVERY, SKILL_LEVEL } from "./quete.js";
 import { isDemo } from "./demo.js";
 import { CREATURES } from "./bestiaire-data.js";
@@ -71,6 +72,22 @@ export default class Commande {
           .when(Boolean(badge), (el) => el.child(image(`${ART}/effets/rang-${lv.rang}.png`).flex_none().w(Math.round(badge.w * 2 / 3)).h(Math.round(badge.h * 2 / 3))))
           .child(div().font_family(TITRE).font_weight(700).text_size(13).text_color(P.ink).child(`${t("level")} ${lv.n}`))
           .child(txt(`· ${t("ranks")[lv.rang]}${lv.rang ? `, ${t("perks")[lv.rang]}` : ""}`, 12, P.inkSoft, 800).flex_1().truncate())
+      // the hero's trade for commands and thinking: it changes with each task, or is kept (activite.js);
+      // a + or a - marks what its people are made for, or not
+      const kept = pinned(h.id);
+      const chip = (key, label, on, tip) => h_flex().id(`metier-${key}`).flex_1().min_w(0).h(22).items_center().justify_center().cursor_pointer().rounded(2)
+        .border(1).border_color(on ? P.goldHi : P.parchEdge).bg(on ? P.leather : P.parchHi).tooltip(tip)
+        .hover((s) => s.border_color(P.goldHi))
+        .on_click(() => pin(h.id, key === "auto" ? null : key))
+        .child(txt(label, 11, on ? P.cream : P.inkSoft, 800).truncate());
+      const trades = tradesOf(h);
+      const metiers = h_flex().id("metiers").gap(4)
+        .child(chip("auto", t("auto"), !kept || !trades.includes(kept), t("autoTip")))
+        .children(trades.map((tr) => {
+          const apt = aptitude(h, tr);
+          return chip(tr, `${t("trades")[tr]}${apt > 1 ? " +" : apt < 1 ? " −" : ""}`, kept === tr,
+            `${t("keepTip", t("trades")[tr])}${apt > 1 ? ` ${t("aptUp")}` : apt < 1 ? ` ${t("aptDown")}` : ""}`);
+        }));
           .child(txt(`${lv.into} / ${lv.need}`, 11, P.inkFaint, 700).flex_none()))
         .child(div().relative().h(9).rounded(2).bg(P.leather).border(1).border_color(P.goldLo).overflow_hidden()
           .child(div().absolute().left(0).top(0).bottom(0).w(`${Math.round((100 * lv.into) / lv.need)}%`).bg(P.gold)))
@@ -88,6 +105,7 @@ export default class Commande {
               .on_click((_e, cx) => { this.pick = true; cx.notify(); }))
             .child(portrait(h, 66)))
           .child(v_flex().flex_1().min_w(0).gap(2)
+        .when(trades.length > 1, (el) => el.child(metiers))
             .child(div().font_family(DECO).font_weight(700).text_size(18).text_color(P.ink).child(h.name))
             .child(txt(h.epithet, 13, P.inkSoft, 800))
             .child(txt(`${heroKind(h)}${h.prog ? ` · ${h.prog}` : ""}`, 12, P.inkFaint, 700).truncate())
@@ -100,10 +118,10 @@ export default class Commande {
           .child(txt(t("doing")[sel.doing], 13, P.cream, 800).truncate())))
         .child(div().px(8).py(4).rounded(2).bg("#e2cc9a").border(1).border_color(P.parchEdge)
           .child(txt(`${t("questLabel")} : ${/^\d+$/.test(a.tab_name ?? "") ? (String(a.title ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim() || a.tab_name) : (a.tab_name || "…")}`, 12, P.ink, 700).truncate()))
-        .child(h_flex().gap(8)
+        .child(h_flex().gap(6)
           .child(btn("aller", t("go"), () => agir("agent.focus", { terminal: a.address })))
-          .child(btn("suivant", `${t("next")}  »`, () => agir("agent.next", {}))))
-        .when(!isDemo(), (el) => el.child(h_flex().child(btn("changer", t("change"), (_e, cx) => { this.pick = true; cx.notify(); }))));
+          .child(btn("suivant", `${t("next")}  »`, () => agir("agent.next", {})))
+          .when(!isDemo(), (el) => el.child(btn("changer", t("hero"), (_e, cx) => { this.pick = true; cx.notify(); }).tooltip(t("change")))));
     })();
 
     return v_flex().id("commande").size_full().relative().overflow_hidden().bg(P.parch)

@@ -18,7 +18,7 @@
 // Adapted from World of Codecraft's activite.js (MIT, Kevin Pardo).
 
 import { div, image } from "gpui-kit";
-import { home, readTextFile } from "herdr";
+import { home, readTextFile, setShared, shared } from "herdr";
 import { P, TITRE, ART, hash, heroOf } from "./kit.js";
 import { CREATURES } from "./bestiaire-data.js";
 import { GESTES } from "./gestes-data.js";
@@ -53,10 +53,33 @@ const BLOWS = 4, BOSS_BLOWS = 8, BOSS_AFTER = 3;
 const RESULT = 5000;
 const SCENE_OF = { pense: "metier", commande: "metier", eclaire: "foret", web: "palantir", code: "combat", medite: "medite", test: "test" };
 export const TRAVEL = new Set(["champ", "foret", "palantir", "combat", "mine", "chasse"]);
-// each hero's trade (for commands and thinking) comes with its character (compagnie-data.js),
-// chosen so its gesture fits: axes mine, swords and bows drill at a target, staves and elven light
-// gaze into the palantír, spades work the fields
-export const tradeOf = (h) => h.trade ?? "chasse";
+// each hero's own trade (for commands and thinking) comes with its character (compagnie-data.js),
+// chosen so its gear fits: axes mine, swords and bows drill at a target, staves and elven light
+// gaze into the palantír, spades work the fields. But it plies the others too, one task after the
+// other: every trade whose gesture is drawn for it (tools/gestes.py gives any hero a pick and a
+// spade). A trade pinned to a character (shared, by the card) is kept for every task.
+export const TRADES = ["chasse", "mine", "champ", "palantir"];
+const PINS = "tdm.metiers";
+/** The trades a hero may ply. */
+export const tradesOf = (h) => TRADES.filter((t) => GESTES[h.id]?.[t]);
+/** The trade pinned to a character, or null: it changes with each task. */
+export const pinned = (id) => /** @type {Record<string, string> | null} */ (shared(PINS))?.[id] ?? null;
+export function pin(id, trade) {
+  const cur = { .../** @type {Record<string, string>} */ (shared(PINS) ?? {}) };
+  if (trade) cur[id] = trade; else delete cur[id];
+  setShared(PINS, cur);
+}
+export function tradeOf(h, tache = 0) {
+  const own = h.trade ?? "chasse", list = tradesOf(h), kept = pinned(h.id);
+  if (kept && list.includes(kept)) return kept;
+  if (list.length < 2) return own;
+  return list[(Math.max(0, list.indexOf(own)) + tache) % list.length];     // its own first, then round
+}
+// what a hero is made for: its people's trade goes faster under its hands, another slower (the
+// pace of the gesture)
+const APT = { nain: { mine: 1.3, champ: 0.8 }, hobbit: { champ: 1.3, mine: 0.8 }, elfe: { chasse: 1.3, mine: 0.8 },
+  istar: { palantir: 1.3, mine: 0.8 }, humain: { chasse: 1.15 } };
+export const aptitude = (h, trade) => APT[h.race]?.[trade] ?? 1;
 // each region's foes: the Shire and Bree (wargs, goblins), Rivendell and Isengard (orcs, goblins,
 // a spectre near the Moria), Rohan and Gondor (orcs, Uruk-hai, wargs)
 const FOES = { 1: ["loup", "gobelin", "loup"], 2: ["orque", "gobelin", "spectre", "orque"], 3: ["orque", "uruk", "loup", "uruk"] };
@@ -86,7 +109,7 @@ const recent = (t, ms) => Boolean(t) && Date.now() - t < ms;
 function wanted(u, s, now) {
   if (u.a.status !== "working" || !s || now - (s.t ?? 0) > FRESH) return null;
   const sc = SCENE_OF[s.act] ?? null;
-  return sc === "metier" ? tradeOf(u.h) : sc;
+  return sc === "metier" ? tradeOf(u.h, s.tache ?? 0) : sc;
 }
 
 export function foe(addr, tache, n, region) {
@@ -393,8 +416,9 @@ export class Activites {
     if (reply) {
       const view = vue(`cible-${u.a.address}`, `mannequin:${sfx}`, {
         frames: ["pret", "touche"].map((pose) => ({ src: `${CRE}/mannequin/${pose}${g}${sfx}.png`, x: -D[pose].ax, y: -D[pose].ay + 4, w: D[pose].w, h: D[pose].h })),
-        seq: held([...reply].map((c) => (c === "T" ? 1 : 0)), u), fps: gest.fps, w: 0, h: 0, phase: beganAt(u) === null ? u.h.seed % 997 : -beganAt(u) },
-      `${gest.name}:${beganAt(u) ?? ""}`);
+        seq: held([...reply].map((c) => (c === "T" ? 1 : 0)), u), fps: gest.fps * (beganAt(u) === null ? u.pose?.pace ?? 1 : 1), w: 0, h: 0,
+        phase: beganAt(u) === null ? u.h.seed % 997 : -beganAt(u) },
+      `${gest.name}:${beganAt(u) ?? ""}:${u.pose?.pace ?? 1}`);
       return [view ? div().absolute().left(0).top(0).w(0).h(0).child(view) : at("pret")];
     }
     const per = 900 + (hash(u.a.address) % 300);
