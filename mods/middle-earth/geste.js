@@ -4,7 +4,7 @@
 // at its full pace. The heroes' frames are drawn by tools/gestes.py.
 
 import { View, div, image } from "gpui-kit";
-import { shared, window as appWindow } from "herdr";
+import { window as appWindow } from "herdr";
 
 const TICK = 33;
 
@@ -28,7 +28,7 @@ export class Geste extends View {
     this.s = this.step();
     this.k = p.seq[this.s];
     cx.timer.every(TICK, (cx) => {
-      if (!this.p.on || shared("tdm.anim") === false || appWindow()?.visible === false) return;
+      if (!this.p.on || appWindow()?.visible === false) return;
       const s = this.step(), k = this.p.seq[s];
       if (k !== this.k) { this.s = s; this.k = k; cx.notify(); }
     });

@@ -10,8 +10,7 @@
 //   blocked  halts where it stands on a red ring, "!" over its head, "You shall not pass!"
 //   done     walks to its region's hall (the Prancing Pony, Rivendell, Minas Tirith), "?" overhead
 //   idle     walks back to its region's camp fire and sits down
-// Around them the world lives (vie.js). Day and night follow the clock. The "Animations" switch
-// (shared "tdm.anim") freezes everything.
+// Around them the world lives (vie.js). Day and night follow the clock.
 //
 // The cast, creatures, effects, places and ground are this project's own pixel art (tools/compagnie.py,
 // tools/bestiaire.py, tools/village.py, tools/terre.py).
@@ -44,7 +43,6 @@ const LABELS = [
   ["forge", 2350, 278], ["aube", 2730, 358],
 ];
 
-export const animOn = () => shared("tdm.anim") !== false;
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 export default class Carte {
@@ -415,7 +413,7 @@ export default class Carte {
   }
 
   render(cx) {
-    const live = animOn();
+    const live = true;                // the map always moves (it had a switch once; `live` is what it froze)
     const t = live ? Date.now() : (this.frozen ??= Date.now());
     if (live) this.frozen = null;
     const night = this.night;

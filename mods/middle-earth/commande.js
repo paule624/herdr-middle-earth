@@ -4,12 +4,11 @@
 
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { shared, setShared } from "herdr";
+import { shared } from "herdr";
 import { P, ART, TITRE, DECO, txt, title, fleuron, portrait, gem, TONE, heroOf, heroAt, setHero, CAST_SIZE, lesAgents, agir, zoom, heroKind } from "./kit.js";
-import { animOn } from "./carte.js";
 import { t } from "./i18n.js";
-import { aptitude, pin, pinned, tradesOf } from "./activite.js";
 import { fiche, niveau, SKILL_EVERY, SKILL_LEVEL } from "./quete.js";
+import { aptitude, pin, pinned, tradesOf } from "./activite.js";
 import { isDemo } from "./demo.js";
 import { CREATURES } from "./bestiaire-data.js";
 
@@ -23,15 +22,6 @@ export default class Commande {
     }));
     const fa = lesAgents().find((a) => a.focused);
     const sel = units.find((u) => u.a.focused) ?? (fa ? { a: fa, h: heroOf(fa.address, fa.program, fa.app), doing: fa.status } : null);
-    const on = animOn();
-
-    const toggle = h_flex().id("animations").flex_none().h(26).px(10).gap(7).items_center().justify_center().cursor_pointer().rounded(3)
-      .bg(P.parchHi).border(1).border_color(P.parchEdge).hover((s) => s.border_color(P.gold))
-      .on_click(() => setShared("tdm.anim", !on))
-      .child(gem(on ? "working" : "idle", "anim", 9))
-      .child(div().font_family(TITRE).font_weight(700).text_size(12).text_color(P.ink).child(t("anim")))
-      .child(div().font_family(TITRE).font_weight(700).text_size(12).text_color(on ? "#3c7a2c" : P.inkFaint).child(on ? t("yes") : t("no")));
-
     const btn = (id, label, fn) => h_flex().id(id).flex_1().h(28).items_center().justify_center().cursor_pointer().rounded(3)
       .bg(P.leatherHi).border(1).border_color(P.goldLo).hover((s) => s.border_color(P.goldHi).bg("#3e2c1f"))
       .active((s) => s.bg(P.leatherLo))
@@ -72,6 +62,16 @@ export default class Commande {
           .when(Boolean(badge), (el) => el.child(image(`${ART}/effets/rang-${lv.rang}.png`).flex_none().w(Math.round(badge.w * 2 / 3)).h(Math.round(badge.h * 2 / 3))))
           .child(div().font_family(TITRE).font_weight(700).text_size(13).text_color(P.ink).child(`${t("level")} ${lv.n}`))
           .child(txt(`· ${t("ranks")[lv.rang]}${lv.rang ? `, ${t("perks")[lv.rang]}` : ""}`, 12, P.inkSoft, 800).flex_1().truncate())
+          .child(txt(`${lv.into} / ${lv.need}`, 11, P.inkFaint, 700).flex_none()))
+        .child(div().relative().h(9).rounded(2).bg(P.leather).border(1).border_color(P.goldLo).overflow_hidden()
+          .child(div().absolute().left(0).top(0).bottom(0).w(`${Math.round((100 * lv.into) / lv.need)}%`).bg(P.gold)))
+        .child(h_flex().id("coup-de-maitre").gap(5).items_center().tooltip(t("skillTip", SKILL_EVERY[lv.rang]))
+          .child(txt(`${t("skill")} :`, 12, P.inkSoft, 700).flex_none())
+          .child(lv.n >= SKILL_LEVEL ? txt(t("skills")[h.item] ?? "", 12, P.ink, 800).truncate()
+            : txt(`${t("skills")[h.item] ?? ""}, ${t("skillAt", SKILL_LEVEL)}`, 12, P.inkFaint, 700).truncate()))
+        .child(h_flex().gap(12).items_start()
+          .child(v_flex().flex_1().min_w(0).gap(1).children(["coups", "taches", "abattus"].map(deed)))
+          .child(v_flex().flex_1().min_w(0).gap(1).children(["essais", "commits", "pushs"].map(deed))));
       // the hero's trade for commands and thinking: it changes with each task, or is kept (activite.js);
       // a + or a - marks what its people are made for, or not
       const kept = pinned(h.id);
@@ -88,16 +88,6 @@ export default class Commande {
           return chip(tr, `${t("trades")[tr]}${apt > 1 ? " +" : apt < 1 ? " −" : ""}`, kept === tr,
             `${t("keepTip", t("trades")[tr])}${apt > 1 ? ` ${t("aptUp")}` : apt < 1 ? ` ${t("aptDown")}` : ""}`);
         }));
-          .child(txt(`${lv.into} / ${lv.need}`, 11, P.inkFaint, 700).flex_none()))
-        .child(div().relative().h(9).rounded(2).bg(P.leather).border(1).border_color(P.goldLo).overflow_hidden()
-          .child(div().absolute().left(0).top(0).bottom(0).w(`${Math.round((100 * lv.into) / lv.need)}%`).bg(P.gold)))
-        .child(h_flex().id("coup-de-maitre").gap(5).items_center().tooltip(t("skillTip", SKILL_EVERY[lv.rang]))
-          .child(txt(`${t("skill")} :`, 12, P.inkSoft, 700).flex_none())
-          .child(lv.n >= SKILL_LEVEL ? txt(t("skills")[h.item] ?? "", 12, P.ink, 800).truncate()
-            : txt(`${t("skills")[h.item] ?? ""}, ${t("skillAt", SKILL_LEVEL)}`, 12, P.inkFaint, 700).truncate()))
-        .child(h_flex().gap(12).items_start()
-          .child(v_flex().flex_1().min_w(0).gap(1).children(["coups", "taches", "abattus"].map(deed)))
-          .child(v_flex().flex_1().min_w(0).gap(1).children(["essais", "commits", "pushs"].map(deed))));
       return v_flex().gap(8)
         .child(h_flex().gap(10).items_start()
           .child(div().id("portrait").flex_none().p(4).rounded(3).bg(P.leather).border(2).border_color(P.goldLo)
@@ -105,7 +95,6 @@ export default class Commande {
               .on_click((_e, cx) => { this.pick = true; cx.notify(); }))
             .child(portrait(h, 66)))
           .child(v_flex().flex_1().min_w(0).gap(2)
-        .when(trades.length > 1, (el) => el.child(metiers))
             .child(div().font_family(DECO).font_weight(700).text_size(18).text_color(P.ink).child(h.name))
             .child(txt(h.epithet, 13, P.inkSoft, 800))
             .child(txt(`${heroKind(h)}${h.prog ? ` · ${h.prog}` : ""}`, 12, P.inkFaint, 700).truncate())
@@ -116,6 +105,7 @@ export default class Commande {
         .when(Boolean(t("doing")[sel.doing]), (el) => el.child(h_flex().gap(6).items_center().px(8).py(4).rounded(2).bg(P.leather).border(1).border_color(P.goldLo)
           .child(div().font_family(TITRE).font_weight(700).text_size(12).text_color(P.gold).child(`${t("activity")} :`))
           .child(txt(t("doing")[sel.doing], 13, P.cream, 800).truncate())))
+        .when(trades.length > 1, (el) => el.child(metiers))
         .child(div().px(8).py(4).rounded(2).bg("#e2cc9a").border(1).border_color(P.parchEdge)
           .child(txt(`${t("questLabel")} : ${/^\d+$/.test(a.tab_name ?? "") ? (String(a.title ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim() || a.tab_name) : (a.tab_name || "…")}`, 12, P.ink, 700).truncate()))
         .child(h_flex().gap(6)
@@ -137,8 +127,7 @@ export default class Commande {
         .child(v_flex().items_center().gap(2)
           .child(title(this.pick && sel && !isDemo() ? t("pick") : t("chosen"), 15, P.ink))
           .child(fleuron(P.goldLo, 100)))
-        .child(card)
-        .child(h_flex().flex_none().justify_center().child(toggle))));
+        .child(card)));
   }
 }
 

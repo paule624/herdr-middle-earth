@@ -75,7 +75,7 @@
               "id": "commande",
               "type": "block",
               "size": {
-                "px": 528
+                "px": 496
               },
               "min": 330,
               "content": {
