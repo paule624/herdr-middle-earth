@@ -9,7 +9,9 @@
 //
 // Level n starts at 30 (n - 1)² experience. The rank rises at levels 5, 10 and 20.
 // At level 3 a hero learns its master stroke, one per kind of gear (tools/gestes.py): it then plays
-// by itself now and then in place of the hero's gesture (activite.js).
+// by itself now and then in place of the hero's gesture (activite.js). A rank shows on the hero's
+// gear, which takes a light that rides its point through every gesture (carte.js, geste.js), and
+// brings the master stroke round more often.
 //
 // The Claude Code hook counts the deeds of every terminal in a ledger, whatever layout Herdr shows
 // (integrations/claude-code/middle-earth-activity.py: counts that only grow); the map credits what
@@ -65,6 +67,10 @@ export function fiche(id, demo = false) {
 
 /** Whether a character has the level for its master stroke. */
 export const hasSkill = (id, demo = false) => niveau(fiche(id, demo).xp).n >= SKILL_LEVEL;
+/** Every how many blows of a task the master stroke plays, by rank. */
+export const SKILL_EVERY = [6, 5, 4, 3];
+/** The light on a ranked hero's gear: how many fading copies trail behind it, by rank. */
+export const GEAR_TRAIL = [0, 0, 2, 4];
 
 /** Credits the heroes during one reading of the activity files, then saves once. */
 export class Quete {

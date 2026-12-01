@@ -24,7 +24,7 @@ import { CREATURES } from "./bestiaire-data.js";
 import { GESTES } from "./gestes-data.js";
 import { t as tr } from "./i18n.js";
 import { demoActivity } from "./demo.js";
-import { Quete, hasSkill } from "./quete.js";
+import { Quete, SKILL_EVERY, fiche, hasSkill, niveau } from "./quete.js";
 
 /**
  * What the hook writes for a terminal (~/.local/state/middle-earth/<terminal>.json).
@@ -70,9 +70,9 @@ const REPLY = {
   epee: "PPPPPTTTPAAAAPPPPTTTPPPP", hache: "APPPPPTTTPPA", pelle: "APPPPPTTTPPA", tir: "PPPPPPPPPPPTTTPPPAAAAPPP",
   baton: "PPPPPPAAAAPPPPPPPPPPPPPPPTTTPPPP", lumiere: "PPPPPPAAAAPPPPPPPPPPPPPPPTTTPPPP",
 };
-// a hero's master stroke (quete.js) plays on every SKILL_EVERY-th blow of a task; it starts a moment
+// a hero's master stroke (quete.js) plays on every few blows of a task (SKILL_EVERY); it starts a moment
 // after it is decided, the time for its view to be made
-const SKILL_EVERY = 6, SKILL_LEAD = 250, SKILL_REST = 4000;
+const SKILL_LEAD = 250, SKILL_REST = 4000;
 // the gesture a hero plays now (its master stroke while one runs) and when that one began
 const gestOf = (u, sc) => u.pose?.stroke ?? GESTES[u.h.id]?.[sc];
 const beganAt = (u) => u.pose?.at ?? null;
@@ -216,8 +216,9 @@ export class Activites {
       // a foe falls only for a hero who is fighting (blows land on nothing elsewhere)
       if (after > before && this.scenes.get(addr)?.scene === "combat") h.felled.push({ species: boss(s) ? "troll" : foe(addr, s.tache, before, region), at: now });
       // not on top of one still playing: blows can come in a burst
-      if (Math.floor(coups / SKILL_EVERY) > Math.floor(h.coups / SKILL_EVERY) && now - (this.specials.get(addr) ?? 0) > SKILL_REST
-        && hasSkill(hero.id, addr.startsWith("demo-"))) this.specials.set(addr, now + SKILL_LEAD);
+      const demo = addr.startsWith("demo-"), every = SKILL_EVERY[niveau(fiche(hero.id, demo).xp).rang];
+      if (Math.floor(coups / every) > Math.floor(h.coups / every) && now - (this.specials.get(addr) ?? 0) > SKILL_REST
+        && hasSkill(hero.id, demo)) this.specials.set(addr, now + SKILL_LEAD);
       h.coups = coups;
       h.at = now;
     }

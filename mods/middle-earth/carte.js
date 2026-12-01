@@ -29,7 +29,7 @@ import { Geste } from "./geste.js";
 import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "./monde.js";
 import { Activites, TRAVEL } from "./activite.js";
 import { vie, vieSig } from "./vie.js";
-import { fiche, niveau } from "./quete.js";
+import { GEAR_TRAIL, fiche, niveau } from "./quete.js";
 import { t as tr, detectLang } from "./i18n.js";
 
 const TICK = 100;
@@ -68,6 +68,8 @@ export default class Carte {
       for (;;) {
         const c = await nextCommand();
         if (c === "levelup") { this.previewUp(); cx.notify(); continue; }
+        // the light of each rank on every hero's gear in turn, then back to their own, to see them
+        if (c === "gear") { this.gearShown = ((this.gearShown ?? 0) + 1) % 4; cx.notify(); continue; }
         if (c === "skill") { for (const a of lesAgents()) if (a.status === "working") this.act.specials.set(a.address, Date.now() + 250); cx.notify(); continue; }
         const to = { west: [480, 360], centre: [1450, 380], east: [2480, 380] }[c];
         if (to) { this.centerOn(to[0], to[1]); cx.notify(); }
@@ -140,6 +142,13 @@ export default class Carte {
       const sp = gest ? GESTES[h.id].special ?? null : null;
       const file = (name, i) => `${ART}/gestes/${h.id}/${name}-${i}${night ? "-n" : ""}.png`;
       const stroke = gest ? u.pose.stroke : null;
+      // a ranked hero's gear takes a light, which rides its point through the gesture (quete.js)
+      const rang = this.gearShown || niveau(fiche(h.id, this.demo).xp).rang;
+      const tips = (g, dx, dy) => (g.tip ? g.tip.map((v, i) => (v < 0 ? -1 : v + (i % 2 ? dy : dx))) : Array(g.n * 2).fill(-1));
+      const suit = gest && rang > 0 && (gest.tip || sp?.tip)
+        ? { src: `${ART}/effets/enchant-${rang}.png`, size: CREATURES._effets[`enchant-${rang}`].w, trail: GEAR_TRAIL[rang],
+          pts: [...tips(gest, 0, 0), ...(sp ? tips(sp, gest.ax - sp.ax, gest.ay - sp.ay) : [])] }
+        : undefined;
       view = gest
         ? this.vue(a.address, `${h.id}:${gest.name}:${night}`, u.seen, {
           frames: [
@@ -147,7 +156,7 @@ export default class Carte {
             ...(sp ? Array.from({ length: sp.n }, (_, i) => ({ src: file(sp.name, i), x: gest.ax - sp.ax, y: gest.ay - sp.ay, w: sp.w, h: sp.h })) : []),
           ],
           seq: stroke ? Array.from({ length: stroke.n + 10 }, (_, i) => gest.n + Math.min(i, stroke.n - 1)) : Array.from({ length: gest.n }, (_, i) => i),
-          fps: (stroke ?? gest).fps, w: gest.w, h: gest.h, phase: stroke ? -u.pose.at : h.seed % 997 }, String(u.pose.at ?? ""))
+          fps: (stroke ?? gest).fps, w: gest.w, h: gest.h, phase: stroke ? -u.pose.at : h.seed % 997, suit }, `${u.pose.at ?? ""}:${rang}`)
         // the walk: a leg, both feet down, the other leg, both feet down
         : this.vue(a.address, `${h.id}:marche:${g}`, u.seen, {
           frames: ["walk-a", "still", "walk-b"].map((f) => ({ src: `${c}/${f}${g}.png`, x: 0, y: 0, w: 72, h: 72 })),
@@ -267,7 +276,7 @@ export default class Carte {
       const up = this.act.quete.up(addr);
       if (up && !up.preview && up.at > (k.up ?? 0)) {
         if (up.learned) this.tell(tr("chron").learns(u.h.name, tr("skills")[u.h.item]), "done");
-        k.up = up.at; this.tell(up.rose ? tr("chron").rank(u.h.name, tr("ranks")[up.rang]) : tr("chron").level(u.h.name, up.n), "done"); }
+        k.up = up.at; this.tell(up.rose ? tr("chron").rank(u.h.name, tr("ranks")[up.rang], tr("perks")[up.rang]) : tr("chron").level(u.h.name, up.n), "done"); }
       this.seen.set(addr, k);
       // the Black Rider's clock
       if (u.a.status === "blocked") { if (!this.blockedSince.has(addr)) { this.blockedSince.set(addr, this.demo ? now - 10 * 60_000 : now); } }

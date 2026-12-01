@@ -17,34 +17,51 @@ const TICK = 33;
  * @property {number} h
  * @property {number} phase     ms, so that two heroes do not move as one; a foe takes its hero's
  * @property {boolean} on       false: hold the first step (off screen)
+ * @property {{ src: string, size: number, trail: number, pts: number[] }} [suit]  a light that rides a point
+ *   of the frames (x, y per image, -1: none): the gear of a ranked hero (quete.js), with fading copies behind it
  */
 
 export class Geste extends View {
   /** @param {GesteProps} p */
   init(p, cx) {
     this.p = p;
-    this.k = this.step();
+    this.s = this.step();
+    this.k = p.seq[this.s];
     cx.timer.every(TICK, (cx) => {
       if (!this.p.on || shared("tdm.anim") === false || appWindow()?.visible === false) return;
-      const k = this.step();
-      if (k !== this.k) { this.k = k; cx.notify(); }
+      const s = this.step(), k = this.p.seq[s];
+      if (k !== this.k) { this.s = s; this.k = k; cx.notify(); }
     });
   }
 
   /** @param {GesteProps} p */
-  update(p) { this.p = p; this.k = this.step(); }
+  update(p) { this.p = p; this.s = this.step(); this.k = p.seq[this.s]; }
 
+  /** Where the cycle is now. */
   step() {
     const { seq, fps, phase, on } = this.p;
-    if (!on) return seq[0];
-    const k = Math.floor(((Date.now() + phase) / 1000) * fps) % seq.length;
-    return seq[k < 0 ? k + seq.length : k];              // a phase may start the cycle a moment from now
+    if (!on) return 0;
+    const s = Math.floor(((Date.now() + phase) / 1000) * fps) % seq.length;
+    return s < 0 ? s + seq.length : s;                   // a phase may start the cycle a moment from now
   }
 
   render() {
-    const { frames, w, h } = this.p;
+    const { frames, seq, w, h, suit } = this.p;
+    const light = [];
+    if (suit) {
+      // where the point was on the steps before, fainter and smaller the older; then where it is
+      for (let j = suit.trail; j >= 0; j--) {
+        const i = seq[(this.s - j + seq.length * (suit.trail + 1)) % seq.length];
+        const x = suit.pts[2 * i], y = suit.pts[2 * i + 1];
+        if (x === undefined || x < 0) continue;
+        const z = Math.round(suit.size * (1 - j / (suit.trail + 2)));
+        light.push(image(suit.src).absolute().left(x - Math.round(z / 2)).top(y - Math.round(z / 2)).w(z).h(z)
+          .opacity(j ? 0.6 * (1 - j / (suit.trail + 1)) : this.s % 2 ? 1 : 0.8));
+      }
+    }
     // every image stays mounted (so it is loaded once), one is shown
     return div().relative().w(w).h(h)
-      .children(frames.map((f, i) => image(f.src).absolute().left(f.x).top(f.y).w(f.w).h(f.h).opacity(i === this.k ? 1 : 0)));
+      .children(frames.map((f, i) => image(f.src).absolute().left(f.x).top(f.y).w(f.w).h(f.h).opacity(i === this.k ? 1 : 0)))
+      .children(light);
   }
 }
