@@ -111,7 +111,9 @@ card; a minimap sits in the map's bottom right corner.
   `window()`, `settings().zoom`, `run("agent.focus" | "agent.next" | "space.select" |
   "tab.select" | "tab.new" | "space.new" | "pane.*")`.
 - **Art:** the Fellowship by `tools/compagnie.py`, its gestures frame by frame by `tools/gestes.py`
-  (played by `geste.js`, a small view per hero, so the map is not redrawn for them); foes (orc, Uruk-hai, goblin, warg, wraith,
+  (played by `geste.js`, a small view per hero, so the map is not redrawn for them), and one master
+  stroke per kind of gear, learnt at level 3 and played every sixth blow of a task: its frames ride
+  in the hero's gesture view, so they are loaded before they are wanted; foes (orc, Uruk-hai, goblin, warg, wraith,
   cave troll), the dummy, villagers, animals and effects by `tools/bestiaire.py`; the ground by
   `tools/terre.py`; the places by `tools/village.py`; banners and ornaments by `tools/gen.py`; the
   eagle by `tools/aigle.py`; the ring by `tools/anneau.py`; the animated title card `banner.gif` (and its still `banner.png`) by `tools/apercu.py`, encoded by `tools/gifio.py`. Fonts Cinzel, Cinzel Decorative, Alegreya Sans (OFL).

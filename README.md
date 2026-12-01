@@ -36,6 +36,10 @@ walks the road to where its work is done.
   deeds. Nothing is clicked, nothing is lost, and it is saved between sessions. The hook counts
   the work whatever layout Herdr shows; the map credits it when it is next on screen (the foes
   alone are felled on the map, and count only while it shows).
+- **Master strokes**: at level 3 a hero learns the stroke of its gear, which then plays by itself
+  every sixth successful blow of a task: a crescent of light off the sword, three arrows one on
+  the other, the axe splitting the ground, lightning called down by the staff, a fall of stars
+  from the elven light, flowers springing up around Sam's spade, and Bilbo vanishing.
 - **Choose who is who**: click the chosen hero's portrait to give that agent another member of
   the Fellowship; the levels belong to the characters.
 - **The world lives on its own**: hens, a farmer and a peasant in the Shire, a merchant at his
@@ -115,8 +119,9 @@ JSDoc against the API of the Herdr installed on your machine: `./install.sh`, th
 from the `gpui-kit.d.ts` that Herdr writes into the installed mod, so the check always matches
 your Herdr version.
 
-`herdr-app do middle-earth.levelup` plays the light of a new level on the focused hero, to see
-it without waiting for one (nothing is gained).
+`herdr-app do middle-earth.levelup` plays the light of a new level on the focused hero, and
+`herdr-app do middle-earth.skill` the master stroke of every hero at its work, to see them
+without waiting (nothing is gained).
 
 ## Credits and licences
 
