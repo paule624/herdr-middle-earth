@@ -18,6 +18,8 @@ walks the road to where its work is done.
   each hero starts with its own (axes mine at the Barrow-downs, the Doors of Durin or Erebor,
   swords and bows drill at a target, wizards gaze into the palantír, the spade works the
   fields) and takes up another with each new task, pick or spade in hand whatever it bears.
+  In the fields it digs one time and harvests the next: a carrot pulled from the row and
+  tossed in a basket.
   Reading code is scouting a forest under circling crows; tests are a training
   dummy that falls when they pass, and the hero lowers its arm while the verdict shows; a
   commit seals a scroll; a push sends a great eagle east;
@@ -120,7 +122,7 @@ Everything is drawn by pure-Python scripts, no dependencies: `tools/compagnie.py
 Fellowship (24 x 24 chibi figures built from parts: body, hair, beard, headgear, cloak, gear, each
 with walk, work and rest frames, a blocked and a done pose), `tools/gestes.py` their gestures
 animated frame by frame (the pick on a block of ore, sword cuts and parries, an archer's shot,
-the axe, the staff and the elven light raised and bursting, digging, Bilbo at his book, a hand to
+the axe, the staff and the elven light raised and bursting, digging, the harvest, Bilbo at his book, a hand to
 the brow at the forest's edge; each with its wind-up, smear, impact and sparks, and the foe or the
 dummy answers frame for frame; it also holds the rig the title card poses its figures with), `tools/bestiaire.py` the foes,
 villagers, animals and effects in the same style, `tools/village.py` the places (Bag End, the

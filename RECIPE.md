@@ -140,10 +140,12 @@ card; a minimap sits in the map's bottom right corner.
 - **A hero's own trade follows its gear** (axes mine, swords and bows drill at a target, staves
   and elven light gaze into the palantír, the spade works the fields), and `tools/gestes.py`
   also draws every hero with the pick and the spade: the trade then turns with the task's
-  number, or stays the one pinned to the character (`activite.js`). A people's aptitude is the
+  number, or stays the one pinned to the character (`activite.js`). The fields have a second
+  gesture, the harvest (`<scene>2` in `gestes-data.js`): `gestureOf` gives one then the other,
+  each time the hero's work brings it back there. A people's aptitude is the
   pace of the gesture, and so are the first and third talents of a branch (`paceOf`); the
   second is drawn beside the hero at its trade (`activite.js`). A master stroke waits for a gesture with nothing drawn beside the hero
-  (the rock, the heap), which would vanish with it.
+  (the rock, the heap, the basket), which would vanish with it.
 - **`setShared` from render** only when the value changes (`tdm.view`), positions at most once
   a second (`tdm.pos`), or every mod redraws in a loop.
 - **A mod reload stops its tasks:** camera commands right after an install may be missed.
