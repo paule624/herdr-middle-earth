@@ -66,7 +66,7 @@ walks the road to where its work is done.
   forge. Day and night follow your clock.
 - **On the left**: the realms (your spaces) with heraldic banners and their quests (tabs); a
   chosen hero's card with what it is doing. In the map's bottom right corner, a minimap (click
-  to travel).
+  to travel, or drag its gold frame).
 - French or English, from your system language.
 
 ## Install

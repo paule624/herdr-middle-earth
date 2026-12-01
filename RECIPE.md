@@ -76,8 +76,8 @@ card; a minimap sits in the map's bottom right corner.
   lower part of each place's sprite, and the lakes, as boxes grown by 12 px), at each hero's sprite speed (hobbits 70 %). A scene changes only after it has
   been asked for 6 s and held 15 s, or 12 s and 35 s when it means walking elsewhere;
   meditation, tests and the end of work switch at once.
-- **Camera:** starts on the focused hero, follows focus changes, minimap clicks and drags
-  (both axes); `ctrl-alt-1/2/3` (commands `middle-earth.west`,
+- **Camera:** starts on the focused hero, follows focus changes, minimap clicks, drags on the minimap (its frame follows the pointer)
+  and drags on the map (both axes); `ctrl-alt-1/2/3` (commands `middle-earth.west`,
   `.centre`, `.est`) jump to the regions.
 - **Chronicle:** joins, quests set out, quests done, calls for aid, foes felled, commits,
   pushes, Nazgûl; 40 kept in the mod's localStorage.
