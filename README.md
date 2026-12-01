@@ -83,7 +83,9 @@ forces the night.
 
 Everything is drawn by pure-Python scripts, no dependencies: `tools/compagnie.py` the
 Fellowship (24 x 24 chibi figures built from parts: body, hair, beard, headgear, cloak, gear, each
-with walk, work and rest frames, a blocked and a done pose), `tools/bestiaire.py` the foes,
+with walk, work and rest frames, a blocked and a done pose), `tools/gestes.py` their gestures
+animated frame by frame (the miners' pick swing, with its wind-up, smear, impact and sparks; it
+also holds the rig the title card poses its figures with), `tools/bestiaire.py` the foes,
 villagers, animals and effects in the same style, `tools/village.py` the places (Bag End, the
 Prancing Pony, Rivendell, Orthanc, Meduseld, the gate of Erebor, Minas Tirith and the Shire's barn,
 well, stalls and signpost, front-facing like the heroes), `tools/terre.py` the ground, `tools/gen.py`

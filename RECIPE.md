@@ -104,13 +104,14 @@ chosen hero's card.
   `pane.js`, `carte.js` (camera, goals, heroes, frame timer, chronicle, Nazgûl), `monde.js`
   (regions and their places, the buildings, road routing around obstacles, walking legs), `activite.js`
   (activity files, anti-zapping, scenes, foes, dummy, effects), `vie.js` (villagers and
-  animals), `demo.js` and `terminal.js` (the demo), data files `heros-data.js`,
-  `creatures-data.js`, `heros-variantes.js`, `terre-data.js`, `village-data.js`, and `KEYS.json`.
+  animals), `geste.js` (a gesture played frame by frame), `demo.js` and `terminal.js` (the demo), data files `heros-data.js`,
+  `creatures-data.js`, `heros-variantes.js`, `terre-data.js`, `village-data.js`, `gestes-data.js`, and `KEYS.json`.
 - **Herdr API:** `agents()`, `spaces()`, `panes()`, `props()`, `shared`/`setShared`,
   `nextCommand()`, `readTextFile`, `home()`, `exec` (once, `sh`, for the language),
   `window()`, `settings().zoom`, `run("agent.focus" | "agent.next" | "space.select" |
   "tab.select" | "tab.new" | "space.new" | "pane.*")`.
-- **Art:** the Fellowship by `tools/compagnie.py`; foes (orc, Uruk-hai, goblin, warg, wraith,
+- **Art:** the Fellowship by `tools/compagnie.py`, its gestures frame by frame by `tools/gestes.py`
+  (played by `geste.js`, a small view per hero, so the map is not redrawn for them); foes (orc, Uruk-hai, goblin, warg, wraith,
   cave troll), the dummy, villagers, animals and effects by `tools/bestiaire.py`; the ground by
   `tools/terre.py`; the places by `tools/village.py`; banners and ornaments by `tools/gen.py`; the
   eagle by `tools/aigle.py`; the ring by `tools/anneau.py`; the animated title card `banner.gif` (and its still `banner.png`) by `tools/apercu.py`, encoded by `tools/gifio.py`. Fonts Cinzel, Cinzel Decorative, Alegreya Sans (OFL).
