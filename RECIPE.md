@@ -61,14 +61,14 @@ card; a minimap sits in the map's bottom right corner.
   faced towards the hero) circles it and the chronicle says so.
 - **Working, with the hook:** the scene follows the activity file. Editing → battle at the
   region's battlefield: foe beside the hero on the side its gesture strikes (the elf archer
-  aims left, everyone else right), name plate and blow pips over it; each successful edit or
-  command is a blow, 4 fell it (fade and dust), 3 failed tools in a task bring a cave troll (8
+  aims left, everyone else right), name plate and blow pips over it; each successful edit
+  is a blow on it (commands play the gesture but do not hurt it), 4 fell it (fade and dust), 3 failed tools in a task bring a cave troll (8
   blows); a failed tool flashes "Aïe !". Commands and thinking → the hero's trade: warriors and
   artificers mine (sparks and chips), rangers and rogues shoot at a target (arrows or knives
   flying), mages and priests gaze into the palantír (a dark globe with violet fire), hobbits
   work the fields (clods and straw); "· · ·" while thinking. Reading → a forest edge, idle,
   crows circling. Web → the palantír. Tests → a training dummy appears beside it (falls if they
-  pass, "Tests réussis !" / "Tests en échec"). Compacting → sits, runes orbit, a crystal
+  pass, "Tests réussis !" / "Tests en échec"; the hero stands still for the 5 s of the verdict). Compacting → sits, runes orbit, a crystal
   pulses. Commit → a sealed scroll and "Scellé !". Push → a great eagle flies off east,
   "Message envoyé !". One will-o'-the-wisp per running subagent.
 - **Working, no hook (other agents):** walks its region's road, a new stretch every ~40 s.

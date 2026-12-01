@@ -19,7 +19,8 @@ walks the road to where its work is done.
   swords and bows drill at a target, wizards gaze into the palantír, the spade works the
   fields) and takes up another with each new task, pick or spade in hand whatever it bears.
   Reading code is scouting a forest under circling crows; tests are a training
-  dummy that falls when they pass; a commit seals a scroll; a push sends a great eagle east;
+  dummy that falls when they pass, and the hero lowers its arm while the verdict shows; a
+  commit seals a scroll; a push sends a great eagle east;
   every subagent is a will-o'-the-wisp.
 - **They walk.** Each hero lives in its region (the Shire and Bree; Rivendell, Moria and
   Isengard; Rohan, Erebor and Gondor), walks at its own pace along the road and around
