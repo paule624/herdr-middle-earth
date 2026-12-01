@@ -128,7 +128,19 @@ export default class Carte {
   hero(u, t, night, live, here) {
     const { a, h } = u;
     const { frames, fps, mirror, gest } = u.pose;
-    const view = gest ? this.gestes.get(a.address) : null;
+    // a gesture, and the walk, play in a view of their own (geste.js); until it exists the first frame stands in
+    let view = null;
+    if (live && (gest || u.walking)) {
+      const g = `${u.pose.mirror ? "-g" : ""}${night ? "-n" : ""}`, c = `${ART}/compagnie/${h.id}`;
+      view = gest
+        ? this.vue(a.address, `${h.id}:${gest.name}:${night}`, u.seen, {
+          frames: Array.from({ length: gest.n }, (_, i) => ({ src: `${ART}/gestes/${h.id}/${gest.name}-${i}${night ? "-n" : ""}.png`, x: 0, y: 0, w: gest.w, h: gest.h })),
+          seq: Array.from({ length: gest.n }, (_, i) => i), fps: gest.fps, w: gest.w, h: gest.h, phase: h.seed % 997 })
+        // the walk: a leg, both feet down, the other leg, both feet down
+        : this.vue(a.address, `${h.id}:marche:${g}`, u.seen, {
+          frames: ["walk-a", "still", "walk-b"].map((f) => ({ src: `${c}/${f}${g}.png`, x: 0, y: 0, w: 72, h: 72 })),
+          seq: [0, 1, 2, 1], fps: 8, w: 72, h: 72, phase: h.seed % 997 });
+    }
     // the cast's figures: 24 art px shown at 72 px (3 px per pixel, like the ground), feet at the bottom
     const w = 72, hh = 72, ax = 36, ay = 70, sc = h.small ? 0.8 : 1;
     // a gesture's frames are wider (the swing, what it strikes, the sparks): their own box and feet point
@@ -155,8 +167,7 @@ export default class Carte {
     if (a.focused) el = el.child(image(`${ART}/effets/ring-selected.png`).absolute().left(-30).top(-17).w(60).h(33));
     if (st === "blocked") el = el.child(lp(image(`${ART}/effets/ring-blocked.png`).id(`rb-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.25, to: 1, period: 480 })));
     if (st === "done" && here) el = el.child(lp(image(`${ART}/effets/ring-done.png`).id(`rd-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.45, to: 1, period: 1100 })));
-    // a gesture plays in its own view (geste.js); until that view exists, its first frame stands in
-    el = el.child(view && view.key === u.gestKey ? div().absolute().left(-fax).top(-fay).w(fw).h(fh).child(view.entity)
+    el = el.child(view ? div().absolute().left(-fax).top(-fay).w(fw).h(fh).child(view)
       : div().absolute().left(-fax).top(-fay).w(fw).h(fh)
         .children(frames.map((f, i) => image(`${dir}/${f}${sfx}.png`).absolute().left(0).top(0).w(fw).h(fh).opacity(i === k ? 1 : 0))));
     if (st === "blocked") {
@@ -255,6 +266,14 @@ export default class Carte {
         .child(div().flex_1().min_w(0).truncate().font_family("Alegreya Sans").font_weight(700).text_size(12).text_color(TONE_C[l.kind] ?? P.cream).child(l.text))));
   }
 
+  /** The view playing these frames (GesteProps without `on`) for `id`, if it exists yet; it is
+   *  asked for either way, and made by the frame timer. */
+  vue(id, key, on, props) {
+    this.gestWant.set(id, { key, on, props });
+    const v = this.gestes.get(id);
+    return v && v.key === key ? v.entity : null;
+  }
+
   /** The gesture views wanted now: made and released here, from the frame timer (a view cannot be
    *  made while rendering), then the map is drawn once more to mount them. */
   syncGestes(cx) {
@@ -338,11 +357,11 @@ export default class Carte {
       const st = u.a.status, there = here || group === "sur-place";
       const gest = st === "working" && scene && there && !walking ? GESTES[u.h.id]?.[scene] ?? null : null;
       let frames = ["still"], fps = 0;
-      if (walking) { frames = ["walk-a", "walk-b"]; fps = 4; }
+      if (walking) frames = ["walk-a"];        // the walk plays in its own view (hero)
       else if (st === "blocked") frames = ["blocked"];
       else if (st === "done") frames = here ? ["done"] : ["still"];
       else if (st === "working") {
-        if (gest) frames = [`${scene}-0`];      // the map shows the first frame; the gesture view plays the rest
+        if (gest) frames = [`${gest.name}-0`];      // the map shows the first frame; the gesture view plays the rest
         else if (scene && there) {
           if (scene === "foret") frames = ["still"];
           else if (scene === "medite") { frames = ["idle-a", "idle-b"]; fps = 1.2; }
@@ -387,25 +406,19 @@ export default class Carte {
       this.anims.push({ id: u.a.address, fps: u.seen ? u.pose.fps : 0, n: u.pose.frames.length, ph: u.h.seed % 997, m: u.m });
       if (u.seen && u.scene === "combat" && u.here) this.anims.push({ id: `foe-${u.a.address}`, fps: 8, n: 6, ph: u.h.seed % 997 });
     }
-    // the gesture views: one per hero at its work, alive while it stays there
-    this.gestWant = new Map();
-    for (const u of units) {
-      const g = u.pose.gest;
-      if (!g || !live) continue;
-      u.gestKey = `${u.h.id}:${u.scene}:${night ? "n" : "j"}`;
-      this.gestWant.set(u.a.address, { key: u.gestKey, on: u.seen, props: { dir: `${ART}/gestes/${u.h.id}`, name: u.scene, sfx: night ? "-n" : "", n: g.n, fps: g.fps, w: g.w, h: g.h, phase: u.h.seed % 997 } });
-    }
-    this.gestStale = [...this.gestes].some(([addr, g]) => { const w = this.gestWant.get(addr); return !w || w.key !== g.key || w.on !== g.on; })
-      || [...this.gestWant.keys()].some((addr) => !this.gestes.has(addr));
+    this.gestWant = new Map();        // the gesture views this render asks for (vue)
     this.vieOn = live;
     for (const u of units) {
       things.push({ z: u.y, el: this.hero(u, t, night, live, u.here) });
-      const c = live && u.a.status === "working" ? this.act.creature(u, night, u.here && !u.walking, t) : null;
+      const c = live && u.a.status === "working"
+        ? this.act.creature(u, night, u.here && !u.walking, t, (id, key, props) => this.vue(id, key, u.seen, props)) : null;
       if (c) things.push(c);
       const nz = u.a.status === "blocked" ? this.nazgul(u, night, live) : null;
       if (nz) things.push(nz);
     }
     if (live) things.push(...vie(t, night));
+    this.gestStale = [...this.gestes].some(([id, g]) => { const w = this.gestWant.get(id); return !w || w.key !== g.key || w.on !== g.on; })
+      || [...this.gestWant.keys()].some((id) => !this.gestes.has(id));
     this.sig = this.frameSig(t);
     this.tick(cx, live);
 

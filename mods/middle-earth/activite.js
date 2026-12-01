@@ -61,6 +61,12 @@ export const tradeOf = (h) => h.trade ?? "chasse";
 const FOES = { 1: ["loup", "gobelin", "loup"], 2: ["orque", "gobelin", "spectre", "orque"], 3: ["orque", "uruk", "loup", "uruk"] };
 // every gesture of the cast strikes to the right (the figures face the viewer, weapons out right)
 export const faceOf = (_h) => 1;
+// how a foe answers each frame of a hero's gesture (tools/gestes.py): P stands ready, A attacks,
+// T is hit; the blows land on the frames the gesture draws them, the parry meets the attack
+const REPLY = {
+  epee: "PPPPPTTTPAAAAPPPPTTTPPPP", hache: "APPPPPTTTPPA", pelle: "APPPPPTTTPPA", tir: "PPPPPPPPPPPTTTPPPAAAAPPP",
+  baton: "PPPPPPAAAAPPPPPPPPPPPPPPPTTTPPPP", lumiere: "PPPPPPAAAAPPPPPPPPPPPPPPPTTTPPPP",
+};
 const boss = (s) => (s?.errTache ?? 0) >= BOSS_AFTER;
 const blowsFor = (s) => (boss(s) ? BOSS_BLOWS : BLOWS);
 const recent = (t, ms) => Boolean(t) && Date.now() - t < ms;
@@ -190,9 +196,10 @@ export class Activites {
         .flex().items_center().font_family(TITRE).font_weight(700).text_size(13).text_color(P.ink).whitespace_nowrap()
         .frames(["·", "· ·", "· · ·", "· · ·"], 420));
     }
+    const drawn = Boolean(GESTES[u.h.id]?.[sc]);      // a hero with the gesture has its effects drawn in its frames
     if (here && sc === "champ") {
       // clods of earth and bits of straw thrown up by the hoe
-      for (let k = 0; k < 4; k++) {
+      for (let k = 0; k < (drawn ? 0 : 4); k++) {
         const per = 900 + k * 170 + k0, side = k % 2 ? -1 : 1;
         out.push(div().id(`motte-${addr}-${k}`).absolute().w(k === 3 ? 2 : 4).h(k === 3 ? 5 : 3).bg(k === 3 ? "#e3c46a" : k === 1 ? "#5e3e22" : "#7a5430")
           .loop("left", { from: side * 6, to: side * (18 + k * 6), period: per, easing: "linear" })
@@ -201,8 +208,8 @@ export class Activites {
       }
     }
     if (here && sc === "mine") {
-      // sparks off the rock face, and grey chips (a hero with the gesture has them drawn in its frames)
-      for (let k = 0; k < (GESTES[u.h.id]?.mine ? 0 : 5); k++) {
+      // sparks off the rock face, and grey chips
+      for (let k = 0; k < (drawn ? 0 : 5); k++) {
         const per = 520 + k * 110 + k0 / 2, side = k % 2 ? -1 : 1, spark = k < 3;
         out.push(div().id(`etincelle-${addr}-${k}`).absolute().w(spark ? 3 : 4).h(spark ? 3 : 3).bg(spark ? (k === 1 ? "#ffd66b" : "#ff9a3c") : "#9a958c")
           .loop("left", { from: side * 8, to: side * (20 + k * 7), period: per, easing: "ease-out" })
@@ -211,7 +218,7 @@ export class Activites {
       }
       if (night) out.push(div().absolute().left(-36).top(head + 6).w(72).h(60).rounded(36).bg("#ffb04a").opacity(0.16));
     }
-    if (here && sc === "chasse" && u.h.item === "bow") {
+    if (here && sc === "chasse" && u.h.item === "bow" && !drawn) {
       // arrows flying to the target, 76 px to the right
       const knife = false;
       const f = faceOf(u.h);
@@ -296,7 +303,7 @@ export class Activites {
   }
 
   /** The foe or the dummy beside a hero, as its own depth-sorted element: { z, el } or null. */
-  creature(u, night, here, t) {
+  creature(u, night, here, t, vue) {
     const addr = u.a.address;
     if (!here || this.off) return null;
     const s = this.file(addr);
@@ -306,24 +313,35 @@ export class Activites {
     if (sc !== "combat" && !dummy) return null;
     const side = faceOf(u.h);
     const big = !dummy && boss(s);
-    const reach = sc === "chasse" ? (u.h.item === "bow" ? 84 : 46) : big ? 84 : 52;      // an archer shoots from afar
+    const drawn = Boolean(GESTES[u.h.id]?.[sc]);
+    // an archer shoots from afar (always, once its shot is drawn frame by frame: its arrow flies 84 px)
+    const reach = u.h.item === "bow" && (drawn || sc === "chasse") ? 84 : sc === "chasse" ? 46 : big ? 84 : 52;
     const x = Math.round(u.x + side * reach), y = Math.round(u.y + (sc === "chasse" ? 2 : 10));
-    const kids = dummy ? this.dummy(u, s, night ? "-n" : "", side) : this.fight(u, s, night ? "-n" : "", side, t);
-    return { z: y + 3, el: div().absolute().left(x).top(y).w(0).h(0).children(kids) };
+    const kids = dummy ? this.dummy(u, s, night ? "-n" : "", side, vue, sc) : this.fight(u, s, night ? "-n" : "", side, t, vue);
+    // under a gesture's frames, so that the blade, the arrow and the sparks show over what they strike
+    return { z: drawn ? u.y - 1 : y + 3, el: div().absolute().left(x).top(y).w(0).h(0).children(kids) };
   }
 
-  dummy(u, s, sfx, side) {
+  dummy(u, s, sfx, side, vue, sc) {
     const D = CREATURES.mannequin;
     if (!D) return [];
     const g = side > 0 ? "" : "-g";
     const at = (pose) => { const p = D[pose]; return image(`${CRE}/mannequin/${pose}${g}${sfx}.png`).absolute().left(-p.ax).top(-p.ay + 4).w(p.w).h(p.h); };
     if (recent(s.essai?.t, RESULT)) return [at(s.essai.ok ? "abattu" : "pret")];
+    // a hero whose blows are drawn frame by frame: the dummy takes them on the frames they land
+    const gest = GESTES[u.h.id]?.[sc], reply = gest && REPLY[gest.name];
+    if (reply) {
+      const view = vue(`cible-${u.a.address}`, `mannequin:${gest.name}:${sfx}`, {
+        frames: ["pret", "touche"].map((pose) => ({ src: `${CRE}/mannequin/${pose}${g}${sfx}.png`, x: -D[pose].ax, y: -D[pose].ay + 4, w: D[pose].w, h: D[pose].h })),
+        seq: [...reply].map((c) => (c === "T" ? 1 : 0)), fps: gest.fps, w: 0, h: 0, phase: u.h.seed % 997 });
+      return [view ? div().absolute().left(0).top(0).w(0).h(0).child(view) : at("pret")];
+    }
     const per = 900 + (hash(u.a.address) % 300);
     return [at("pret").id(`mq0-${u.a.address}`).loop("opacity", { from: 7, to: -6, period: per, easing: "linear" }),
       at("touche").id(`mq1-${u.a.address}`).loop("opacity", { from: -6, to: 7, period: per, easing: "linear" })];
   }
 
-  fight(u, s, sfx, side, t) {
+  fight(u, s, sfx, side, t, vue) {
     const addr = u.a.address;
     const h = this.hits.get(addr) ?? { coups: s.coups ?? 0, at: 0, felled: [] };
     const B = blowsFor(s);
@@ -338,9 +356,17 @@ export class Activites {
       const g = side > 0 ? "" : "-g";
       top = D.pret.h;
       const sprite = (pose) => { const p = D[pose]; return image(`${CRE}/${sp}/${pose}${g}${sfx}.png`).absolute().left(-p.ax).top(-p.ay + 4).w(p.w).h(p.h); };
+      // the foe answers the hero's drawn gesture frame for frame: it attacks, is parried, is hit
+      // (asked for even during a real blow, so the view is kept)
+      const gest = GESTES[u.h.id]?.combat, reply = gest && REPLY[gest.name];
+      const view = reply ? vue(`foe-${addr}`, `${sp}:${gest.name}:${sfx}`, {
+        frames: ["pret", "attaque", "touche"].map((pose) => ({ src: `${CRE}/${sp}/${pose}${g}${sfx}.png`, x: -D[pose].ax, y: -D[pose].ay + 4, w: D[pose].w, h: D[pose].h })),
+        seq: [...reply].map((c) => "PAT".indexOf(c)), fps: gest.fps, w: 0, h: 0, phase: u.h.seed % 997 }) : null;
       if (hit) {
         out.push(sprite("touche"));
         out.push(div().id(`impact-${addr}`).absolute().left(-6).top(-D.pret.h / 2 - 4).size(12).rounded(6).bg("#fff6d8").loop("opacity", { from: 1, to: 0, period: 450 }));
+      } else if (reply) {
+        out.push(view ? div().absolute().left(0).top(0).w(0).h(0).child(view) : sprite("pret"));
       } else {
         const per = 1700 + (hash(addr) % 400);
         out.push(sprite("pret").id(`cr0-${addr}`).loop("opacity", { from: 7, to: -6, period: per, easing: "linear" }));
