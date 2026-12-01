@@ -8,6 +8,8 @@
 //   a foe felled                   5      a cave troll          20
 //
 // Level n starts at 30 (n - 1)² experience. The rank rises at levels 5, 10 and 20.
+// At level 3 a hero learns its master stroke, one per kind of gear (tools/gestes.py): it then plays
+// by itself now and then in place of the hero's gesture (activite.js).
 //
 // The Claude Code hook counts the deeds of every terminal in a ledger, whatever layout Herdr shows
 // (integrations/claude-code/middle-earth-activity.py: counts that only grow); the map credits what
@@ -30,6 +32,7 @@ const KEY = "tdm.quete";
 export const GAIN = { coup: 1, tache: 5, essai: 8, echec: 2, commit: 15, push: 25, abattu: 5, troll: 20 };
 const RANKS = [1, 5, 10, 20];
 const STEP = 30;
+export const SKILL_LEVEL = 3;
 const UP_SHOWN = 3200;       // ms a rise in level stays on the map: its light lasts 3 s (tools/gestes.py)
 // the ledger's counts and what each one earns
 const COUNTS = /** @type {const} */ ([["coups", "coup"], ["taches", "tache"], ["essais", "essai"], ["echecs", "echec"], ["commits", "commit"], ["pushs", "push"]]);
@@ -59,6 +62,9 @@ export function fiche(id, demo = false) {
   const s = /** @type {{ heros?: Record<string, Fiche> } | null} */ (shared(KEY));
   return { ...blank(), ...(s?.heros?.[id] ?? {}) };
 }
+
+/** Whether a character has the level for its master stroke. */
+export const hasSkill = (id, demo = false) => niveau(fiche(id, demo).xp).n >= SKILL_LEVEL;
 
 /** Credits the heroes during one reading of the activity files, then saves once. */
 export class Quete {
@@ -109,7 +115,7 @@ export class Quete {
     const deed = { coup: "coups", tache: "taches", essai: "essais", echec: "essais", commit: "commits", push: "pushs", abattu: "abattus", troll: "abattus" }[what];
     f[deed] += n;
     const after = niveau(f.xp);
-    if (after.n > before.n) this.ups.set(addr, { n: after.n, rang: after.rang, rose: after.rang > before.rang, at: Date.now(), told: false, preview: false });
+    if (after.n > before.n) this.ups.set(addr, { n: after.n, rang: after.rang, rose: after.rang > before.rang, learned: before.n < SKILL_LEVEL && after.n >= SKILL_LEVEL, at: Date.now(), told: false, preview: false });
     this.dirty = true;
   }
 

@@ -68,6 +68,7 @@ export default class Carte {
       for (;;) {
         const c = await nextCommand();
         if (c === "levelup") { this.previewUp(); cx.notify(); continue; }
+        if (c === "skill") { for (const a of lesAgents()) if (a.status === "working") this.act.specials.set(a.address, Date.now() + 250); cx.notify(); continue; }
         const to = { west: [480, 360], centre: [1450, 380], east: [2480, 380] }[c];
         if (to) { this.centerOn(to[0], to[1]); cx.notify(); }
       }
@@ -133,10 +134,20 @@ export default class Carte {
     let view = null;
     if (live && (gest || u.walking)) {
       const g = `${u.pose.mirror ? "-g" : ""}${night ? "-n" : ""}`, c = `${ART}/compagnie/${h.id}`;
+      // the frames of the hero's master stroke (quete.js) are kept in the same view, behind the
+      // gesture's: they are loaded before they are wanted, and the view is not remade when the
+      // stroke begins. It plays once from that moment, its last frame held until the gesture is back.
+      const sp = gest ? GESTES[h.id].special ?? null : null;
+      const file = (name, i) => `${ART}/gestes/${h.id}/${name}-${i}${night ? "-n" : ""}.png`;
+      const stroke = gest ? u.pose.stroke : null;
       view = gest
         ? this.vue(a.address, `${h.id}:${gest.name}:${night}`, u.seen, {
-          frames: Array.from({ length: gest.n }, (_, i) => ({ src: `${ART}/gestes/${h.id}/${gest.name}-${i}${night ? "-n" : ""}.png`, x: 0, y: 0, w: gest.w, h: gest.h })),
-          seq: Array.from({ length: gest.n }, (_, i) => i), fps: gest.fps, w: gest.w, h: gest.h, phase: h.seed % 997 })
+          frames: [
+            ...Array.from({ length: gest.n }, (_, i) => ({ src: file(gest.name, i), x: 0, y: 0, w: gest.w, h: gest.h })),
+            ...(sp ? Array.from({ length: sp.n }, (_, i) => ({ src: file(sp.name, i), x: gest.ax - sp.ax, y: gest.ay - sp.ay, w: sp.w, h: sp.h })) : []),
+          ],
+          seq: stroke ? Array.from({ length: stroke.n + 10 }, (_, i) => gest.n + Math.min(i, stroke.n - 1)) : Array.from({ length: gest.n }, (_, i) => i),
+          fps: (stroke ?? gest).fps, w: gest.w, h: gest.h, phase: stroke ? -u.pose.at : h.seed % 997 }, String(u.pose.at ?? ""))
         // the walk: a leg, both feet down, the other leg, both feet down
         : this.vue(a.address, `${h.id}:marche:${g}`, u.seen, {
           frames: ["walk-a", "still", "walk-b"].map((f) => ({ src: `${c}/${f}${g}.png`, x: 0, y: 0, w: 72, h: 72 })),
@@ -254,7 +265,9 @@ export default class Carte {
       if (s?.commitT && s.commitT > k.commitT && now - s.commitT < 60_000) { k.commitT = s.commitT; this.tell(tr("chron").sealed(u.h.name), "done"); }
       if (s?.pushT && s.pushT > k.pushT && now - s.pushT < 60_000) { k.pushT = s.pushT; this.tell(tr("chron").eagle(u.h.name), "done"); }
       const up = this.act.quete.up(addr);
-      if (up && !up.preview && up.at > (k.up ?? 0)) { k.up = up.at; this.tell(up.rose ? tr("chron").rank(u.h.name, tr("ranks")[up.rang]) : tr("chron").level(u.h.name, up.n), "done"); }
+      if (up && !up.preview && up.at > (k.up ?? 0)) {
+        if (up.learned) this.tell(tr("chron").learns(u.h.name, tr("skills")[u.h.item]), "done");
+        k.up = up.at; this.tell(up.rose ? tr("chron").rank(u.h.name, tr("ranks")[up.rang]) : tr("chron").level(u.h.name, up.n), "done"); }
       this.seen.set(addr, k);
       // the Black Rider's clock
       if (u.a.status === "blocked") { if (!this.blockedSince.has(addr)) { this.blockedSince.set(addr, this.demo ? now - 10 * 60_000 : now); } }
@@ -331,8 +344,8 @@ export default class Carte {
 
   /** The view playing these frames (GesteProps without `on`) for `id`, if it exists yet; it is
    *  asked for either way, and made by the frame timer. */
-  vue(id, key, on, props) {
-    this.gestWant.set(id, { key, on, props });
+  vue(id, key, on, props, mode = "") {
+    this.gestWant.set(id, { key, on, props, mode });
     const v = this.gestes.get(id);
     return v && v.key === key ? v.entity : null;
   }
@@ -343,14 +356,15 @@ export default class Carte {
     let changed = false;
     for (const [addr, g] of this.gestes) {
       const w = this.gestWant.get(addr);
-      if (w && w.key === g.key) { if (w.on !== g.on) { g.on = w.on; g.entity.set_props({ ...w.props, on: w.on }); } continue; }
+      // the same frames, played another way (off screen, a master stroke beginning or ending): the view is kept
+      if (w && w.key === g.key) { if (w.on !== g.on || w.mode !== g.mode) { g.on = w.on; g.mode = w.mode; g.entity.set_props({ ...w.props, on: w.on }); } continue; }
       g.entity.release();
       this.gestes.delete(addr);
       changed = true;
     }
     for (const [addr, w] of this.gestWant) {
       if (this.gestes.has(addr)) continue;
-      this.gestes.set(addr, { key: w.key, on: w.on, entity: cx.new(Geste, { ...w.props, on: w.on }) });
+      this.gestes.set(addr, { key: w.key, on: w.on, mode: w.mode, entity: cx.new(Geste, { ...w.props, on: w.on }) });
       changed = true;
     }
     if (changed) cx.notify();
@@ -363,6 +377,7 @@ export default class Carte {
       this.timer = cx.timer.every(TICK, (cx) => {
         if (appWindow()?.visible === false) return;
         if (this.gestStale) { this.gestStale = false; this.syncGestes(cx); }
+        if (this.strokeEnd && Date.now() >= this.strokeEnd) { this.strokeEnd = null; cx.notify(); return; }   // a master stroke is over
         const s = this.frameSig(Date.now());
         if (s !== this.sig) { this.sig = s; cx.notify(); }
       });
@@ -399,6 +414,7 @@ export default class Carte {
     this.act.watch(cx, base, !live);
 
     // bodies: goals, walks, positions, animations
+    this.strokeEnd = null;            // when the first master stroke now playing is over (tick)
     const alive = new Set();
     const units = this.goals(base, t).map((w) => {
       const { u, group, goal } = w;
@@ -418,7 +434,11 @@ export default class Carte {
       // the pose: two frames and their pace, mirrored when walking left; or, where the hero's trade
       // has one, a whole gesture frame by frame (tools/gestes.py)
       const st = u.a.status, there = here || group === "sur-place";
-      const gest = st === "working" && scene && there && !walking ? GESTES[u.h.id]?.[scene] ?? null : null;
+      const usual = st === "working" && scene && there && !walking ? GESTES[u.h.id]?.[scene] ?? null : null;
+      // its master stroke, while one plays (quete.js), takes the place of the gesture
+      const stroke = usual ? this.act.special(addr, t, GESTES[u.h.id]?.special) : null;
+      const gest = usual, master = stroke === null ? null : GESTES[u.h.id].special;
+      if (master) this.strokeEnd = Math.min(this.strokeEnd ?? Infinity, stroke + (master.n / master.fps) * 1000);
       let frames = ["still"], fps = 0;
       if (walking) frames = ["walk-a"];        // the walk plays in its own view (hero)
       else if (st === "blocked") frames = ["blocked"];
@@ -432,7 +452,7 @@ export default class Carte {
           else { frames = ["work-a", "work-b"]; fps = 2.6; }
         }
       } else if (here) { frames = ["idle-a", "idle-b"]; fps = 1.3; }   // by the fire
-      const pose = { frames, fps, mirror: walking && p.leg.b[0] - p.leg.a[0] < 0, gest };
+      const pose = { frames, fps, mirror: walking && p.leg.b[0] - p.leg.a[0] < 0, gest, at: stroke, stroke: master };
       return { ...u, m, leg: p.leg, x: p.x, y: p.y, walking, here: there, pose, scene: walking ? null : scene };
     });
     this.mob.keep(alive);
@@ -469,13 +489,13 @@ export default class Carte {
     for (const u of units) {
       things.push({ z: u.y, el: this.hero(u, t, night, live, u.here) });
       const c = live && u.a.status === "working"
-        ? this.act.creature(u, night, u.here && !u.walking, t, (id, key, props) => this.vue(id, key, u.seen, props)) : null;
+        ? this.act.creature(u, night, u.here && !u.walking, t, (id, key, props, mode) => this.vue(id, key, u.seen, props, mode)) : null;
       if (c) things.push(c);
       const nz = u.a.status === "blocked" ? this.nazgul(u, night, live) : null;
       if (nz) things.push(nz);
     }
     if (live) things.push(...vie(t, night));
-    this.gestStale = [...this.gestes].some(([id, g]) => { const w = this.gestWant.get(id); return !w || w.key !== g.key || w.on !== g.on; })
+    this.gestStale = [...this.gestes].some(([id, g]) => { const w = this.gestWant.get(id); return !w || w.key !== g.key || w.on !== g.on || w.mode !== g.mode; })
       || [...this.gestWant.keys()].some((id) => !this.gestes.has(id));
     this.sig = this.frameSig(t);
     this.tick(cx, live);

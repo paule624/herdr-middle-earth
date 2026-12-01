@@ -36,7 +36,9 @@ export class Geste extends View {
 
   step() {
     const { seq, fps, phase, on } = this.p;
-    return seq[on ? Math.floor(((Date.now() + phase) / 1000) * fps) % seq.length : 0];
+    if (!on) return seq[0];
+    const k = Math.floor(((Date.now() + phase) / 1000) * fps) % seq.length;
+    return seq[k < 0 ? k + seq.length : k];              // a phase may start the cycle a moment from now
   }
 
   render() {

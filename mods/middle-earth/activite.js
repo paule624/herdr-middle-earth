@@ -24,7 +24,7 @@ import { CREATURES } from "./bestiaire-data.js";
 import { GESTES } from "./gestes-data.js";
 import { t as tr } from "./i18n.js";
 import { demoActivity } from "./demo.js";
-import { Quete } from "./quete.js";
+import { Quete, hasSkill } from "./quete.js";
 
 /**
  * What the hook writes for a terminal (~/.local/state/middle-earth/<terminal>.json).
@@ -65,9 +65,19 @@ export const faceOf = (_h) => 1;
 // how a foe answers each frame of a hero's gesture (tools/gestes.py): P stands ready, A attacks,
 // T is hit; the blows land on the frames the gesture draws them, the parry meets the attack
 const REPLY = {
+  tranche: "PPPPPPPPPTTTTPPPPPPP", salve: "PPPPPPPPTTPTTPTTPPPP", fracas: "PPPPPPPPTTTTPPPPPPPP", foudre: "PPPPPPPTTTTTPPPPPPPP",
+  etoiles: "PPPPPPPPPPTTTTTPPPPP", moisson: "PPPPPPPPPPPPPPPPPPPP", anneau: "PPPPPPPPPAAAAPPPPPPP",
   epee: "PPPPPTTTPAAAAPPPPTTTPPPP", hache: "APPPPPTTTPPA", pelle: "APPPPPTTTPPA", tir: "PPPPPPPPPPPTTTPPPAAAAPPP",
   baton: "PPPPPPAAAAPPPPPPPPPPPPPPPTTTPPPP", lumiere: "PPPPPPAAAAPPPPPPPPPPPPPPPTTTPPPP",
 };
+// a hero's master stroke (quete.js) plays on every SKILL_EVERY-th blow of a task; it starts a moment
+// after it is decided, the time for its view to be made
+const SKILL_EVERY = 6, SKILL_LEAD = 250, SKILL_REST = 4000;
+// the gesture a hero plays now (its master stroke while one runs) and when that one began
+const gestOf = (u, sc) => u.pose?.stroke ?? GESTES[u.h.id]?.[sc];
+const beganAt = (u) => u.pose?.at ?? null;
+// a master stroke plays once: its last frame is held until the map takes the gesture back
+const held = (seq, u) => (beganAt(u) === null ? seq : [...seq, ...Array(10).fill(seq[seq.length - 1])]);
 const boss = (s) => (s?.errTache ?? 0) >= BOSS_AFTER;
 const blowsFor = (s) => (boss(s) ? BOSS_BLOWS : BLOWS);
 const recent = (t, ms) => Boolean(t) && Date.now() - t < ms;
@@ -93,6 +103,7 @@ export class Activites {
     this.quete = new Quete();         // experience and levels, credited as the files are read
     this.late = new Set();            // terminals that were working at the last reading
     this.caught = false;              // the ledger was read once since the map came up
+    this.specials = new Map();        // terminal -> when its hero's master stroke began
   }
 
   scene(addr) { return this.off ? null : this.scenes.get(addr)?.scene ?? null; }
@@ -169,7 +180,7 @@ export class Activites {
   apply(u, s, now) {
     const a = u.a;
     const want = wanted(u, s, now);
-    if (s) this.blows(a.address, s, now, u.h.region);
+    if (s) this.blows(a.address, s, now, u.h);
     const st = this.scenes.get(a.address);
     if (!st) {
       if (!want) return false;
@@ -188,7 +199,14 @@ export class Activites {
     return false;
   }
 
-  blows(addr, s, now, region) {
+  /** When the master stroke of the hero at `addr` began, while it plays (`strip`: its frames). */
+  special(addr, t, strip) {
+    const at = this.specials.get(addr);
+    return at !== undefined && strip && t - at < (strip.n / strip.fps) * 1000 ? at : null;
+  }
+
+  blows(addr, s, now, hero) {
+    const region = hero.region;
     let h = this.hits.get(addr);
     const coups = s.coups ?? 0;
     if (!h || coups < h.coups || h.tache !== s.tache) { h = { coups, at: 0, felled: [], tache: s.tache }; this.hits.set(addr, h); return; }
@@ -197,6 +215,9 @@ export class Activites {
       const before = Math.floor(h.coups / B), after = Math.floor(coups / B);
       // a foe falls only for a hero who is fighting (blows land on nothing elsewhere)
       if (after > before && this.scenes.get(addr)?.scene === "combat") h.felled.push({ species: boss(s) ? "troll" : foe(addr, s.tache, before, region), at: now });
+      // not on top of one still playing: blows can come in a burst
+      if (Math.floor(coups / SKILL_EVERY) > Math.floor(h.coups / SKILL_EVERY) && now - (this.specials.get(addr) ?? 0) > SKILL_REST
+        && hasSkill(hero.id, addr.startsWith("demo-"))) this.specials.set(addr, now + SKILL_LEAD);
       h.coups = coups;
       h.at = now;
     }
@@ -343,7 +364,7 @@ export class Activites {
     if (sc !== "combat" && !dummy) return null;
     const side = faceOf(u.h);
     const big = !dummy && boss(s);
-    const drawn = Boolean(GESTES[u.h.id]?.[sc]);
+    const drawn = Boolean(gestOf(u, sc));
     // an archer shoots from afar (always, once its shot is drawn frame by frame: its arrow flies 84 px)
     const reach = u.h.item === "bow" && (drawn || sc === "chasse") ? 84 : sc === "chasse" ? 46 : big ? 84 : 52;
     const x = Math.round(u.x + side * reach), y = Math.round(u.y + (sc === "chasse" ? 2 : 10));
@@ -359,11 +380,12 @@ export class Activites {
     const at = (pose) => { const p = D[pose]; return image(`${CRE}/mannequin/${pose}${g}${sfx}.png`).absolute().left(-p.ax).top(-p.ay + 4).w(p.w).h(p.h); };
     if (recent(s.essai?.t, RESULT)) return [at(s.essai.ok ? "abattu" : "pret")];
     // a hero whose blows are drawn frame by frame: the dummy takes them on the frames they land
-    const gest = GESTES[u.h.id]?.[sc], reply = gest && REPLY[gest.name];
+    const gest = gestOf(u, sc), reply = gest && REPLY[gest.name];
     if (reply) {
-      const view = vue(`cible-${u.a.address}`, `mannequin:${gest.name}:${sfx}`, {
+      const view = vue(`cible-${u.a.address}`, `mannequin:${sfx}`, {
         frames: ["pret", "touche"].map((pose) => ({ src: `${CRE}/mannequin/${pose}${g}${sfx}.png`, x: -D[pose].ax, y: -D[pose].ay + 4, w: D[pose].w, h: D[pose].h })),
-        seq: [...reply].map((c) => (c === "T" ? 1 : 0)), fps: gest.fps, w: 0, h: 0, phase: u.h.seed % 997 });
+        seq: held([...reply].map((c) => (c === "T" ? 1 : 0)), u), fps: gest.fps, w: 0, h: 0, phase: beganAt(u) === null ? u.h.seed % 997 : -beganAt(u) },
+      `${gest.name}:${beganAt(u) ?? ""}`);
       return [view ? div().absolute().left(0).top(0).w(0).h(0).child(view) : at("pret")];
     }
     const per = 900 + (hash(u.a.address) % 300);
@@ -388,10 +410,11 @@ export class Activites {
       const sprite = (pose) => { const p = D[pose]; return image(`${CRE}/${sp}/${pose}${g}${sfx}.png`).absolute().left(-p.ax).top(-p.ay + 4).w(p.w).h(p.h); };
       // the foe answers the hero's drawn gesture frame for frame: it attacks, is parried, is hit
       // (asked for even during a real blow, so the view is kept)
-      const gest = GESTES[u.h.id]?.combat, reply = gest && REPLY[gest.name];
-      const view = reply ? vue(`foe-${addr}`, `${sp}:${gest.name}:${sfx}`, {
+      const gest = gestOf(u, "combat"), reply = gest && REPLY[gest.name];
+      const view = reply ? vue(`foe-${addr}`, `${sp}:${sfx}`, {
         frames: ["pret", "attaque", "touche"].map((pose) => ({ src: `${CRE}/${sp}/${pose}${g}${sfx}.png`, x: -D[pose].ax, y: -D[pose].ay + 4, w: D[pose].w, h: D[pose].h })),
-        seq: [...reply].map((c) => "PAT".indexOf(c)), fps: gest.fps, w: 0, h: 0, phase: u.h.seed % 997 }) : null;
+        seq: held([...reply].map((c) => "PAT".indexOf(c)), u), fps: gest.fps, w: 0, h: 0, phase: beganAt(u) === null ? u.h.seed % 997 : -beganAt(u) },
+      `${gest.name}:${beganAt(u) ?? ""}`) : null;
       if (hit) {
         out.push(sprite("touche"));
         out.push(div().id(`impact-${addr}`).absolute().left(-6).top(-D.pret.h / 2 - 4).size(12).rounded(6).bg("#fff6d8").loop("opacity", { from: 1, to: 0, period: 450 }));
