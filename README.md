@@ -147,7 +147,8 @@ second call puts them out.
 `python3 tools/test-hook.py` plays a session's events to the hook in a throwaway home and checks
 every deed it counts; `node tools/test-quete.mjs` feeds a ledger to the quest and checks the
 hero's sheet; `node tools/test-activite.mjs` plays a terminal's activity to the map and checks
-that every foe felled is seen to fall.
+that every foe felled is seen to fall; `node tools/test-monde.mjs` walks from every place to
+every other and checks that nobody goes through a house or a lake.
 
 ## Credits and licences
 
