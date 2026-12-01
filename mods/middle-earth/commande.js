@@ -8,7 +8,7 @@ import { shared, setShared } from "herdr";
 import { P, ART, TITRE, DECO, txt, title, fleuron, portrait, gem, TONE, heroOf, heroAt, setHero, CAST_SIZE, lesAgents, agir, zoom, heroKind } from "./kit.js";
 import { animOn } from "./carte.js";
 import { t } from "./i18n.js";
-import { fiche, niveau } from "./quete.js";
+import { fiche, niveau, SKILL_LEVEL } from "./quete.js";
 import { isDemo } from "./demo.js";
 import { CREATURES } from "./bestiaire-data.js";
 
@@ -70,10 +70,14 @@ export default class Commande {
         .child(h_flex().gap(6).items_center()
           .when(Boolean(badge), (el) => el.child(image(`${ART}/effets/rang-${lv.rang}.png`).flex_none().w(Math.round(badge.w * 2 / 3)).h(Math.round(badge.h * 2 / 3))))
           .child(div().font_family(TITRE).font_weight(700).text_size(13).text_color(P.ink).child(`${t("level")} ${lv.n}`))
-          .child(txt(`· ${t("ranks")[lv.rang]}`, 12, P.inkSoft, 800).flex_1().truncate()))
+          .child(txt(`· ${t("ranks")[lv.rang]}`, 12, P.inkSoft, 800).flex_1().truncate())
+          .child(txt(`${lv.into} / ${lv.need}`, 11, P.inkFaint, 700).flex_none()))
         .child(div().relative().h(9).rounded(2).bg(P.leather).border(1).border_color(P.goldLo).overflow_hidden()
           .child(div().absolute().left(0).top(0).bottom(0).w(`${Math.round((100 * lv.into) / lv.need)}%`).bg(P.gold)))
-        .child(txt(`${lv.into} / ${lv.need} ${t("xp")}`, 11, P.inkFaint, 700))
+        .child(h_flex().id("coup-de-maitre").gap(5).items_center().tooltip(t("skillTip"))
+          .child(txt(`${t("skill")} :`, 12, P.inkSoft, 700).flex_none())
+          .child(lv.n >= SKILL_LEVEL ? txt(t("skills")[h.item] ?? "", 12, P.ink, 800).truncate()
+            : txt(`${t("skills")[h.item] ?? ""}, ${t("skillAt", SKILL_LEVEL)}`, 12, P.inkFaint, 700).truncate()))
         .child(h_flex().gap(12).items_start()
           .child(v_flex().flex_1().min_w(0).gap(1).children(["coups", "taches", "abattus"].map(deed)))
           .child(v_flex().flex_1().min_w(0).gap(1).children(["essais", "commits", "pushs"].map(deed))));
@@ -86,8 +90,7 @@ export default class Commande {
           .child(v_flex().flex_1().min_w(0).gap(2)
             .child(div().font_family(DECO).font_weight(700).text_size(18).text_color(P.ink).child(h.name))
             .child(txt(h.epithet, 13, P.inkSoft, 800))
-            .child(txt(heroKind(h), 12, P.inkFaint, 700))
-            .child(txt(h.prog, 12, P.inkFaint, 700))
+            .child(txt(`${heroKind(h)}${h.prog ? ` · ${h.prog}` : ""}`, 12, P.inkFaint, 700).truncate())
             .child(h_flex().gap(5).items_center().pt(2)
               .child(gem(st, `sel-${a.address}`, 9))
               .child(txt(t("status")[st] ?? "", 13, st === "idle" ? P.inkSoft : (TONE[st] ?? P.inkSoft), 800)))))
