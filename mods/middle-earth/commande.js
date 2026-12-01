@@ -109,7 +109,6 @@ export default class Commande {
         .child(div().px(8).py(4).rounded(2).bg("#e2cc9a").border(1).border_color(P.parchEdge)
           .child(txt(`${t("questLabel")} : ${/^\d+$/.test(a.tab_name ?? "") ? (String(a.title ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim() || a.tab_name) : (a.tab_name || "…")}`, 12, P.ink, 700).truncate()))
         .child(h_flex().gap(6)
-          .child(btn("aller", t("go"), () => agir("agent.focus", { terminal: a.address })))
           .child(btn("suivant", `${t("next")}  »`, () => agir("agent.next", {})))
           .when(!isDemo(), (el) => el.child(btn("changer", t("hero"), (_e, cx) => { this.pick = true; cx.notify(); }).tooltip(t("change")))));
     })();
