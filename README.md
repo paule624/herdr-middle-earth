@@ -27,12 +27,24 @@ walks the road to where its work is done.
   spot, shouts "You shall not pass!", and after two minutes a Nazgûl starts circling it.
 - **A chronicle** tells what happened: "Gimli felled an Uruk-hai", "A great eagle carries
   Éowyn's message away", "A Nazgûl circles Arwen… still waiting for an answer."
+- **A quest that plays itself**: every member of the Fellowship gains experience from the real
+  work of the agent playing it (1 for a successful edit or command, 5 for a task taken up, 8 for
+  a passing test run, 15 for a commit, 25 for a push, 5 for a foe felled, 20 for a troll) and
+  rises in level. The level stands by its name on the map, a chevron then a star mark its rank
+  (Companion, Veteran at level 5, Champion at 10, Legend at 20), a ring glows at its feet, and
+  a column of light greets each new level. The chosen hero's card shows its experience and its
+  deeds. Nothing is clicked, nothing is lost, and it is saved between sessions. The hook counts
+  the work whatever layout Herdr shows; the map credits it when it is next on screen (the foes
+  alone are felled on the map, and count only while it shows).
+- **Choose who is who**: click the chosen hero's portrait to give that agent another member of
+  the Fellowship; the levels belong to the characters.
 - **The world lives on its own**: hens, a farmer and a peasant in the Shire, a merchant at his
   stall, a cat on the Prancing Pony's step, a stag by the Old Forest, fish leaping in the
   Brandywine, a crow on Isengard, guards with lanterns at night, smoking chimneys, a glowing
   forge. Day and night follow your clock.
 - **On the left**: the realms (your spaces) with heraldic banners and their quests (tabs); a
-  minimap (click to travel); an Animations switch; the chosen hero's card with what it is doing.
+  chosen hero's card with what it is doing; an Animations switch. In the map's bottom right
+  corner, a minimap (click to travel).
 - French or English, from your system language.
 
 ## Install
@@ -52,8 +64,8 @@ herdr-app do layout.switch '{"name":"Middle-earth"}'
 
 `ctrl-shift-l` switches layouts. In this layout, `ctrl-alt-1` / `2` / `3` move the map to the
 Shire, Rivendell, or Rohan and Gondor. Drag the map to travel; it follows the hero whose
-terminal you focus. Run `./install.sh` again after a `git pull`; `./uninstall.sh` removes
-everything, hook included.
+terminal you focus. Run `./install.sh` again after a `git pull` (it also updates a hook you
+installed earlier); `./uninstall.sh` removes everything, hook included.
 
 ### The activity hook (Claude Code)
 
@@ -70,6 +82,7 @@ slows Claude down, and does nothing outside Herdr. Other agents (Codex, …) onl
 
 - The activity files above, if the hook is installed.
 - Once per start, `sh` to read your system language (`TL_LANG=fr|en` forces one).
+- The quest's levels are kept in Herdr's own shared values (`tdm.quete`), nowhere else.
 - No network calls.
 
 ## The demo
@@ -125,5 +138,6 @@ Vos agents deviennent la Communauté de l'Anneau sur une carte de la Terre du Mi
 art : Gandalf lit le palantír, Gimli mine à Erebor, Legolas tire à l'arc, les hobbits
 travaillent aux champs de la Comté, on combat des orques à chaque édition de code, un aigle
 emporte chaque push, et un Nazgûl rôde autour de l'agent qui attend votre réponse depuis
-trop longtemps. Installation : `./install.sh --hook`, puis `ctrl-shift-l` jusqu'à
+trop longtemps. Chaque héros gagne de l'expérience avec le vrai travail de son agent et monte
+de niveau, sans rien cliquer. Installation : `./install.sh --hook`, puis `ctrl-shift-l` jusqu'à
 « Middle-earth ». L'interface suit la langue du système.

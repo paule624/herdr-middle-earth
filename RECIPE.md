@@ -4,8 +4,8 @@ A Middle-earth layout: a pixel-art map fills the top of the window, the terminal
 and every coding agent is a member of the Fellowship who walks the road to where its work is
 done, fights orcs while it edits code, mines, shoots at targets, gazes into the palantír or
 works the fields, rests by a camp fire when idle, and calls for help (with a Nazgûl circling)
-when blocked. A parchment column on the left holds the realms and quests, a minimap and the
-chosen hero's card.
+when blocked. A parchment column on the left holds the realms and quests and the chosen hero's
+card; a minimap sits in the map's bottom right corner.
 
 ![Middle-earth](preview.png)
 
@@ -21,9 +21,9 @@ chosen hero's card.
   "Royaumes": one card per space with a cloth banner (colour and gold charge from a hash of its
   name), "I · NAME", "n quêtes · m héros", then its tabs as quests (status jewel, name, or the
   agent's terminal title when the tab is unnamed, and the portraits of the heroes on it).
-  Buttons "+ Quête" and "+ Royaume". Below (430 px): "Carte de la Terre du Milieu" with the
-  minimap (gold squares for places, coloured dots for heroes, a gold frame for the view), the
-  "Animations oui/non" switch, and "Héros choisi": the focused agent's portrait (81 px, hobbits
+  Buttons "+ Quête" and "+ Royaume". Below (430 px): "Héros choisi", then the "Animations
+  oui/non" switch. In the map's bottom right corner, the minimap (gold squares for places,
+  coloured dots for heroes, a gold frame for the view). "Héros choisi": the focused agent's portrait (81 px, hobbits
   60), name in Cinzel Decorative, epithet ("le Gris"), race and class, program, status,
   "Activité : …" and its quest, with "Aller" and "Suivant ».
 - **Map (top right, takes the rest):** a world of 3000 × 640 px in pixel art (one art pixel =
@@ -76,8 +76,8 @@ chosen hero's card.
   lower part of each place's sprite, and the lakes, as boxes grown by 12 px), at each hero's sprite speed (hobbits 70 %). A scene changes only after it has
   been asked for 6 s and held 15 s, or 12 s and 35 s when it means walking elsewhere;
   meditation, tests and the end of work switch at once.
-- **Camera:** starts on the focused hero, follows focus changes, minimap clicks (shared
-  `tdm.goto`) and drags (both axes); `ctrl-alt-1/2/3` (commands `middle-earth.west`,
+- **Camera:** starts on the focused hero, follows focus changes, minimap clicks and drags
+  (both axes); `ctrl-alt-1/2/3` (commands `middle-earth.west`,
   `.centre`, `.est`) jump to the regions.
 - **Chronicle:** joins, quests set out, quests done, calls for aid, foes felled, commits,
   pushes, Nazgûl; 40 kept in the mod's localStorage.
@@ -104,7 +104,7 @@ chosen hero's card.
   `pane.js`, `carte.js` (camera, goals, heroes, frame timer, chronicle, Nazgûl), `monde.js`
   (regions and their places, the buildings, road routing around obstacles, walking legs), `activite.js`
   (activity files, anti-zapping, scenes, foes, dummy, effects), `vie.js` (villagers and
-  animals), `geste.js` (a gesture played frame by frame), `demo.js` and `terminal.js` (the demo), data files `heros-data.js`,
+  animals), `geste.js` (a gesture played frame by frame), `quete.js` (experience and levels, credited from the activity files), `demo.js` and `terminal.js` (the demo), data files `heros-data.js`,
   `creatures-data.js`, `heros-variantes.js`, `terre-data.js`, `village-data.js`, `gestes-data.js`, and `KEYS.json`.
 - **Herdr API:** `agents()`, `spaces()`, `panes()`, `props()`, `shared`/`setShared`,
   `nextCommand()`, `readTextFile`, `home()`, `exec` (once, `sh`, for the language),
