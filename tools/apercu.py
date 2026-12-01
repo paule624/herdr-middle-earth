@@ -23,8 +23,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gifio, pngio  # noqa: E402
 from compagnie import CAST, OUTLINE, draw, hx, shade  # noqa: E402
 import gestes  # noqa: E402
-from gestes import (GX, GY, GW, MINE_SWING, WHITE, bow, figure, line, pick, spade, staff,  # noqa: E402
-                    sword)
+from gestes import (GX, GY, GW, MINE_SWING, WHITE, bow, dither, figure, line, pick, spade,  # noqa: E402
+                    staff, sword)
+from gestes import SPADE_DIG as SAM_DIG, SWORD_FIGHT as ARAGORN_FIGHT  # noqa: E402
 from bestiaire import PEOPLE  # noqa: E402
 import village  # noqa: E402
 
@@ -79,15 +80,6 @@ def disc(cx, cy, r, c):
                 put(x, y, c)
 
 
-BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
-
-
-def dither(x, y, f):
-    """True for a share f of the pixels, in an ordered pattern."""
-    return f > (BAYER[y % 4][x % 4] + 0.5) / 16
-
-
-# ------------------------------------------------------------------ the still world
 SKY = [hx(c) for c in ("#2c4a8c", "#4672b6", "#79a5d6", "#b3d1e4", "#efe0b9", "#f8ca8e", "#f3a970")]
 SKYSET = set(SKY)
 HORIZON = 112
@@ -404,18 +396,7 @@ def dust(x, y, age, seed, n=4):
 
 
 def arrow_flight(a, b, s):
-    """The arrow a share s of its way from a to b, with a streak of speed behind it."""
-    L = math.hypot(b[0] - a[0], b[1] - a[1])
-    d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
-    hx_, hy_ = a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s
-    for k in range(8, 22):
-        x, y = round(hx_ - d[0] * k), round(hy_ - d[1] * k)
-        if (k < 14 or k % 2 == 0) and k < L * s:
-            put(x, y, hx("#f4f6fa") if k < 14 else hx("#d6dde8"))
-    for k in range(0, 8):
-        if k < L * s + 2:
-            put(round(hx_ - d[0] * k), round(hy_ - d[1] * k),
-                hx("#8a6238") if 0 < k < 7 else (hx("#dfe4ec") if k == 0 else WHITE))
+    gestes.arrow_flight(put, a, b, s)
 
 
 def wind(x, t):
@@ -564,16 +545,6 @@ FOE_A, FOE_B = 278, 302    # the foe Aragorn fights, and the next up the road
 FOES = ["orque", "uruk", "orque", "gobelin"]
 
 # per frame: right arm, tool angle, lean, crouch, smear from (the tool's angle one frame earlier)
-SAM_DIG = [(80, 140, 0, 0, None), (110, 100, 0, 0, None), (140, 50, -1, 0, None), (160, 20, -1, 0, None),
-           (165, 15, -1, 0, None), (100, 90, 0, 0, 15), (60, 140, 1, 1, 90), (60, 140, 1, 1, None),
-           (50, 125, 1, 1, None), (55, 110, 1, 0, None), (95, 70, 0, 0, 110), (110, 55, -1, 0, None),
-           (100, 80, 0, 0, None), (85, 120, 0, 0, None), (80, 140, 0, 0, None), (80, 140, 0, 0, None)]
-ARAGORN_FIGHT = [(75, 15, 0, 0, None), (75, 15, 0, 0, None), (120, -20, -1, 0, None), (165, -50, -1, 0, None),
-                 (168, -55, -1, 0, None), (95, 70, 1, 0, -55), (55, 135, 1, 1, 70), (55, 135, 1, 1, None),
-                 (70, 80, 0, 0, None), (75, 30, 0, 0, None), (75, 15, 0, 0, None), (110, -5, -1, 0, None),
-                 (125, -15, -1, 0, None), (125, -15, -1, 0, None), (100, -70, -1, 0, None), (95, -95, -1, 0, None),
-                 (95, -100, -1, 0, None), (90, 60, 1, 0, -100), (80, 110, 1, 1, 60), (80, 110, 1, 1, None),
-                 (75, 60, 0, 0, None), (75, 30, 0, 0, None), (75, 15, 0, 0, None), (75, 15, 0, 0, None)]
 FOE_GUARD = (75, 15, 0, 0, None)
 FOE_REEL = (50, 60, -1, 0, None)
 FOE_ATTACK = {9: (120, -20, -1, 0, None), 10: (160, -50, -1, 0, None), 11: (165, -55, -1, 0, None),

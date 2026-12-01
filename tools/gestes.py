@@ -12,15 +12,21 @@ Run: python3 gestes.py <mod>                          writes art/gestes/<id>/<ge
                                                       and gestes-data.js
      python3 gestes.py <mod> --sheet F <id> <gesture>  writes instead a contact sheet to file F
 
+Gestures: mine (the pick on a block of ore), hache and pelle (a blow from over the head), epee
+(cut, parry, cut), tir (an archer's shot), baton and lumiere (the light raised, a ring of it
+bursting), beche (digging, the clod tossed on a heap), ecrit (Bilbo at his book), guet (a hand
+to the brow at the forest's edge).
+
 Pure Python, no dependencies.
 """
 import json, math, os, random, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import pngio  # noqa: E402
-from compagnie import CAST, TRADE, Fig, S, draw, hx, night, shade  # noqa: E402
+from compagnie import CAST, Fig, S, draw, hx, night, shade  # noqa: E402
 
 WHITE = (255, 255, 255)
+TAU = 2 * math.pi
 
 
 def line(x0, y0, x1, y1):
@@ -279,12 +285,49 @@ def dust(put, x, y, age, seed, n=4):
                     put(xx, yy, hx("#e6dcc2") if age < 3 else hx("#d2c6a8"))
 
 
+def arrow_flight(put, a, b, s):
+    """The arrow a share s of its way from a to b, with a streak of speed behind it."""
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    d = ((b[0] - a[0]) / L, (b[1] - a[1]) / L)
+    hx_, hy_ = a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s
+    for k in range(8, 22):
+        x, y = round(hx_ - d[0] * k), round(hy_ - d[1] * k)
+        if (k < 14 or k % 2 == 0) and k < L * s:
+            put(x, y, hx("#f4f6fa") if k < 14 else hx("#d6dde8"))
+    for k in range(0, 8):
+        if k < L * s + 2:
+            put(round(hx_ - d[0] * k), round(hy_ - d[1] * k),
+                hx("#8a6238") if 0 < k < 7 else (hx("#dfe4ec") if k == 0 else WHITE))
+
+
+BAYER = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]
+
+
+def dither(x, y, f):
+    """True for a share f of the pixels, in an ordered pattern."""
+    return f > (BAYER[y % 4][x % 4] + 0.5) / 16
+
+
+# ------------------------------------------------------------------ the still world
+
+
 # ------------------------------------------------------------------ gestures for the map
 # per frame: right arm, tool angle, left arm, lean, crouch, smear from (the tool's angle one frame earlier)
 MINE_SWING = [(60, 60, 20, 0, 0, None), (95, 30, 60, 0, 0, None), (140, 12, 120, -1, 0, None),
               (152, 2, 150, -1, 0, None), (156, -6, 152, -1, 0, None), (110, 40, 100, 0, 0, -6),
               (80, 95, 30, 1, 1, 40), (80, 95, 30, 1, 1, None), (78, 88, 30, 1, 0, None),
               (70, 76, 30, 0, 0, None), (62, 65, 22, 0, 0, None), (60, 60, 20, 0, 0, None)]
+# the spade and the sword: right arm, tool angle, lean, crouch, smear from
+SPADE_DIG = [(80, 140, 0, 0, None), (110, 100, 0, 0, None), (140, 50, -1, 0, None), (160, 20, -1, 0, None),
+             (165, 15, -1, 0, None), (100, 90, 0, 0, 15), (60, 140, 1, 1, 90), (60, 140, 1, 1, None),
+             (50, 125, 1, 1, None), (55, 110, 1, 0, None), (95, 70, 0, 0, 110), (110, 55, -1, 0, None),
+             (100, 80, 0, 0, None), (85, 120, 0, 0, None), (80, 140, 0, 0, None), (80, 140, 0, 0, None)]
+SWORD_FIGHT = [(75, 15, 0, 0, None), (75, 15, 0, 0, None), (120, -20, -1, 0, None), (165, -50, -1, 0, None),
+               (168, -55, -1, 0, None), (95, 70, 1, 0, -55), (55, 135, 1, 1, 70), (55, 135, 1, 1, None),
+               (70, 80, 0, 0, None), (75, 30, 0, 0, None), (75, 15, 0, 0, None), (110, -5, -1, 0, None),
+               (125, -15, -1, 0, None), (125, -15, -1, 0, None), (100, -70, -1, 0, None), (95, -95, -1, 0, None),
+               (95, -100, -1, 0, None), (90, 60, 1, 0, -100), (80, 110, 1, 1, 60), (80, 110, 1, 1, None),
+               (75, 60, 0, 0, None), (75, 30, 0, 0, None), (75, 15, 0, 0, None), (75, 15, 0, 0, None)]
 
 OX, OY, SW, SH = 10, 8, 84, 56            # a strip frame: the rig's grid sits at (OX, OY) in it
 FEET = (OX + GX + 12, OY + GY + 22)        # the figure's feet point (column 12, row 22 of its own grid)
@@ -367,9 +410,264 @@ def mine(spec, k):
     return T, foot
 
 
-# gesture name -> (frames, frames per second, frame k of a character); a hero plays the gesture of
-# its trade (compagnie.py) once it stands at its work
-GESTURES = {"mine": (24, 10, mine)}
+def axe(th, head, haft, smear=None, n=7):
+    def f(F, hand, ctx):
+        d = dirv(th)
+        pv = (-d[1], d[0])                       # the side the swing goes to: the edge leads
+        if smear is not None:
+            fan(F, hand, smear, th, n - 2, n + 2)
+        for x, y in line(*along(hand, d, -2), *along(hand, d, n)):
+            F.px(x, y, hx(haft))
+        for k in range(n - 3, n + 1):
+            for j in range(1, 4 if n - 3 < k < n else 3):
+                c = along(hand, d, k)
+                F.px(round(c[0] + pv[0] * j), round(c[1] + pv[1] * j), shade(hx(head), 1.18) if j >= 2 else hx(head))
+        tip = along(hand, d, n - 1)
+        return {"tip": (round(tip[0] + pv[0] * 3), round(tip[1] + pv[1] * 3))}
+    return f
+
+
+def orb(level):
+    """The light an elf holds: a star over the open hand, brighter with `level`."""
+    def f(F, hand, ctx):
+        gem = (hand[0], hand[1] - 2)
+        rays = [(1, 0), (-1, 0), (0, -1), (0, 1)]
+        if level >= 1:
+            rays += [(2, 0), (-2, 0), (0, -2), (1, -1), (-1, -1), (1, 1), (-1, 1)]
+        if level >= 2:
+            rays += [(3, 0), (-3, 0), (0, -3), (0, 2), (2, -2), (-2, -2)]
+        if level >= 3:
+            rays += [(4, 0), (-4, 0), (0, -4), (0, -5), (2, 2), (-2, 2), (3, -3), (-3, -3)]
+        for dx, dy in rays:
+            x, y = gem[0] + dx, gem[1] + dy
+            if 0 <= x < F.w and 0 <= y < F.h and F.g[y][x] is None:
+                F.px(x, y, hx("#cfeaff") if abs(dx) + abs(dy) < 3 else hx("#9fd0ff"), glow=True)
+        F.px(gem[0], gem[1], WHITE, glow=True)
+        return {"tip": gem}
+    return f
+
+
+def _puts(T):
+    def lit(x, y, col):
+        T.px(x, y, col, glow=True)
+
+    def matt(x, y, col):
+        T.px(x, y, col)
+    return lit, matt
+
+
+def _on(F):
+    T = Fig(SW, SH)
+    paste(T, F, OX, OY)
+    return T
+
+
+def _pt(p):
+    return p[0] + OX, p[1] + OY
+
+
+def chop(spec, k, tool):
+    """A two-handed blow brought down from over the head (the miners' swing, with what `tool`
+    makes of an angle and a smear): the axe in a fight, Sam's spade when it comes to that."""
+    c, swing = k % 12, k // 12
+    a, th, al, lean, crouch, smear = MINE_SWING[c]
+    F, _ = figure(spec, lean=lean, crouch=crouch, arm=("a", a), arm_l=("a", al), item=tool(th, smear), blink=c in (6, 7))
+    _, m = figure(spec, lean=1, crouch=1, arm=("a", 80), arm_l=("a", 40), item=tool(95, None))
+    tip = _pt(m["tip"])
+    age = (c - 6) % 12
+    T = _on(F)
+    lit, matt = _puts(T)
+    if age == 0:
+        star(lit, tip[0], tip[1], 3)
+    if age <= 5:
+        sparks(lit, tip[0], tip[1], age, 520 + swing, n=8, arc=(-math.pi * 0.95, math.pi * 0.15), speed=2.4)
+    if 1 <= age <= 3:
+        dust(matt, tip[0] + 1, FEET[1], age - 1, 23, n=3)
+    return T, None
+
+
+def hache(spec, k):
+    _kind, head, haft = spec["item"]
+    return chop(spec, k, lambda th, smear: axe(th, head, haft, smear))
+
+
+def pelle(spec, k):
+    return chop(spec, k, lambda th, smear: spade(th, smear))
+
+
+def epee(spec, k):
+    """Sword work on a 24-frame bar: a cut that lands (5), a parry, steel on steel (12), a second
+    blow from the other side (17), back on guard."""
+    c = k % 24
+    blade, hilt = spec["item"][1:3] if spec["item"][0] == "sword" else ("#dfe8f4", "#6b4a2a")     # Bilbo draws Sting
+    n = 7 if spec["body"] == "hobbit" else 10
+
+    def pose(row, blink=False):
+        a, th, lean, crouch, smear = row
+        return figure(spec, lean=lean, crouch=crouch, arm=("a", a), blink=blink, item=sword(th, blade, hilt, n=n, smear=smear))
+
+    F, _ = pose(SWORD_FIGHT[c], blink=c in (22, 23))
+    T = _on(F)
+    lit, matt = _puts(T)
+    for c0, land in ((5, 6), (17, 18)):                          # the two blows: where the blade ends
+        age = c - c0
+        if not 0 <= age <= 5:
+            continue
+        tip = _pt(pose(SWORD_FIGHT[land])[1]["tip"])
+        if age == 0:
+            star(lit, tip[0], tip[1] - 2, 3)
+        sparks(lit, tip[0], tip[1] - 2, age, 100 + c0, n=7, arc=(-math.pi * 0.9, math.pi * 0.2))
+        if 1 <= age <= 3:
+            dust(matt, tip[0] + 2, FEET[1], age - 1, 11, n=3)
+    if c in (12, 13):                                            # blade on blade
+        m = pose(SWORD_FIGHT[12])[1]
+        d = dirv(SWORD_FIGHT[12][1])
+        x, y = _pt(along(m["hand"], d, n - 3))
+        star(lit, x + 2, y, 2 if c == 12 else 1)
+        sparks(lit, x + 2, y, c - 12, 40, n=5, speed=2.0, cols=("#ffffff", "#ffe08a"))
+    return T, None
+
+
+# the bow, held level: bow arm, aim, pull on the string, arrow on it, left arm, lean
+BOW_SHOT = [(40, 150, 0, False, None, 0), (40, 150, 0, False, ("a", 150), 0), (40, 150, 0, False, ("a", 165), 0),
+            (70, 112, 0, True, ("mark", "nock"), 0), (90, 90, 1, True, ("mark", "nock"), 0),
+            (90, 90, 3, True, ("mark", "nock"), -1), (90, 90, 5, True, ("mark", "nock"), -1),
+            (90, 90, 5, True, ("mark", "nock"), -1), (90, 90, 0, False, ("to", 3, 1), -1),
+            (90, 90, 0, False, ("to", 1, 3), 0), (90, 90, 0, False, None, 0), (90, 90, 0, False, None, 0),
+            (90, 90, 0, False, None, 0), (90, 90, 0, False, None, 0), (78, 105, 0, False, None, 0),
+            (66, 120, 0, False, None, 0), (53, 135, 0, False, None, 0), (40, 150, 0, False, None, 0)] + \
+           [(40, 150, 0, False, None, 0)] * 6
+MARK = (FEET[0] + 27, FEET[1] - 8)      # where an archer's arrow lands: in its target, which stands 84 px away
+
+
+def tir(spec, k):
+    """An archer's shot: nock, raise, draw (the arrowhead glints), loose; the arrow flies and
+    stands in its mark."""
+    c = k % 24
+    a, aim, pull, nocked, arm_l, lean = BOW_SHOT[c]
+    F, m = figure(spec, lean=lean, arm=("a", a), arm_l=arm_l, item=bow(aim, pull, nocked), blink=c in (20, 21),
+                  crouch=(c // 3) % 2 if c >= 18 else 0)
+    T = _on(F)
+    lit, matt = _puts(T)
+    front = _pt(figure(spec, lean=-1, arm=("a", 90), item=bow(90, 0, False))[1]["front"])
+    if c == 7:
+        g = _pt(m["front"])
+        star(lit, g[0] + 7, g[1], 1)
+    if 8 <= c <= 10:                                             # in flight: head, shaft, fletching, a streak of speed
+        x = round(front[0] + (MARK[0] - front[0]) * (0.3, 0.62, 0.92)[c - 8])
+        y = round(front[1] + (MARK[1] - front[1]) * (0.3, 0.62, 0.92)[c - 8])
+        for i, col in enumerate(("#dfe4ec", "#8a6238", "#8a6238", "#8a6238", "#8a6238", "#ffffff", "#f4f6fa", "#f4f6fa", "#d6dde8")):
+            if x - i > front[0] - 2:
+                (lit if i >= 6 else matt)(x - i, y, hx(col))
+    if 11 <= c <= 19:                                            # it stands in the mark, quivering at first
+        dy = (0, -1, 0, 0, 0, 0, 0, 0, 0)[c - 11]
+        for i in range(6):
+            T.px(MARK[0] - i, MARK[1] + (dy if i > 2 else 0), hx("#8a6238") if 0 < i < 5 else (WHITE if i >= 5 else hx("#dfe4ec")))
+        if c == 11:
+            star(lit, MARK[0], MARK[1], 2)
+        if c <= 14:
+            sparks(matt, MARK[0], MARK[1], c - 11, 61, n=4, speed=1.4, cols=("#e8dcc0", "#c8b890"))
+    return T, None
+
+
+RAISE = [0, 0.35, 0.75, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0.8, 0.5, 0.2, 0]
+
+
+def cast(spec, k, held):
+    """A wizard's or an elf's working, 32 frames: the light breathes in the hand, then the arm
+    goes up and it bursts in a ring that spreads and thins out."""
+    j = k - 16
+    up = RAISE[j] if j >= 0 else 0
+    level = 3 if 3 <= j < 12 else (0, 1, 2, 1)[(k // 4) % 4]
+    F, m = figure(spec, crouch=0 if up else (k // 8) % 2, arm=("a", 35 + 115 * up), blink=k in (9, 10), item=held(level))
+    T = _on(F)
+    lit, _matt = _puts(T)
+    if 3 <= j < 12:
+        gx, gy = _pt(m["tip"])
+        rad = 3 + 2.1 * (j - 3)
+        for i in range(120):
+            a = TAU * i / 120
+            x, y = round(gx + rad * math.cos(a)), round(gy + rad * 0.9 * math.sin(a))
+            if dither(x, y, 1 - (j - 3) / 10) and 0 <= x < T.w and 0 <= y < T.h and T.g[y][x] is None:
+                lit(x, y, hx("#fff6d0") if j < 7 else hx("#cfeaff"))
+        if j == 3:
+            star(lit, gx, gy, 4)
+    return T, None
+
+
+def baton(spec, k):
+    return cast(spec, k, lambda level: staff(0, level))
+
+
+def lumiere(spec, k):
+    return cast(spec, k, orb)
+
+
+HEAP = (FEET[0] + 22, FEET[1])
+
+
+def beche(spec, k):
+    """Digging, 16 frames: lift the spade, drive it in, lever, toss the clod on the heap, wipe the brow."""
+    c = k % 16
+    a, th, lean, crouch, smear = SPADE_DIG[c]
+    arm_l = ("a", 150, 5) if c in (14, 15) else None
+    F, _ = figure(spec, lean=lean, crouch=crouch, arm=("a", a), arm_l=arm_l, item=spade(th, smear), blink=c in (14, 15))
+    dig = _pt(figure(spec, lean=1, crouch=1, arm=("a", 60), item=spade(140))[1]["tip"])
+    toss = _pt(figure(spec, arm=("a", 95), item=spade(70))[1]["tip"])
+    T = Fig(SW, SH)
+    H = Fig(SW, SH)                                              # the heap the clods land on
+    for dx, dy, col in ((-3, 0, "#5e3e22"), (-2, 0, "#684624"), (-1, 0, "#7a5430"), (0, 0, "#684624"), (1, 0, "#5e3e22"), (2, 0, "#684624"),
+                        (3, 0, "#5e3e22"), (-2, -1, "#7a5430"), (-1, -1, "#8a6238"), (0, -1, "#7a5430"), (1, -1, "#684624"), (2, -1, "#5e3e22"),
+                        (-1, -2, "#8a6238"), (0, -2, "#7a5430"), (1, -2, "#684624")):
+        H.px(HEAP[0] + dx, HEAP[1] + dy, hx(col))
+    H.outline()
+    paste(T, H, 0, 0)
+    paste(T, F, OX, OY)
+    lit, matt = _puts(T)
+    if 6 <= c <= 10:
+        sparks(matt, dig[0], FEET[1] - 1, c - 6, 300, n=7, speed=1.6, grav=0.35, cols=("#7a5430", "#5e3e22"), floor=FEET[1])
+    if 10 <= c <= 14:                                            # the clod flies to the heap
+        s = (c - 10) / 4
+        x = round(toss[0] + (HEAP[0] - toss[0]) * s)
+        y = round(toss[1] + (HEAP[1] - 3 - toss[1]) * s - 9 * s * (1 - s))
+        matt(x, y, hx("#684624")); matt(x + 1, y, hx("#7a5430")); matt(x, y - 1, hx("#7a5430"))
+    if c in (14, 15):
+        dust(matt, HEAP[0], HEAP[1] - 3, c - 14, 77, n=3)
+    return T, (HEAP[0] - 4, HEAP[0] + 5)
+
+
+def ecrit(spec, k):
+    """Bilbo at his book, 16 frames: the quill scratches along, stops, he thinks, eyes shut."""
+    c = k % 16
+    writing = c < 10 and c % 4 < 2
+    F, _ = figure(spec, pose="work-b" if writing else "work-a", crouch=1 if 10 <= c < 13 else 0, blink=c in (12, 13, 14))
+    return _on(F), None
+
+
+def guet(spec, k):
+    """Scouting, 16 slow frames: a hand to the brow to look far, a breath, a blink."""
+    c = k % 16
+    look = ("a", 150, 5) if 3 <= c <= 9 else ("a", 110, 4) if c in (2, 10) else None
+    F, _ = figure(spec, lean=1 if 4 <= c <= 8 else 0, crouch=1 if c in (12, 13) else 0, arm_l=look, blink=c in (0, 14))
+    return _on(F), None
+
+
+# gesture name -> (frames, frames per second, frame k of a character)
+GESTURES = {"mine": (24, 10, mine), "hache": (12, 10, hache), "pelle": (12, 10, pelle), "epee": (24, 10, epee),
+            "tir": (24, 10, tir), "baton": (32, 10, baton), "lumiere": (32, 10, lumiere), "beche": (16, 10, beche),
+            "ecrit": (16, 6, ecrit), "guet": (16, 4, guet)}
+# what a hero plays once it stands at its work, by what it holds: scene (activite.js) -> gesture
+PLAYS = {
+    "sword": {"chasse": "epee", "combat": "epee", "test": "epee"},
+    "bow": {"chasse": "tir", "combat": "tir", "test": "tir"},
+    "axe": {"mine": "mine", "combat": "hache", "test": "hache"},
+    "staff": {"palantir": "baton", "champ": "baton", "combat": "baton", "test": "baton"},
+    "light": {"palantir": "lumiere", "combat": "lumiere", "test": "lumiere"},
+    "spade": {"champ": "beche", "combat": "pelle", "test": "pelle"},
+    "book": {"palantir": "ecrit", "combat": "epee", "test": "epee"},
+}
+for _plays in PLAYS.values():
+    _plays["foret"] = "guet"            # reading and searching: everyone scouts the forest's edge
 
 
 def strip(spec, name):
@@ -418,24 +716,28 @@ def main(mod):
     out = os.path.join(mod, "art", "gestes")
     data, files = {}, 0
     for cid, spec in CAST.items():
-        name = TRADE[cid]
-        if name not in GESTURES:
-            continue
-        n, fps, _fn = GESTURES[name]
-        frames, box, foot = strip(spec, name)
+        plays = PLAYS.get(spec["item"][0], {})
         d = os.path.join(out, cid)
-        os.makedirs(d, exist_ok=True)
-        for k, T in enumerate(frames):
-            for dark in (False, True):
-                save(T, box, os.path.join(d, f"{name}-{k}{'-n' if dark else ''}.png"), dark)
-                files += 1
-        x0, y0, x1, y1 = box
-        data[cid] = {name: {"n": n, "fps": fps, "w": (x1 - x0 + 1) * PX, "h": (y1 - y0 + 1) * PX,
-                            "ax": (FEET[0] - x0) * PX, "ay": (FEET[1] + 1 - y0) * PX + 1,
-                            "foot": [(foot[0] - FEET[0]) * PX, (foot[1] - FEET[0]) * PX]}}
+        made = {}
+        for name in sorted(set(plays.values())):
+            n, fps, _fn = GESTURES[name]
+            frames, box, foot = strip(spec, name)
+            os.makedirs(d, exist_ok=True)
+            for k, T in enumerate(frames):
+                for dark in (False, True):
+                    save(T, box, os.path.join(d, f"{name}-{k}{'-n' if dark else ''}.png"), dark)
+                    files += 1
+            x0, y0, x1, y1 = box
+            made[name] = {"name": name, "n": n, "fps": fps, "w": (x1 - x0 + 1) * PX, "h": (y1 - y0 + 1) * PX,
+                          "ax": (FEET[0] - x0) * PX, "ay": (FEET[1] + 1 - y0) * PX + 1}
+            if foot:
+                made[name]["foot"] = [(foot[0] - FEET[0]) * PX, (foot[1] - FEET[0]) * PX]
+        if plays:
+            data[cid] = {scene: made[name] for scene, name in plays.items()}
     with open(os.path.join(mod, "gestes-data.js"), "w") as f:
         f.write("// Generated by tools/gestes.py: the gestures animated frame by frame (art/gestes/<id>/<gesture>-<k>.png).\n")
-        f.write("// n frames at fps; w, h the frame on screen, ax, ay its feet point, foot the span of what is struck.\n")
+        f.write("// Per hero and scene: frames <name>-<k>, n of them at fps; w, h the frame on screen, ax, ay its feet\n")
+        f.write("// point, foot the span of what stands beside the hero (the ore, the heap).\n")
         f.write(f"export const GESTES = {json.dumps(data)};\n")
     print("gestures written:", len(data), "characters,", files, "frames")
 
