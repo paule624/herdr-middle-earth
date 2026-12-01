@@ -19,11 +19,12 @@
 
 import { div, image } from "gpui-kit";
 import { home, readTextFile } from "herdr";
-import { P, TITRE, ART, hash } from "./kit.js";
+import { P, TITRE, ART, hash, heroOf } from "./kit.js";
 import { CREATURES } from "./bestiaire-data.js";
 import { GESTES } from "./gestes-data.js";
 import { t as tr } from "./i18n.js";
 import { demoActivity } from "./demo.js";
+import { Quete } from "./quete.js";
 
 /**
  * What the hook writes for a terminal (~/.local/state/middle-earth/<terminal>.json).
@@ -89,6 +90,9 @@ export class Activites {
     this.hits = new Map();
     this.timer = null;
     this.busy = false;
+    this.quete = new Quete();         // experience and levels, credited as the files are read
+    this.late = new Set();            // terminals that were working at the last reading
+    this.caught = false;              // the ledger was read once since the map came up
   }
 
   scene(addr) { return this.off ? null : this.scenes.get(addr)?.scene ?? null; }
@@ -98,7 +102,9 @@ export class Activites {
   watch(cx, list, off) {
     this.list = list;
     this.off = off;
-    const need = !off && list.some((u) => u.a.status === "working" || this.scenes.has(u.a.address));
+    // the quest's ledger is read even with the animations off, and once when the map comes up
+    const need = !this.caught || list.some((u) => u.a.status === "working" || this.late.has(u.a.address))
+      || (!off && list.some((u) => this.scenes.has(u.a.address) || this.quete.up(u.a.address)));
     if (need && !this.timer) this.timer = cx.timer.every(POLL, (cx) => this.poll(cx));
     else if (!need && this.timer) { this.timer.cancel(); this.timer = null; }
   }
@@ -110,12 +116,30 @@ export class Activites {
     try {
       const now = Date.now();
       const dir = `${home()}/.local/state/middle-earth`;
+      const read = async (a) => { try { return JSON.parse((await readTextFile(`${dir}/${a.address}.json`)) ?? "null"); } catch { return null; } };
+      this.quete.begin();
+      let book = null;
+      try { book = JSON.parse((await readTextFile(`${dir}/quete.json`)) ?? "null"); } catch { book = null; }
+      if (book && typeof book === "object") {
+        const ids = new Map((this.list ?? []).map((u) => [u.a.address, u.h.id]));
+        this.quete.ledger(book, (addr) => ids.get(addr) ?? null, (addr) => heroOf(addr).id);
+      }
+      const booked = this.quete.booked;
+      this.caught = true;
       for (const u of this.list ?? []) {
         const a = u.a;
-        if (a.status !== "working") { changed = this.apply(u, null, now) || changed; continue; }
+        if (a.status !== "working") {
+          // one last reading once the work stops: its final blows, its commit, its push
+          if (this.late.delete(a.address) && !booked) this.quete.read(a.address, u.h.id, await read(a));
+          if (!this.off) changed = this.apply(u, null, now) || changed;
+          continue;
+        }
+        if (!a.address.startsWith("demo-")) this.late.add(a.address);
+        if (this.off && booked) continue;                        // animations off: the ledger alone
         let s = null;
         if (a.address.startsWith("demo-")) s = demoActivity(a.address, now);
-        else try { s = JSON.parse((await readTextFile(`${dir}/${a.address}.json`)) ?? "null"); } catch { s = null; }
+        else { s = await read(a); if (!booked) this.quete.read(a.address, u.h.id, s); }
+        if (this.off) continue;
         if (JSON.stringify(this.files.get(a.address)) !== JSON.stringify(s)) { this.files.set(a.address, s); changed = true; }
         changed = this.apply(u, s, now) || changed;
       }
@@ -125,6 +149,12 @@ export class Activites {
         if (h && h.flash !== flash) { h.flash = flash; changed = true; }
       }
       const alive = new Set((this.list ?? []).map((u) => u.a.address));
+      for (const u of this.list ?? []) {                         // the foes that just fell
+        const h = this.hits.get(u.a.address);
+        for (const f of h?.felled ?? []) if (!f.paid) { f.paid = true; this.quete.gain(u.a.address, u.h.id, f.species === "troll" ? "troll" : "abattu"); }
+      }
+      changed = this.quete.end(alive) || changed;
+      for (const k of [...this.late]) if (!alive.has(k)) this.late.delete(k);
       for (const k of [...this.scenes.keys()]) if (!alive.has(k)) { this.scenes.delete(k); changed = true; }
       for (const h of this.hits.values()) {
         const n = h.felled.length;
