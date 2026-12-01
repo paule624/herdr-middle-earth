@@ -3,9 +3,9 @@
 
 Dawn over the Shire: Bag End under the party tree, the road winding to the Misty Mountains where
 the beacons catch one after another, the white city far away. In front, the Fellowship at work as
-on the layout's map: Bilbo smokes on his doorstep, Sam digs his garden, Frodo holds Sting, Gandalf
-raises his staff, Gimli mines a crag, Legolas shoots from its top and Aragorn fights the orcs that
-come up the road. Every gesture is animated frame by frame: wind-up, smear, impact, sparks, recoil.
+on the layout's map: Bilbo smokes on his doorstep, Sam digs his garden and pulls a carrot from it,
+Pippin splits logs by the grove, Frodo holds Sting, Gandalf raises his staff, Gimli mines a crag,
+Legolas shoots from its top and Aragorn fights the orcs that come up the road. Every gesture is animated frame by frame: wind-up, smear, impact, sparks, recoil.
 
 Run: python3 apercu.py <repo>            writes banner.gif (960 x 480, a 96-frame loop) and
                                          banner.png (1280 x 640, one frame, a GitHub social preview)
@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import gifio, pngio  # noqa: E402
 from compagnie import CAST, OUTLINE, draw, hx, shade  # noqa: E402
 import gestes  # noqa: E402
-from gestes import (GX, GY, GW, MINE_SWING, WHITE, bow, dither, figure, line, pick, spade,  # noqa: E402
+from gestes import (GX, GY, GW, MINE_SWING, OX, OY, WHITE, bow, dither, figure, line, pick, spade,  # noqa: E402
                     staff, sword)
 from gestes import SPADE_DIG as SAM_DIG, SWORD_FIGHT as ARAGORN_FIGHT  # noqa: E402
 from bestiaire import PEOPLE  # noqa: E402
@@ -370,6 +370,11 @@ def place(F, cx, feet_y, flip=False, white=False, keep=None):
     blit(F.g, cx - 12 - GX, feet_y - 22 - GY, flip, white, keep)
 
 
+def tile(T, cx, feet_y):
+    """A whole strip frame of a gesture (the figure and what it works on), the figure's feet at cx, feet_y."""
+    blit(T.g, cx - 12 - GX - OX, feet_y - 22 - GY - OY)
+
+
 def at(pt, cx, feet_y, flip=False):
     """A rig point in the world."""
     return cx - 12 - GX + (GW - 1 - pt[0] if flip else pt[0]), feet_y - 22 - GY + pt[1]
@@ -541,6 +546,7 @@ def front(t):
 # ------------------------------------------------------------------ the Fellowship at work
 ROAD = 149                 # where feet stand on the road
 BILBO, SAM, FRODO, GANDALF, GIMLI, LEGOLAS, ARAGORN = (79, 144), (99, 142), (141, 148), (160, 149), (186, 147), (223, 117), (254, 149)
+PIPPIN = (133, 123)        # up on the grass, by the grove
 FOE_A, FOE_B = 278, 302    # the foe Aragorn fights, and the next up the road
 FOES = ["orque", "uruk", "orque", "gobelin"]
 
@@ -622,24 +628,34 @@ def fellowship(t):
                 if age < 20 or dither(x, y, 1 - (age - 20) / 13):
                     late.append((x, y, hx("#f4efe6") if y <= ry else hx("#d9d2c6")))
 
-    # ---- Sam digs: lift, drive the spade in, lever, toss the earth
+    # ---- Pippin splits logs by the hedge: the axe down on the log, its halves falling, a new one set up
+    shadow(PIPPIN[0], PIPPIN[1], 5)
+    tile(gestes.bois(CAST["pippin"], t)[0], *PIPPIN)
+
+    # ---- Sam in his garden, a dig then a carrot: lift, drive the spade in, lever, toss the earth;
+    # bend to the row, pull, hold it up, toss it in the basket
     c = t % 16
-    a, th, lean, crouch, smear = SAM_DIG[c]
-    arm_l = ("a", 150, 5) if c in (14, 15) else None            # wiping his brow between two digs
-    F, m = figure(CAST["sam"], lean=lean, crouch=crouch, arm=("a", a), arm_l=arm_l, item=spade(th, smear),
-                  blink=c in (14, 15))
+    dig = (t // 16) % 2 == 0
     shadow(SAM[0], SAM[1], 5)
-    place(F, *SAM)
-    if 6 <= c <= 10:
+    if not dig:
+        tile(gestes.cueille(CAST["sam"], c)[0], *SAM)
+    else:
+        tile(gestes.harvest_ground(CAST["sam"])[0], *SAM)
+        a, th, lean, crouch, smear = SAM_DIG[c]
+        arm_l = ("a", 150, 5) if c in (14, 15) else None        # wiping his brow before he bends to the row
+        F, m = figure(CAST["sam"], lean=lean, crouch=crouch, arm=("a", a), arm_l=arm_l, item=spade(th, smear),
+                      blink=c in (14, 15))
+        place(F, *SAM)
+    if dig and 6 <= c <= 10:
         late.append(("sparks", DIG[0], DIG[1], c - 6, 300 + t // 16, dict(n=7, speed=1.6, grav=0.35,
                      cols=("#7a5430", "#5e3e22"), floor=SAM[1])))
-    if 10 <= c <= 14:                                            # the clod flies to the heap
+    if dig and 10 <= c <= 14:                                    # the clod flies to the heap
         s = (c - 10) / 4
         x = TOSS[0] + (HEAP[0] - TOSS[0]) * s
         y = TOSS[1] + (HEAP[1] - TOSS[1]) * s - 14 * s * (1 - s)
         late += [(round(x), round(y), hx("#684624")), (round(x) + 1, round(y), hx("#7a5430")),
                  (round(x), round(y) - 1, hx("#7a5430"))]
-    if c in (14, 15):
+    if dig and c in (14, 15):
         late.append(("dust", HEAP[0], HEAP[1], c - 14, 77))
 
     # ---- Frodo, Sting drawn: it shines blue when orcs are near
