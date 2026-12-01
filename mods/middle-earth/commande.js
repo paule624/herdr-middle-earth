@@ -1,52 +1,28 @@
-// The command panel, under the realms: the minimap (click to travel; the gold frame is what the
-// map shows), the Animations switch, and the chosen hero (the focused agent) with Go and Next.
+// The command panel, under the realms: the Animations switch and the chosen hero (the focused
+// agent): its card, its level and deeds in the quest (quete.js), Go and Next, and the choice of
+// which member of the Fellowship it is.
 
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { run, shared, setShared, settings, agents } from "herdr";
-import { P, ART, TITRE, DECO, txt, title, fleuron, portrait, gem, TONE, heroOf, lesAgents, agir, zoom, heroKind } from "./kit.js";
-import { WORLD } from "./terre-data.js";
+import { shared, setShared } from "herdr";
+import { P, ART, TITRE, DECO, txt, title, fleuron, portrait, gem, TONE, heroOf, heroAt, setHero, CAST_SIZE, lesAgents, agir, zoom, heroKind } from "./kit.js";
 import { animOn } from "./carte.js";
-import { BUILDINGS } from "./monde.js";
-import { VILLAGE } from "./village-data.js";
 import { t } from "./i18n.js";
+import { fiche, niveau } from "./quete.js";
+import { isDemo } from "./demo.js";
+import { CREATURES } from "./bestiaire-data.js";
 
 export default class Commande {
-  init() { this.w = 240; }
+  init() { this.w = 240; this.pick = false; }
 
   render() {
-    const mw = Math.max(120, this.w - 28);
-    const k = mw / WORLD.w;
-    const mh = Math.round(WORLD.h * k);
     const pos = /** @type {Record<string, [number, number, string]>} */ (shared("tdm.pos") ?? {});
     const units = lesAgents().filter((a) => pos[a.address]).map((a) => ({
       a, h: heroOf(a.address, a.program, a.app), pos: { x: pos[a.address][0], y: pos[a.address][1] }, doing: pos[a.address][2],
     }));
-    const view = /** @type {{ x: number, y: number, w: number, h: number } | null} */ (shared("tdm.view"));
     const fa = lesAgents().find((a) => a.focused);
     const sel = units.find((u) => u.a.focused) ?? (fa ? { a: fa, h: heroOf(fa.address, fa.program, fa.app), doing: fa.status } : null);
     const on = animOn();
-
-    const minimap = div().id("minicarte").relative().w(mw).h(mh).flex_none().cursor_pointer()
-      .border(1).border_color(P.goldLo)
-      .on_mouse_down("left", (e, cx) => {
-        cx.stop_propagation();
-        const z = zoom();
-        const lx = (e.local_position?.x ?? 0) / z, ly = (e.local_position?.y ?? 0) / z;
-        setShared("tdm.goto", { x: lx / k, y: ly / k, at: Date.now() });
-      })
-      .child(image(`${ART}/terre/minicarte.png`).absolute().left(0).top(0).w(mw).h(mh))
-      .children(BUILDINGS.filter((b) => !["puits", "panneau", "etal1", "etal2"].includes(b.k)).map((b) => {
-        const [bw, bh] = VILLAGE[b.k];
-        return div().absolute().left(Math.round((b.x + bw / 2) * k) - 2).top(Math.round((b.y - bh / 3) * k) - 2)
-          .w(5).h(5).bg(P.goldHi).border(1).border_color(P.leatherLo);
-      }))
-      .children(units.map((u) => div().absolute().left(Math.round(u.pos.x * k) - 2).top(Math.round(u.pos.y * k) - 4)
-        .w(5).h(5).rounded(3).bg(TONE[u.a.status] ?? P.dim).border(1).border_color(u.a.focused ? P.goldHi : "#000000aa")))
-      .when(Boolean(view), (el) => el.child(div().absolute()
-        .left(Math.round(view.x * k)).top(Math.round(view.y * k))
-        .w(Math.min(mw, Math.round(view.w * k))).h(Math.min(mh, Math.round(view.h * k)))
-        .border(1).border_color(P.goldHi)));
 
     const toggle = h_flex().id("animations").flex_none().h(26).px(10).gap(7).items_center().justify_center().cursor_pointer().rounded(3)
       .bg(P.parchHi).border(1).border_color(P.parchEdge).hover((s) => s.border_color(P.gold))
@@ -61,12 +37,51 @@ export default class Commande {
       .on_click(fn)
       .child(div().font_family(TITRE).font_weight(700).text_size(13).text_color(P.cream).child(label));
 
+    // the choice of the character: every member of the Fellowship with its level; one already
+    // played by another agent changes places with this one
+    const picker = (a, h) => {
+      const all = lesAgents().map((x) => heroOf(x.address, x.program, x.app).id);
+      const cell = (i) => {
+        const c = heroAt(i), lv = niveau(fiche(c.id).xp), mine = c.id === h.id;
+        return v_flex().id(`choix-${i}`).w(34).items_center().py(2).rounded(3).cursor_pointer()
+          .border(1).border_color(mine ? P.gold : "#00000000").bg(mine ? "#e2cc9a" : "#00000000")
+          .hover((s) => s.bg("#e2cc9a"))
+          .tooltip(`${c.name} ${c.epithet} · ${t("ranks")[lv.rang]}, ${t("lvl")} ${lv.n}${!mine && all.includes(c.id) ? ` · ${t("swap")}` : ""}`)
+          .on_click((_e, cx) => { setHero(a.address, i); this.pick = false; cx.notify(); })
+          .child(portrait(c, 30))
+          .child(txt(String(lv.n), 10, mine ? P.ink : P.inkFaint, 800));
+      };
+      return v_flex().gap(6)
+        .child(h_flex().flex_wrap().gap(1).justify_center().children(Array.from({ length: CAST_SIZE }, (_, i) => cell(i))))
+        .child(h_flex().child(btn("annuler", t("cancel"), (_e, cx) => { this.pick = false; cx.notify(); })));
+    };
+
     const card = !sel ? v_flex().flex_1().items_center().justify_center().child(txt(t("noneChosen"), 13, P.inkFaint, 700)) : (() => {
       const { a, h } = sel;
       const st = a.status;
+      if (this.pick && !isDemo()) return picker(a, h);
+      // the quest (quete.js): level, rank, experience towards the next level, deeds
+      const f = fiche(h.id, isDemo()), lv = niveau(f.xp);
+      const badge = CREATURES._effets[`rang-${lv.rang}`];
+      const deed = (k) => h_flex().w_full().justify_between().gap(6)
+        .child(txt(t("deeds")[k], 12, P.inkSoft, 700).truncate())
+        .child(txt(String(f[k]), 12, P.ink, 800).flex_none());
+      const quest = v_flex().id("fiche").gap(5).px(8).py(6).rounded(2).bg(P.parchHi).border(1).border_color(P.parchEdge).tooltip(t("deedsTip"))
+        .child(h_flex().gap(6).items_center()
+          .when(Boolean(badge), (el) => el.child(image(`${ART}/effets/rang-${lv.rang}.png`).flex_none().w(Math.round(badge.w * 2 / 3)).h(Math.round(badge.h * 2 / 3))))
+          .child(div().font_family(TITRE).font_weight(700).text_size(13).text_color(P.ink).child(`${t("level")} ${lv.n}`))
+          .child(txt(`· ${t("ranks")[lv.rang]}`, 12, P.inkSoft, 800).flex_1().truncate()))
+        .child(div().relative().h(9).rounded(2).bg(P.leather).border(1).border_color(P.goldLo).overflow_hidden()
+          .child(div().absolute().left(0).top(0).bottom(0).w(`${Math.round((100 * lv.into) / lv.need)}%`).bg(P.gold)))
+        .child(txt(`${lv.into} / ${lv.need} ${t("xp")}`, 11, P.inkFaint, 700))
+        .child(h_flex().gap(12).items_start()
+          .child(v_flex().flex_1().min_w(0).gap(1).children(["coups", "taches", "abattus"].map(deed)))
+          .child(v_flex().flex_1().min_w(0).gap(1).children(["essais", "commits", "pushs"].map(deed))));
       return v_flex().gap(8)
         .child(h_flex().gap(10).items_start()
-          .child(div().flex_none().p(4).rounded(3).bg(P.leather).border(2).border_color(P.goldLo)
+          .child(div().id("portrait").flex_none().p(4).rounded(3).bg(P.leather).border(2).border_color(P.goldLo)
+            .when(!isDemo(), (el) => el.cursor_pointer().hover((s) => s.border_color(P.goldHi)).tooltip(t("change"))
+              .on_click((_e, cx) => { this.pick = true; cx.notify(); }))
             .child(portrait(h, 76)))
           .child(v_flex().flex_1().min_w(0).gap(2)
             .child(div().font_family(DECO).font_weight(700).text_size(18).text_color(P.ink).child(h.name))
@@ -76,6 +91,7 @@ export default class Commande {
             .child(h_flex().gap(5).items_center().pt(2)
               .child(gem(st, `sel-${a.address}`, 9))
               .child(txt(t("status")[st] ?? "", 13, st === "idle" ? P.inkSoft : (TONE[st] ?? P.inkSoft), 800)))))
+        .child(quest)
         .when(Boolean(t("doing")[sel.doing]), (el) => el.child(h_flex().gap(6).items_center().px(8).py(4).rounded(2).bg(P.leather).border(1).border_color(P.goldLo)
           .child(div().font_family(TITRE).font_weight(700).text_size(12).text_color(P.gold).child(`${t("activity")} :`))
           .child(txt(t("doing")[sel.doing], 13, P.cream, 800).truncate())))
@@ -83,7 +99,8 @@ export default class Commande {
           .child(txt(`${t("questLabel")} : ${/^\d+$/.test(a.tab_name ?? "") ? (String(a.title ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim() || a.tab_name) : (a.tab_name || "…")}`, 12, P.ink, 700).truncate()))
         .child(h_flex().gap(8)
           .child(btn("aller", t("go"), () => agir("agent.focus", { terminal: a.address })))
-          .child(btn("suivant", `${t("next")}  »`, () => agir("agent.next", {}))));
+          .child(btn("suivant", `${t("next")}  »`, () => agir("agent.next", {}))))
+        .when(!isDemo(), (el) => el.child(h_flex().child(btn("changer", t("change"), (_e, cx) => { this.pick = true; cx.notify(); }))));
     })();
 
     return v_flex().id("commande").size_full().relative().overflow_hidden().bg(P.parch)
@@ -96,14 +113,10 @@ export default class Commande {
       .child(div().absolute().left(5).top(5).right(5).bottom(5).border(1).border_color(P.goldLo))
       .child(v_flex().id("commande-contenu").size_full().px(14).py(12).gap(7).overflow_y_scroll()
         .child(v_flex().items_center().gap(2)
-          .child(title(t("map"), 15, P.ink))
+          .child(title(this.pick && sel && !isDemo() ? t("pick") : t("chosen"), 15, P.ink))
           .child(fleuron(P.goldLo, 100)))
-        .child(h_flex().justify_center().child(minimap))
-        .child(h_flex().justify_center().child(toggle))
-        .child(v_flex().items_center().gap(2).pt(2)
-          .child(title(t("chosen"), 15, P.ink))
-          .child(fleuron(P.goldLo, 100)))
-        .child(card));
+        .child(card)
+        .child(h_flex().justify_center().pt(2).child(toggle)));
   }
 }
 

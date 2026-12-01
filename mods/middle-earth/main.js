@@ -3,7 +3,7 @@
 //   fronton   the top bar: crest, the Company, calls for aid, sun or moon, clock
 //   registre  the left column: realms (spaces) with banners, their quests (tabs) and heroes
 //   carte     the map (top right): Middle-earth, where every agent walks, waits, camps or arrives
-//   commande  under the realms: the minimap, the Animations switch, the chosen hero
+//   commande  under the realms: the chosen hero (card, level and deeds, choice of the character), the Animations switch
 //   terminal  the demo's invented Claude Code session (with "demo": true everywhere: see demo.js)
 //   pane      a pane's header: the hero working in it, its status, its folder
 

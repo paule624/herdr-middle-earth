@@ -142,6 +142,30 @@ const RACE = {
 export function heroOf(address, program, app) {
   const h = hash(address);
   const i = String(address).startsWith("demo-") ? Number(String(address).slice(5)) : roster()[address] ?? (h % ROSTER.length);
+  return heroAt(i, h, program, app);
+}
+
+/** How many characters there are to choose from. */
+export const CAST_SIZE = ROSTER.length;
+
+/** Gives the terminal at `address` the character at place `i` of the roster; whoever had it takes the other's. */
+export function setHero(address, i) {
+  const cur = { ...roster() };
+  const other = Object.keys(cur).find((a) => a !== address && cur[a] === i);
+  if (other) cur[other] = cur[address];
+  cur[address] = i;
+  setShared(KEY, cur);
+}
+
+/**
+ * The character at place `i` of the roster.
+ * @param {number} i
+ * @param {number} [h]  the seed of whoever plays it
+ * @param {{ key?: string, name?: string, shell?: boolean } | null} [program]
+ * @param {string | null} [app]
+ * @returns {Hero}
+ */
+export function heroAt(i, h = i, program = null, app = null) {
   const r = ROSTER[i % ROSTER.length];
   const en = lang() === "en";
   const lap = Math.floor(i / ROSTER.length);              // a 25th agent: "Gandalf II"

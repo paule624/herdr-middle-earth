@@ -1,5 +1,5 @@
 // The map: Middle-earth in pixel art, a world 3000 x 640 px seen through its block. Drag it to
-// travel, or click the minimap; the view follows the hero whose terminal you focus.
+// travel, or click the minimap in its bottom right corner; the view follows the hero whose terminal you focus.
 //
 // Every agent is a member of the Fellowship living in its home region (monde.js). It walks, at its
 // own pace and along the road, to where its work is done, and plays the scene there (activite.js):
@@ -20,15 +20,16 @@
 import { div, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { run, settings, shared, setShared, nextCommand, props, window as appWindow } from "herdr";
-import { P, TITRE, ART, txt, heroOf, heroLine, isNight, keepRoster, hash, lesAgents, agir, zoom } from "./kit.js";
+import { P, TITRE, ART, TONE, txt, heroOf, heroLine, isNight, keepRoster, hash, lesAgents, agir, zoom } from "./kit.js";
 import { CREATURES } from "./bestiaire-data.js";
 import { WORLD, BRIDGE } from "./terre-data.js";
 import { VILLAGE } from "./village-data.js";
-import { GESTES } from "./gestes-data.js";
+import { GESTES, NIVEAU } from "./gestes-data.js";
 import { Geste } from "./geste.js";
 import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "./monde.js";
 import { Activites, TRAVEL } from "./activite.js";
 import { vie, vieSig } from "./vie.js";
+import { fiche, niveau } from "./quete.js";
 import { t as tr, detectLang } from "./i18n.js";
 
 const TICK = 100;
@@ -55,12 +56,11 @@ export default class Carte {
     this.mob = new Mobilite();
     this.act = new Activites();
     this.pos = {};
-    this.gotoAt = /** @type {{ x: number, y: number, at: number } | null} */ (shared("tdm.goto"))?.at;
     this.prev = null;                 // address -> status, for the chronicle
     this.seen = new Map();            // address -> { felled, commitT, pushT } already told
     this.blockedSince = new Map();
     this.gestes = new Map();          // address -> { key, entity }: the gesture views of the heroes at work
-    try { this.log = JSON.parse(localStorage.getItem(CHRONICLE) ?? "[]"); } catch { this.log = []; }   // a minimap click left over from before is not a new one
+    try { this.log = JSON.parse(localStorage.getItem(CHRONICLE) ?? "[]"); } catch { this.log = []; }
     cx.timer.every(60000, (cx) => { const n = props()?.nuit ?? isNight(); if (n !== this.night) { this.night = n; cx.notify(); } });
     cx.timer.every(1500, () => keepRoster());
     // camera commands (keys in KEYS.json): the Shire and Bree, Rivendell and Isengard, Rohan and Gondor
@@ -71,7 +71,7 @@ export default class Carte {
         if (to) { this.centerOn(to[0], to[1]); cx.notify(); }
       }
     });
-    // hero positions for the minimap and the chosen-hero card, at most once a second
+    // what each hero is doing, for the chosen-hero card, at most once a second
     cx.timer.every(1000, () => {
       const s = JSON.stringify(this.pos);
       if (s !== this.posSent) { this.posSent = s; setShared("tdm.pos", this.pos); }
@@ -164,12 +164,29 @@ export default class Carte {
     // a soft shadow under the feet
     el = el.child(div().absolute().left(-Math.round(16 * sc)).top(-4).w(Math.round(32 * sc)).h(8).rounded(8).bg("#00000033"));
     if (gest?.foot) el = el.child(div().absolute().left(gest.foot[0]).top(-3).w(gest.foot[1] - gest.foot[0]).h(8).rounded(8).bg("#00000033"));
+    // the quest (quete.js): the level by the name, the rank's ring at the feet, the burst of a new level
+    const lv = niveau(fiche(h.id, this.demo).xp);
+    const up = this.demo ? (id === "demo-3" && t % 25000 > 1000 && t % 25000 < 4200 ? { n: lv.n, at: t - (t % 25000) + 1000 } : null) : this.act.quete.up(id);
+    // the light of a new level, frame by frame from the moment it was reached (tools/gestes.py): one
+    // layer behind the hero, one in front; the last frame is empty and is held until the light goes
+    const light = (layer) => {
+      if (!up || !live) return null;
+      const v = this.vue(`niv-${layer}-${id}`, `niv:${up.at}`, u.seen, {
+        frames: Array.from({ length: NIVEAU.n }, (_, i) => ({ src: `${ART}/effets/niveau/${layer}-${i}.png`, x: 0, y: 0, w: NIVEAU.w, h: NIVEAU.h })),
+        seq: Array.from({ length: NIVEAU.n + 15 }, (_, i) => Math.min(i, NIVEAU.n - 1)), fps: NIVEAU.fps, w: NIVEAU.w, h: NIVEAU.h, phase: -up.at });
+      return v ? div().absolute().left(-NIVEAU.ax).top(-NIVEAU.ay).w(NIVEAU.w).h(NIVEAU.h).child(v) : null;
+    };
+    const under = light("dessous"), over = light("dessus");
+    if (lv.rang > 0) el = el.child(lp(image(`${ART}/effets/aura-${lv.rang}.png`).id(`aura-${id}`).absolute().left(-21).top(-9).w(42).h(18).opacity(0.85),
+      (e) => (lv.rang === 3 ? e.loop("opacity", { from: 0.5, to: 1, period: 1400 }) : e)));
+    if (under) el = el.child(under);
     if (a.focused) el = el.child(image(`${ART}/effets/ring-selected.png`).absolute().left(-30).top(-17).w(60).h(33));
     if (st === "blocked") el = el.child(lp(image(`${ART}/effets/ring-blocked.png`).id(`rb-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.25, to: 1, period: 480 })));
     if (st === "done" && here) el = el.child(lp(image(`${ART}/effets/ring-done.png`).id(`rd-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.45, to: 1, period: 1100 })));
     el = el.child(view ? div().absolute().left(-fax).top(-fay).w(fw).h(fh).child(view)
       : div().absolute().left(-fax).top(-fay).w(fw).h(fh)
         .children(frames.map((f, i) => image(`${dir}/${f}${sfx}.png`).absolute().left(0).top(0).w(fw).h(fh).opacity(i === k ? 1 : 0))));
+    if (over) el = el.child(over);
     if (st === "blocked") {
       el = el.child(lp(image(`${ART}/effets/m-blocked.png`).id(`mb-${id}`).absolute().left(-12).top(head - 42).w(24).h(39),
         (e) => e.loop("top", { from: head - 42, to: head - 50, period: 500 })));
@@ -186,12 +203,20 @@ export default class Carte {
         .loop("top", { from: head + 10, to: head - 14, period: 2600 }).loop("opacity", { from: 1, to: 0, period: 2600 }));
     }
     if (live && st === "working") el = el.children(this.act.layers({ a, h, x: u.x, y: u.y }, head, night, here));
-    el = el.child(h_flex().absolute().left(-50).top(6).w(100).justify_center()
-      .child(div().px(5).rounded(2).bg("#22170fd9").border(1).border_color(a.focused ? P.goldHi : P.goldLo)
-        .font_family(TITRE).font_weight(700).text_size(11).text_color(a.focused ? P.goldHi : P.cream).child(h.name)));
+    const badge = CREATURES._effets[`rang-${lv.rang}`];
+    el = el.child(h_flex().absolute().left(-75).top(6).w(150).justify_center()
+      .child(h_flex().gap(4).items_center().px(5).rounded(2).bg("#22170fd9").border(1).border_color(a.focused ? P.goldHi : P.goldLo)
+        .font_family(TITRE).font_weight(700).text_size(11).text_color(a.focused ? P.goldHi : P.cream)
+        .when(Boolean(badge), (e) => e.child(image(`${ART}/effets/rang-${lv.rang}.png`).flex_none().w(Math.round(badge.w / 2)).h(Math.round(badge.h / 2))))
+        .child(div().child(h.name))
+        .child(div().text_color(P.gold).child(String(lv.n)))));
+    if (up) el = el.child(h_flex().id(`nivt-${id}`).absolute().left(-75).top(head - 30).w(150).justify_center()
+      .when(live, (e) => e.loop("top", { from: head - 24, to: head - 38, period: 700 }))
+      .child(div().px(6).rounded(2).bg("#22170fee").border(1).border_color(P.goldHi)
+        .font_family(TITRE).font_weight(700).text_size(12).text_color(P.goldHi).whitespace_nowrap().child(tr("levelUp", up.n))));
     const doing = u.scene ? tr("doing")[u.scene] : u.walking ? tr("doing").marche : tr("status")[st];
     el = el.child(div().id(`clic-${id}`).absolute().left(-ax).top(-ay).w(w).h(hh + 20).cursor_pointer()
-      .tooltip(`${heroLine(h)} · ${doing ?? ""}${a.tab_name ? ` · ${a.tab_name}` : ""}`)
+      .tooltip(`${heroLine(h)} · ${tr("ranks")[lv.rang]}, ${tr("lvl")} ${lv.n} · ${doing ?? ""}${a.tab_name ? ` · ${a.tab_name}` : ""}`)
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .on_click(() => agir("agent.focus", { terminal: a.address })));
     return el;
@@ -227,6 +252,8 @@ export default class Carte {
       for (const f of h?.felled ?? []) if (f.at > k.felled) { k.felled = f.at; this.tell(tr("chron").felled(u.h.name, tr("foeA")[f.species] ?? f.species), f.species === "troll" ? "blocked" : "working"); }
       if (s?.commitT && s.commitT > k.commitT && now - s.commitT < 60_000) { k.commitT = s.commitT; this.tell(tr("chron").sealed(u.h.name), "done"); }
       if (s?.pushT && s.pushT > k.pushT && now - s.pushT < 60_000) { k.pushT = s.pushT; this.tell(tr("chron").eagle(u.h.name), "done"); }
+      const up = this.act.quete.up(addr);
+      if (up && up.at > (k.up ?? 0)) { k.up = up.at; this.tell(up.rose ? tr("chron").rank(u.h.name, tr("ranks")[up.rang]) : tr("chron").level(u.h.name, up.n), "done"); }
       this.seen.set(addr, k);
       // the Black Rider's clock
       if (u.a.status === "blocked") { if (!this.blockedSince.has(addr)) { this.blockedSince.set(addr, this.demo ? now - 10 * 60_000 : now); } }
@@ -251,6 +278,30 @@ export default class Carte {
         .when(live, (e) => e.loop("opacity", { from: 0.55, to: 0.95, period: 1600 })))
       .child(div().absolute().left(-40).top(-D.ay - 22).w(80).flex().justify_center()
         .child(div().px(4).rounded(2).bg("#120a14dd").border(1).border_color("#5a2030").font_family(TITRE).font_weight(700).text_size(10).text_color("#e08a8a").child(tr("nazgul")))) };
+  }
+
+  /** The minimap, bottom right of the map: all of Middle-earth, its halls, the heroes in their
+   *  status' colour, and a gold frame on what the map shows. Click it to travel. */
+  minimap(units, cam) {
+    const mw = Math.max(150, Math.min(220, this.W - 380 - 60)), k = mw / WORLD.w, mh = Math.round(WORLD.h * k);
+    return div().absolute().right(12).bottom(12).p(3).rounded(3).bg("#1a120ce0").border(1).border_color(P.goldLo)
+      .child(div().id("minicarte").relative().w(mw).h(mh).cursor_pointer().overflow_hidden()
+        .on_mouse_down("left", (e, cx) => {
+          cx.stop_propagation();                                 // not the start of a drag of the map
+          const z = zoom();
+          this.centerOn((e.local_position?.x ?? 0) / z / k, (e.local_position?.y ?? 0) / z / k);
+          cx.notify();
+        })
+        .child(image(`${ART}/terre/minicarte.png`).absolute().left(0).top(0).w(mw).h(mh))
+        .children(BUILDINGS.filter((b) => !["puits", "panneau", "etal1", "etal2"].includes(b.k)).map((b) => {
+          const [bw, bh] = VILLAGE[b.k];
+          return div().absolute().left(Math.round((b.x + bw / 2) * k) - 2).top(Math.round((b.y - bh / 3) * k) - 2)
+            .w(5).h(5).bg(P.goldHi).border(1).border_color(P.leatherLo);
+        }))
+        .children(units.map((u) => div().absolute().left(Math.round(u.x * k) - 2).top(Math.round(u.y * k) - 4)
+          .w(5).h(5).rounded(3).bg(TONE[u.a.status] ?? P.dim).border(1).border_color(u.a.focused ? P.goldHi : "#000000aa")))
+        .child(div().absolute().left(Math.round(cam.x * k)).top(Math.round(cam.y * k))
+          .w(Math.min(mw, Math.round(this.W * k))).h(Math.min(mh, Math.round(this.H * k))).border(1).border_color(P.goldHi)));
   }
 
   /** The chronicle, bottom left of the map: the last lines, fading with age. */
@@ -377,19 +428,14 @@ export default class Carte {
     if (live) this.chronicle(units);
     this.pos = Object.fromEntries(units.map((u) => [u.a.address, [Math.round(u.x / 8) * 8, Math.round(u.y / 8) * 8, u.walking ? "marche" : u.scene ?? u.a.status]]));
 
-    // the camera: on the focused hero first, then it follows focus changes and minimap clicks
+    // the camera: on the focused hero first, then it follows focus changes; the minimap moves it too
     const focused = units.find((u) => u.a.focused);
     if (!this.cam) { const f = focused ?? { x: this.W / 2, y: 360 }; this.centerOn(f.x, f.y); }
     if (focused && focused.a.address !== this.lastFocus) { this.lastFocus = focused.a.address; this.centerOn(focused.x, focused.y); }
-    const go = /** @type {{ x: number, y: number, at: number } | null} */ (shared("tdm.goto"));
-    if (go && go.at !== this.gotoAt) { this.gotoAt = go.at; this.centerOn(go.x, go.y); }
     const cam = this.clampCam(this.cam);
     this.cam = cam;
     const offX = this.W > WORLD.w ? Math.round((this.W - WORLD.w) / 2) : -Math.round(cam.x);
     const offY = this.H > WORLD.h ? Math.round((this.H - WORLD.h) / 2) : -Math.round(cam.y);
-    const view = { x: Math.round(cam.x), y: Math.round(cam.y), w: this.W, h: this.H };
-    const vk = `${view.x},${view.y},${view.w},${view.h}`;
-    if (vk !== this.viewKey) { this.viewKey = vk; setShared("tdm.view", view); }
 
     const ground = Array.from({ length: WORLD.tiles }, (_, i) =>
       image(`${ART}/terre/jour-${i}.png`).absolute().left(i * WORLD.tile).top(0).w(WORLD.tile + (i < WORLD.tiles - 1 ? 3 : 0)).h(WORLD.h));
@@ -459,6 +505,7 @@ export default class Carte {
       .on_window_mouse_up("left", () => { this.drag = null; })
       .child(world)
       .when(Boolean(this.chronicleView()), (el) => el.child(this.chronicleView()))
+      .when(this.W >= 600, (el) => el.child(this.minimap(units, cam)))
       .when(units.length === 0, (el) => el.child(h_flex().absolute().left(0).right(0).top(Math.round(this.H * 0.42)).justify_center()
         .child(div().px(14).py(6).bg("#22170fe6").border(1).border_color(P.gold).rounded(2)
           .child(txt(tr("empty"), 14, P.cream, 700)))))
