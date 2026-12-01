@@ -8,7 +8,9 @@ Claude Code hook (async, never blocks). Writes ~/.local/state/middle-earth/<HC_T
   act      pense (thinking) | eclaire (reading/searching) | code (editing) | commande (bash)
            | test (running tests) | web (web search/fetch) | medite (compacting) | fini (turn over)
   outil    last tool name          t      last event (ms)       depuis  when act started (ms)
-  coups    successful edits and commands this task (each one = a blow on the creature)
+  coups    successful edits and commands this task (each one a blow of the hero's gesture)
+  frappes  successful edits since the terminal first worked, as the ledger counts them: each one a
+           blow on the foe, which falls on the map when the ledger's count of foes rises
   err      consecutive tool failures, errT the last one (ms)
   subs     running subagents       tache  prompt counter (seeds the creature drawn for the task)
   errTache tool failures this task (3+ = the next creature is a boss)
@@ -89,6 +91,12 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
         s = {}
     s.setdefault("tache", 0)
     s.setdefault("subs", 0)
+    if "frappes" not in s:  # start from the ledger's edits, so the map's foe and the count fall together
+        try:
+            with open(os.path.join(DIR, "quete.json")) as f:
+                s["frappes"] = int(json.load(f).get(term, {}).get("edits", 0))
+        except Exception:
+            s["frappes"] = 0
 
     deeds = {}                      # what this event adds to the quest's ledger
 
@@ -116,6 +124,8 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
             s["coups"] = s.get("coups", 0) + 1
             deeds["coups"] = 1
             deeds["edits" if tool in EDIT else "cmds"] = 1   # which mastery it feeds: combat, or the trade
+            if tool in EDIT:
+                s["frappes"] += 1
         s["err"] = 0
         if TEST.search(cmd):
             s["essai"] = {"ok": True, "t": now}
