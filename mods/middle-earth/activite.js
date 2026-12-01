@@ -77,13 +77,14 @@ export function tradeOf(h, tache = 0) {
   return list[(Math.max(0, list.indexOf(own)) + tache) % list.length];     // its own first, then round
 }
 /** The gesture a hero plays in a scene, or null where none is drawn for it. A scene may have a second
- *  one (the fields: digging, then the harvest): it changes each time the hero's work brings it back
- *  there, which is every task when it is kept to that trade. */
+ *  one (the fields: digging, then the harvest; the forest's edge: scouting, then splitting logs): it
+ *  changes each time the hero's work brings it back there, which is every task when it is kept to
+ *  that trade or when the scene is no trade. */
 export function gestureOf(h, scene, tache = 0) {
   const g = GESTES[h.id], second = g?.[`${scene}2`];
   if (!second) return g?.[scene] ?? null;
   const list = tradesOf(h), kept = pinned(h.id);
-  const round = (kept && list.includes(kept)) || list.length < 2 ? 1 : list.length;
+  const round = !TRADES.includes(scene) || (kept && list.includes(kept)) || list.length < 2 ? 1 : list.length;
   return Math.floor(tache / round) % 2 ? second : g[scene];
 }
 // what a hero is made for: its people's trade goes faster under its hands, another slower (the

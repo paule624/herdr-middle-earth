@@ -20,7 +20,7 @@ export const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeA
 export const heroOf = () => ({ id: "sam" });`);
 stub("bestiaire-data.js", "export const CREATURES = {};");
 // (Frodo has no gesture drawn: he keeps to his own trade; Sam has three trades, the fields with two gestures)
-stub("gestes-data.js", `export const GESTES = { sam: { champ: { name: "beche" }, champ2: { name: "cueille" }, mine: { name: "mine" }, chasse: { name: "epee" } } };`);
+stub("gestes-data.js", `export const GESTES = { sam: { champ: { name: "beche" }, champ2: { name: "cueille" }, mine: { name: "mine" }, chasse: { name: "epee" }, foret: { name: "guet" }, foret2: { name: "bois" } } };`);
 stub("i18n.js", "export const t = (k) => k;");
 stub("demo.js", "export const demoActivity = () => null;");
 const bare = (src) => src.replace('from "herdr"', 'from "./herdr.mjs"').replace('from "gpui-kit"', 'from "./gpui-kit.mjs"');
@@ -129,6 +129,7 @@ const nth = (addr, n) => foe(addr, 1, n, frodon.region);
   pin("sam", "champ");
   check("kept in the fields, he changes with every task", [0, 1, 2, 3].map((t) => gestureOf(sam, "champ", t).name), ["beche", "cueille", "beche", "cueille"]);
   pin("sam", null);
+  check("at the forest's edge, which is no trade, he scouts one task and splits logs the next", [0, 1, 2, 3].map((t) => gestureOf(sam, "foret", t).name), ["guet", "bois", "guet", "bois"]);
   check("a hero with no gesture drawn has none", gestureOf(frodon, "champ", 1), null);
 }
 
