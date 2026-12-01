@@ -61,8 +61,13 @@ const CRAFT = 10;
 // `herdr-app do middle-earth.talents` shows every talent, on the map and in the hero's card, to see
 // them (a shared value: the map and the card are two blocks)
 const PREVIEW = "tdm.apercu";
-export const previewing = () => Boolean(shared(PREVIEW));
-export const setPreview = (on) => { if (previewing() !== on) setShared(PREVIEW, on); };
+export const previewing = () => Boolean(/** @type {any} */ (shared(PREVIEW))?.on);
+export const setPreview = (on) => { if (previewing() !== on) setShared(PREVIEW, { on, at: Date.now() }); };
+/** Turns the preview on or off, once: every map that is alive hears the same command. */
+export function togglePreview() {
+  const at = /** @type {any} */ (shared(PREVIEW))?.at ?? 0;
+  if (Date.now() - at > 1000) setPreview(!previewing());
+}
 
 /** The mastery an amount of practice makes: n, how far into it, how much it takes, the talents it gave (0 to 3). */
 export function maitrise(xp) {

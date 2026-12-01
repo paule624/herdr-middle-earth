@@ -28,7 +28,7 @@ import { Geste } from "./geste.js";
 import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "./monde.js";
 import { Activites, TRAVEL, paceOf } from "./activite.js";
 import { vie, vieSig } from "./vie.js";
-import { GEAR_TRAIL, fiche, niveau, previewing, setPreview } from "./quete.js";
+import { GEAR_TRAIL, fiche, niveau, setPreview, togglePreview } from "./quete.js";
 import { t as tr, detectLang } from "./i18n.js";
 
 const TICK = 100;
@@ -69,7 +69,7 @@ export default class Carte {
         if (c === "levelup") { this.previewUp(); cx.notify(); continue; }
         // the light of each rank on every hero's gear in turn, then back to their own, to see them
         if (c === "gear") { this.gearShown = ((this.gearShown ?? 0) + 1) % 4; cx.notify(); continue; }
-        if (c === "talents") { setPreview(!previewing()); cx.notify(); continue; }   // every talent shown, or back to their own
+        if (c === "talents") { togglePreview(); cx.notify(); continue; }   // every talent shown, or back to their own
         if (c === "skill") { for (const a of lesAgents()) if (a.status === "working") this.act.owed.set(a.address, Date.now()); cx.notify(); continue; }
         const to = { west: [480, 360], centre: [1450, 380], east: [2480, 380] }[c];
         if (to) { this.centerOn(to[0], to[1]); cx.notify(); }
