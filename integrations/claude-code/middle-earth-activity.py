@@ -24,10 +24,13 @@ taches, essais, echecs, commits, pushs) and t, the last one (ms). The counts onl
 layout Herdr shows, and the map credits what is new when it is next on screen. An entry untouched
 for 30 days is dropped.
 
-Outside Herdr (no HC_TERMINAL_ID) it does nothing. A subagent's tool calls count as its parent's: they
-set the scene and are blows and deeds, and the hero's turn is over only when the last one is done.
+Each running subagent has a file of its own, <HC_TERMINAL_ID>~<agent id>.json, with the same act,
+outil, coups, err, essai... for its own work: the map sends a companion to help the hero, who does that.
+Its deeds are its terminal's (the ledger), and the hero's turn is over only when the last one is done.
+
+Outside Herdr (no HC_TERMINAL_ID) it does nothing.
 """
-import fcntl, json, os, re, sys, time
+import fcntl, glob, json, os, re, sys, time
 
 term = os.environ.get("HC_TERMINAL_ID")
 if not term:
@@ -79,10 +82,11 @@ def kind(t):
 
 
 if name == "SessionEnd":
-    try:
-        os.remove(path)
-    except OSError:
-        pass
+    for f in [path] + glob.glob(os.path.join(DIR, f"{glob.escape(term)}~*.json")):   # and its subagents'
+        try:
+            os.remove(f)
+        except OSError:
+            pass
     sys.exit(0)
 
 with open(os.path.join(DIR, ".lock"), "w") as lk:
@@ -94,8 +98,15 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
         s = {}
     s.setdefault("tache", 0)
     agents = s.setdefault("agents", {})
+    # a subagent has a file of its own, <terminal>~<id>.json, which the map reads for the companion
+    # that comes to help (its scene, its blows); its deeds are its terminal's
+    own = lambda i: os.path.join(DIR, f"{term}~{i}.json")
     for k in [k for k, v in agents.items() if now - v > 2 * 3600_000]:
         del agents[k]               # a subagent whose end never came
+        try:
+            os.remove(own(k))
+        except OSError:
+            pass
     if "frappes" not in s:  # start from the ledger's edits, so the map's foe and the count fall together
         try:
             with open(os.path.join(DIR, "quete.json")) as f:
@@ -105,17 +116,32 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
 
     deeds = {}                      # what this event adds to the quest's ledger
 
-    def act(a):
-        if s.get("act") != a:
-            s["act"], s["depuis"] = a, now
-
     aid = str(ev.get("agent_id") or "")
+    w = s                           # whose scene and blows this event moves: the agent's, or its subagent's
+    if sub and name != "SubagentStop":
+        if aid not in agents:
+            agents[aid] = now       # its start was missed
+        try:
+            with open(own(aid)) as f:
+                w = json.load(f)
+        except Exception:
+            w = {"tache": s["tache"] + len(agents), "coups": 0, "act": "pense", "depuis": now}
+
+    def act(a):
+        if w.get("act") != a:
+            w["act"], w["depuis"] = a, now
+
     if name == "SubagentStart":
-        agents[aid or f"?{now}"] = now
+        if not aid:
+            agents[f"?{now}"] = now  # one with no id: counted, no companion
     elif name == "SubagentStop":
         if aid not in agents and agents:
             aid = min(agents, key=agents.get)          # no id given: the oldest one
         agents.pop(aid, None)
+        try:
+            os.remove(own(aid))
+        except OSError:
+            pass
         if not agents and s.get("repos"):
             act("fini")                                # the last one done after its parent's turn
     elif name == "UserPromptSubmit":
@@ -126,30 +152,30 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
         k = kind(tool)
         if k:
             act(k)
-        s["outil"] = tool
+        w["outil"] = tool
     elif name == "PostToolUse":
         if tool in EDIT or tool == "Bash":  # every successful edit or command is a blow on the creature
-            s["coups"] = s.get("coups", 0) + 1
+            w["coups"] = w.get("coups", 0) + 1
             deeds["coups"] = 1
             deeds["edits" if tool in EDIT else "cmds"] = 1   # which mastery it feeds: combat, or the trade
             if tool in EDIT:
-                s["frappes"] += 1
-        s["err"] = 0
+                s["frappes"] += 1   # the terminal's: they follow the ledger's edits, a subagent's among them
+        w["err"] = 0
         if TEST.search(cmd):
-            s["essai"] = {"ok": True, "t": now}
+            w["essai"] = {"ok": True, "t": now}
             deeds["essais"] = 1
         if COMMIT.search(cmd):
-            s["commitT"] = now
+            w["commitT"] = now
             deeds["commits"] = 1
         if PUSH.search(cmd):
-            s["pushT"] = now
+            w["pushT"] = now
             deeds["pushs"] = 1
     elif name == "PostToolUseFailure":
-        s["err"] = s.get("err", 0) + 1
-        s["errTache"] = s.get("errTache", 0) + 1
-        s["errT"] = now
+        w["err"] = w.get("err", 0) + 1
+        w["errTache"] = w.get("errTache", 0) + 1
+        w["errT"] = now
         if TEST.search(cmd):
-            s["essai"] = {"ok": False, "t": now}
+            w["essai"] = {"ok": False, "t": now}
             deeds["echecs"] = 1
     elif name == "PreCompact":
         act("medite")
@@ -157,6 +183,11 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
         if ev.get("source") == "compact":
             act("pense")
         else:
+            for i in agents:
+                try:
+                    os.remove(own(i))
+                except OSError:
+                    pass
             agents.clear()
             s.update(err=0, coups=0, repos=True)
             act("fini")
@@ -166,6 +197,11 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
             act("fini")                                # else its subagents work on: so does the hero
     s["subs"] = len(agents)
     s["t"] = now
+    for file, d in ((own(aid), w),) if w is not s else ():
+        d["t"] = now
+        with open(file + ".tmp", "w") as f:
+            json.dump(d, f)
+        os.replace(file + ".tmp", file)
     tmp = path + ".tmp"
     with open(tmp, "w") as f:
         json.dump(s, f)
