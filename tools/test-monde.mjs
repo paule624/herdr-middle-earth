@@ -6,7 +6,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const { Mobilite, OBSTACLES, REGIONS, BUILDINGS } = await import(pathToFileURL(join(here, "..", "mods", "middle-earth", "monde.js")).href);
+const { Mobilite, OBSTACLES, REGIONS, BUILDINGS } = await import(pathToFileURL(join(here, "..", "mods", "middle-earth", "core", "monde.js")).href);
 
 let failed = 0;
 const check = (what, got, want) => {

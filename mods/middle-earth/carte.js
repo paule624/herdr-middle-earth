@@ -25,7 +25,7 @@ import { WORLD, BRIDGE } from "./data/terre-data.js";
 import { VILLAGE } from "./data/village-data.js";
 import { GESTES, NIVEAU } from "./data/gestes-data.js";
 import { Geste, cadres, cell } from "./geste.js";
-import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "./monde.js";
+import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "./core/monde.js";
 import { Activites, TRAVEL, paceOf } from "./activite.js";
 import { vie, vieSig } from "./vie.js";
 import { GEAR_TRAIL, fiche, niveau, setPreview, togglePreview } from "./quete.js";

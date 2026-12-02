@@ -2,8 +2,8 @@
 // work is done), and walking: routes along the road, legs timed at each hero's own pace.
 // Movement logic adapted from World of Codecraft's place.js (MIT, Kevin Pardo).
 
-import { ROAD, WORLD } from "./data/terre-data.js";
-import { VILLAGE } from "./data/village-data.js";
+import { ROAD, WORLD } from "../data/terre-data.js";
+import { VILLAGE } from "../data/village-data.js";
 
 // Each region has a place for every kind of work, close together, so a hero switching tasks walks
 // a short way; the long walks are home to the fire and back.
