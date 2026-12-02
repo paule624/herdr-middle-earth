@@ -6,8 +6,8 @@
 
 import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { host } from "./adapters/herdr.js";
-import { hash } from "./core/hash.js";
+import { host } from "../adapters/herdr.js";
+import { hash } from "../core/hash.js";
 import { t } from "./i18n.js";
 
 export const ART = "mods/middle-earth/art";
@@ -34,9 +34,9 @@ export const TONE = { working: P.working, blocked: P.blocked, done: P.done, idle
 /** The window's zoom (event positions and sizes are window px; layout values are not). */
 export const zoom = () => host.zoom();
 
-/** "Gandalf le Gris". @param {import("./core/heros.js").Hero} h */
+/** "Gandalf le Gris". @param {import("../core/heros.js").Hero} h */
 export const heroLine = (h) => `${h.name} ${h.epithet}`;
-/** "magicien · mage", "hobbit · jardinier". @param {import("./core/heros.js").Hero} h */
+/** "magicien · mage", "hobbit · jardinier". @param {import("../core/heros.js").Hero} h */
 export const heroKind = (h) => `${t("race")[h.race] ?? h.race} · ${t("gear")[h.item] ?? ""}`;
 
 // ------------------------------------------------------------------ pieces

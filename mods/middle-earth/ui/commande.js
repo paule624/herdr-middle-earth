@@ -4,16 +4,16 @@
 
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { host } from "./adapters/herdr.js";
+import { host } from "../adapters/herdr.js";
 import { P, ART, TITRE, DECO, txt, title, fleuron, portrait, gem, TONE, zoom, heroKind } from "./kit.js";
 import { t, lang } from "./i18n.js";
-import { CAST_SIZE, heroAt } from "./core/heros.js";
-import { GAIN, knows, niveau, talent, NODES, SKILL_EVERY, SKILL_LEVEL } from "./core/quete.js";
-import { aptitude, tradesOf } from "./core/metiers.js";
-import { CREATURES } from "./data/bestiaire-data.js";
+import { CAST_SIZE, heroAt } from "../core/heros.js";
+import { GAIN, knows, niveau, talent, NODES, SKILL_EVERY, SKILL_LEVEL } from "../core/quete.js";
+import { aptitude, tradesOf } from "../core/metiers.js";
+import { CREATURES } from "../data/bestiaire-data.js";
 
 export default class Commande {
-  constructor(src) { /** @type {import("./core/ports.js").Source} */ this.src = src; }
+  constructor(src) { /** @type {import("../core/ports.js").Source} */ this.src = src; }
 
   init() { this.w = 240; this.pick = false; }
 

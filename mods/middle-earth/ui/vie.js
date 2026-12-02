@@ -7,7 +7,7 @@
 
 import { div, image } from "gpui-kit";
 import { ART } from "./kit.js";
-import { CREATURES } from "./data/bestiaire-data.js";
+import { CREATURES } from "../data/bestiaire-data.js";
 
 const CRE = `${ART}/bestiaire`;
 

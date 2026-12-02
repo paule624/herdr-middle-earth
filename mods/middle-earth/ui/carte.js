@@ -18,21 +18,21 @@
 
 import { div, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { host } from "./adapters/herdr.js";
+import { host } from "../adapters/herdr.js";
 import { P, TITRE, ART, TONE, txt, heroLine, isNight, zoom } from "./kit.js";
-import { hash } from "./core/hash.js";
-import { CREATURES } from "./data/bestiaire-data.js";
-import { WORLD, BRIDGE } from "./data/terre-data.js";
-import { VILLAGE } from "./data/village-data.js";
-import { GESTES, NIVEAU } from "./data/gestes-data.js";
+import { hash } from "../core/hash.js";
+import { CREATURES } from "../data/bestiaire-data.js";
+import { WORLD, BRIDGE } from "../data/terre-data.js";
+import { VILLAGE } from "../data/village-data.js";
+import { GESTES, NIVEAU } from "../data/gestes-data.js";
 import { Geste, cadres, cell } from "./geste.js";
-import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "./core/monde.js";
-import { Activites, POLL, TRAVEL } from "./core/activite.js";
-import { paceOf } from "./core/metiers.js";
-import { layers } from "./ui/effets.js";
-import { creature } from "./ui/creatures.js";
+import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "../core/monde.js";
+import { Activites, POLL, TRAVEL } from "../core/activite.js";
+import { paceOf } from "../core/metiers.js";
+import { layers } from "./effets.js";
+import { creature } from "./creatures.js";
 import { vie, vieSig } from "./vie.js";
-import { GEAR_TRAIL, niveau } from "./core/quete.js";
+import { GEAR_TRAIL, niveau } from "../core/quete.js";
 import { t as tr, detectLang } from "./i18n.js";
 
 const TICK = 100;
@@ -50,7 +50,7 @@ const LABELS = [
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 export default class Carte {
-  constructor(src) { /** @type {import("./core/ports.js").Source} */ this.src = src; }
+  constructor(src) { /** @type {import("../core/ports.js").Source} */ this.src = src; }
 
   init(_p, cx) {
     detectLang(cx);

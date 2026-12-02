@@ -4,14 +4,14 @@
 import { div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { P, TITRE, txt, portrait, heroLine, TONE } from "./kit.js";
-import { DEMO_SESSION } from "./adapters/demo.js";
+import { DEMO_SESSION } from "../adapters/demo.js";
 import { t, lang } from "./i18n.js";
 
 const MONO = "JetBrains Mono";
 const COLOR = { user: "#f3e6c4", text: "#ecdfc4", tool: "#7f9fc8", dim: "#927d5e", ok: "#93b265", warn: "#e2ae4a" };
 
 export default class Terminal {
-  constructor(src) { /** @type {import("./core/ports.js").Source} */ this.src = src; }
+  constructor(src) { /** @type {import("../core/ports.js").Source} */ this.src = src; }
 
   init() {}
 

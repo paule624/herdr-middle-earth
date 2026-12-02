@@ -1,7 +1,7 @@
 // Middle-earth: every visible string, in French and English.
 // The language: TL_LANG, else the system's first language.
 
-import { host } from "./adapters/herdr.js";
+import { host } from "../adapters/herdr.js";
 
 /** Reads the system language once per start (call it from init). */
 export const detectLang = (cx) => host.detectLang(cx);

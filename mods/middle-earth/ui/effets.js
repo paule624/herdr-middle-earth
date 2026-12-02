@@ -5,14 +5,14 @@
 // commit, an eagle flying east on a git push, the verdict of a test run, "Ouch!" on a failed tool.
 
 import { div, image } from "gpui-kit";
-import { P, TITRE, ART } from "../kit.js";
+import { P, TITRE, ART } from "./kit.js";
 import { hash } from "../core/hash.js";
 import { CREATURES } from "../data/bestiaire-data.js";
 import { GESTES } from "../data/gestes-data.js";
 import { RESULT } from "../core/activite.js";
 import { TRADES, faceOf } from "../core/metiers.js";
 import { knows } from "../core/quete.js";
-import { t as tr } from "../i18n.js";
+import { t as tr } from "./i18n.js";
 
 const CRE = `${ART}/bestiaire`;
 const FX = `${ART}/effets`;

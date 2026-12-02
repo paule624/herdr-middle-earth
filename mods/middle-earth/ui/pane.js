@@ -3,12 +3,12 @@
 
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { host } from "./adapters/herdr.js";
+import { host } from "../adapters/herdr.js";
 import { P, TITRE, txt, portrait, heroLine, folder, TONE } from "./kit.js";
 import { t } from "./i18n.js";
 
 export default class PaneHead {
-  constructor(src) { /** @type {import("./core/ports.js").Source} */ this.src = src; }
+  constructor(src) { /** @type {import("../core/ports.js").Source} */ this.src = src; }
 
   init() {}
 

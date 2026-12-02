@@ -8,7 +8,7 @@ import { P, txt, title, banner, fleuron, gem, portrait, button, clip } from "./k
 import { t } from "./i18n.js";
 
 export default class Registre {
-  constructor(src) { /** @type {import("./core/ports.js").Source} */ this.src = src; }
+  constructor(src) { /** @type {import("../core/ports.js").Source} */ this.src = src; }
 
   init() {}
 

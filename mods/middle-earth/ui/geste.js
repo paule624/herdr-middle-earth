@@ -4,8 +4,8 @@
 // at its full pace. The heroes' frames are drawn by tools/gestes.py.
 
 import { View, div, image } from "gpui-kit";
-import { host } from "./adapters/herdr.js";
-import { GAP } from "./data/gestes-data.js";
+import { host } from "../adapters/herdr.js";
+import { GAP } from "../data/gestes-data.js";
 
 const TICK = 33;
 

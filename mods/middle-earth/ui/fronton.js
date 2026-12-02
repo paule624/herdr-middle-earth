@@ -8,7 +8,7 @@ import { P, DECO, TITRE, art, txt, portrait, gem, hhmm, isNight } from "./kit.js
 import { t, detectLang } from "./i18n.js";
 
 export default class Fronton {
-  constructor(src) { /** @type {import("./core/ports.js").Source} */ this.src = src; }
+  constructor(src) { /** @type {import("../core/ports.js").Source} */ this.src = src; }
 
   init(_p, cx) {
     detectLang(cx);

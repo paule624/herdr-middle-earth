@@ -10,12 +10,12 @@
 import { View, div } from "gpui-kit";
 import { host, herdr } from "./adapters/herdr.js";
 import { demo } from "./adapters/demo.js";
-import Fronton from "./fronton.js";
-import Registre from "./registre.js";
-import Carte from "./carte.js";
-import PaneHead from "./pane.js";
-import Commande from "./commande.js";
-import Terminal from "./terminal.js";
+import Fronton from "./ui/fronton.js";
+import Registre from "./ui/registre.js";
+import Carte from "./ui/carte.js";
+import PaneHead from "./ui/pane.js";
+import Commande from "./ui/commande.js";
+import Terminal from "./ui/terminal.js";
 
 const ROLES = { fronton: Fronton, registre: Registre, carte: Carte, commande: Commande, terminal: Terminal, pane: PaneHead };
 

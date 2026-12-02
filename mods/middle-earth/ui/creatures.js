@@ -3,12 +3,12 @@
 // the blows it has left and its name, and falls in a cloud of dust once felled.
 
 import { div, image } from "gpui-kit";
-import { TITRE, ART } from "../kit.js";
+import { TITRE, ART } from "./kit.js";
 import { hash } from "../core/hash.js";
 import { CREATURES } from "../data/bestiaire-data.js";
 import { FALL, RESULT, beganAt, boss, foe, gestOf, strikes } from "../core/activite.js";
 import { faceOf } from "../core/metiers.js";
-import { t as tr } from "../i18n.js";
+import { t as tr } from "./i18n.js";
 
 const CRE = `${ART}/bestiaire`;
 // how a foe answers each frame of a hero's gesture (tools/gestes.py): P stands ready, A attacks,
