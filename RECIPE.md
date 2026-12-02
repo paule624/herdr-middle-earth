@@ -101,14 +101,25 @@ card; a minimap sits in the map's bottom right corner.
   `droite` [`carte` weight 1, `main` 400 px: `{ "tab": "active" }` with a pane header mod]]].
   Every block is mod `middle-earth` with `props.role`: `fronton`, `registre`, `commande`,
   `carte`, `pane`; the demo adds `terminal` and `"demo": true`.
-- **Mod `mods/middle-earth/`:** `main.js` (roles), `kit.js` (palette, roster, `heroOf`,
-  portraits, banners, buttons), `i18n.js`, `fronton.js`, `registre.js`, `commande.js`,
-  `pane.js`, `carte.js` (camera, goals, heroes, frame timer, chronicle, Nazgûl), `monde.js`
-  (regions and their places, the buildings, road routing around obstacles, walking legs), `activite.js`
-  (activity files, anti-zapping, scenes, foes, dummy, effects), `vie.js` (villagers and
-  animals), `geste.js` (a gesture played frame by frame), `quete.js` (experience and levels, credited from the activity files), `demo.js` and `terminal.js` (the demo), data files `heros-data.js`,
-  `creatures-data.js`, `heros-variantes.js`, `terre-data.js`, `village-data.js`, `gestes-data.js`, and `KEYS.json`.
-- **Herdr API:** `agents()`, `spaces()`, `panes()`, `props()`, `shared`/`setShared`,
+- **Mod `mods/middle-earth/`,** in layers (`node tools/frontieres.mjs` checks what each imports):
+  `main.js` gives each block its source (Herdr or the demo) and its role.
+  `core/`, the rules, no Herdr nor GPUI (Node runs them as they are): `ports.js` (what they need
+  from outside: a source of agents, the shared settings), `heros.js` (the roster, who an agent is),
+  `quete.js` (experience, levels and masteries, credited from the hook's ledger), `metiers.js`
+  (trades, gestures, aptitudes, pace), `activite.js` (anti-zapping, scenes, blows, foes, falls,
+  master strokes), `monde.js` (regions and their places, the buildings, road routing around
+  obstacles, walking legs), `hash.js`.
+  `adapters/`: `herdr.js`, the only module that imports `herdr` (`host` for the views; `herdr`, the
+  real terminals and what the hook writes), and `demo.js` (the invented Fellowship, realms, levels and
+  session: the same source, which credits, saves and runs nothing).
+  `ui/`, the views: `kit.js` (palette, portraits, banners, buttons), `i18n.js`, `fronton.js`,
+  `registre.js`, `commande.js`, `pane.js`, `terminal.js` (the demo's), `carte.js` (camera, goals,
+  poses, frame timer), `figure.js` (a hero, its name plate, the Nazgûl), `effets.js` (the effects of
+  a hero's work), `creatures.js` (the foe and the dummy), `chronique.js`, `minicarte.js`, `vie.js`
+  (villagers and animals), `geste.js` (a gesture played frame by frame).
+  `data/`, what the tools write: `compagnie-data.js`, `bestiaire-data.js`, `gestes-data.js`,
+  `terre-data.js`, `village-data.js`. And `KEYS.json`.
+- **Herdr API,** called from `adapters/herdr.js` only: `agents()`, `spaces()`, `panes()`, `props()`, `shared`/`setShared`,
   `nextCommand()`, `readTextFile`, `home()`, `exec` (once, `sh`, for the language),
   `window()`, `settings().zoom`, `run("agent.focus" | "agent.next" | "space.select" |
   "tab.select" | "tab.new" | "space.new" | "pane.*")`.
@@ -116,10 +127,10 @@ card; a minimap sits in the map's bottom right corner.
   it tells one from another: `girth` for a stout Sam or a slim Legolas, `tall` for Pippin, the
   smallest), its gestures frame by frame by `tools/gestes.py`, each gesture one strip of its frames
   side by side (a few hundred files rather than thousands; `tools/pngio.py` saves the pixel art with a
-  palette) (played by `geste.js`, a small view per hero, so the map is not redrawn for them), and one master
+  palette) (played by `ui/geste.js`, a small view per hero, so the map is not redrawn for them), and one master
   stroke per kind of gear, learnt at level 3 and played every sixth blow of a task: its frames ride
   in the hero's gesture view, so they are loaded before they are wanted; the tool also notes where
-  the gear's point is on each frame, and `geste.js` hangs a ranked hero's light there, with fading
+  the gear's point is on each frame, and `ui/geste.js` hangs a ranked hero's light there, with fading
   copies on the points before it, at no cost in frames; foes (orc, Uruk-hai, goblin, warg, wraith,
   cave troll), the dummy, villagers, animals and effects by `tools/bestiaire.py`; the ground by
   `tools/terre.py`; the places by `tools/village.py`; banners and ornaments by `tools/gen.py`; the
@@ -146,12 +157,12 @@ card; a minimap sits in the map's bottom right corner.
 - **A hero's own trade follows its gear** (axes mine, swords and bows drill at a target, staves
   and elven light gaze into the palantír, the spade works the fields), and `tools/gestes.py`
   also draws every hero with the pick and the spade: the trade then turns with the task's
-  number, or stays the one pinned to the character (`activite.js`). The fields have a second
+  number, or stays the one pinned to the character (`core/metiers.js`). The fields have a second
   gesture, the harvest, and so has the forest's edge, splitting logs (`<scene>2` in
-  `gestes-data.js`): `gestureOf` gives one then the other, each time the hero's work brings it
+  `data/gestes-data.js`): `gestureOf` gives one then the other, each time the hero's work brings it
   back there. A people's aptitude is the
   pace of the gesture, and so are the first and third talents of a branch (`paceOf`); the
-  second is drawn beside the hero at its trade (`activite.js`). A master stroke waits for a gesture with nothing drawn beside the hero
+  second is drawn beside the hero at its trade (`ui/effets.js`). A master stroke waits for a gesture with nothing drawn beside the hero
   (the rock, the heap, the basket), which would vanish with it.
 - **`setShared` from render** only when the value changes (`tdm.view`), positions at most once
   a second (`tdm.pos`), or every mod redraws in a loop.
@@ -160,7 +171,9 @@ card; a minimap sits in the map's bottom right corner.
 
 ## Done when
 
-- `herdr-app check mods/middle-earth` passes.
+- `herdr-app check mods/middle-earth` passes, and so do `tools/check.sh` (types, layers, 400 lines
+  at most per file of code) and the tests.
+- A change meant to change nothing on screen leaves `node tools/rendu.mjs` printing the same.
 - With the demo layout, the map shows: Gandalf at the palantír, Aragorn shooting right at a
   target, Legolas fighting on his left, Gimli mining at Erebor, Sam at the harvest in his fields with
   "· · ·", Bilbo splitting logs at the forest's edge, Boromir against a cave troll, Merry at the dummy, Pippin sitting by the fire,

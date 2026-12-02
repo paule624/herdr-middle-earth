@@ -140,6 +140,19 @@ JSDoc against the API of the Herdr installed on your machine: `./install.sh`, th
 from the `gpui-kit.d.ts` that Herdr writes into the installed mod, so the check always matches
 your Herdr version.
 
+The mod is in layers (`mods/middle-earth/`). `core/` holds the rules: the quest, what each hero
+does, where it walks; it imports neither Herdr nor GPUI, so Node runs it as it is. `adapters/` says
+where the agents come from: `herdr.js` is the only file that speaks to Herdr (the real terminals,
+what the hook writes, the values every block shares), and `demo.js` is the invented Fellowship,
+which gives the same things and credits nothing. `ui/` holds the views, `data/` what the tools
+generate, and `main.js` gives each block its source and its role. `tools/check.sh` also runs
+`node tools/frontieres.mjs`, which checks what each layer imports and that no file of code is over
+400 lines.
+
+`node tools/rendu.mjs` renders every role in Node, with Herdr and GPUI stood in for, in the demo
+and with five invented terminals over a simulated minute, and prints what each one draws. Run it
+before and after a change that should change nothing on screen: the two outputs are the same.
+
 `herdr-app do middle-earth.levelup` plays the light of a new level on the focused hero, and
 `herdr-app do middle-earth.skill` the master stroke of every hero at its work, to see them
 without waiting (nothing is gained). `herdr-app do middle-earth.gear` shows the light of each
