@@ -47,8 +47,9 @@ function patrol(t, x0, x1, y0, y1, v, seed) {
 
 /** Villagers' rounds: [sprite, x0, x1, y0, y1, speed px/s, seed, id]. @type {Array<[string, number, number, number, number, number, number, string]>} */
 const WALKERS = [
-  ["fermier", 64, 440, 518, 518, 18, 3, "fermier"],
-  ["paysanne", 110, 340, 452, 452, 22, 7, "paysanne"],
+  // the Shire's two along the lanes beside the fields, not across them: a hero works in every row
+  ["fermier", 30, 30, 440, 604, 18, 3, "fermier"],
+  ["paysanne", 345, 345, 432, 604, 22, 7, "paysanne"],
   ["garde", 2690, 2900, 446, 446, 16, 11, "garde-0"],
   ["garde", 2030, 2210, 616, 616, 19, 16, "garde-1"],
 ];
