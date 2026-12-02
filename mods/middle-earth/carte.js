@@ -34,7 +34,8 @@ import { t as tr, detectLang } from "./i18n.js";
 const TICK = 100;
 const NAZGUL_AFTER = 120_000;   // a hero blocked this long draws a Black Rider
 const CHRONICLE = "tdm.chronique";
-const V = `${ART}/village`;
+const PLATE_Z = 8;              // a hero's name is drawn this far in front of it: over the camp fire it sits just behind
+const V =`${ART}/village`;
 
 /** Place names: [i18n key, x, y]. @type {Array<[string, number, number]>} */
 const LABELS = [
@@ -128,7 +129,31 @@ export default class Carte {
     return want.map((w) => ({ ...w, goal: goal.get(w.u.a.address) ?? null }));
   }
 
-  /** One hero: rings, sprite frames (all stacked, one shown), markers, scene effects, name, hit box. */
+  /** An element at a hero's feet, with nothing in it yet. */
+  feet(key, u, t, live) {
+    // the feet point goes to the end of the current leg, natively, over the leg's remaining time:
+    // no redraw is needed for the walk itself (always declared: GPUI animates only changes made
+    // after the transition exists)
+    const to = u.leg && live ? u.leg.b : [u.x, u.y];
+    const dur = u.leg && live ? Math.max(16, u.leg.t1 - t) : 16;
+    return div().id(key).absolute().left(Math.round(to[0])).top(Math.round(to[1])).w(0).h(0)
+      .transition("left", { duration: dur, easing: "linear" })
+      .transition("top", { duration: dur, easing: "linear" });
+  }
+
+  /** A hero's name and level under its feet: an element of its own, which walks with it and is drawn a little in front (PLATE_Z). */
+  plate(u, t, live) {
+    const { a, h } = u;
+    const lv = niveau(fiche(h.id, this.demo).xp), badge = CREATURES._effets[`rang-${lv.rang}`];
+    return this.feet(`nom-${a.address}`, u, t, live).child(h_flex().absolute().left(-75).top(6).w(150).justify_center()
+      .child(h_flex().gap(4).items_center().px(5).rounded(2).bg("#22170fd9").border(1).border_color(a.focused ? P.goldHi : P.goldLo)
+        .font_family(TITRE).font_weight(700).text_size(11).text_color(a.focused ? P.goldHi : P.cream)
+        .when(Boolean(badge), (e) => e.child(image(`${ART}/effets/rang-${lv.rang}.png`).flex_none().w(Math.round(badge.w / 2)).h(Math.round(badge.h / 2))))
+        .child(div().child(h.name))
+        .child(div().text_color(P.gold).child(String(lv.n)))));
+  }
+
+  /** One hero: rings, sprite frames (all stacked, one shown), markers, scene effects, hit box. */
   hero(u, t, night, live, here) {
     const { a, h } = u;
     const { frames, fps, mirror, gest } = u.pose;
@@ -174,15 +199,8 @@ export default class Carte {
     const head = -ay + (h.small ? 18 : 4);
     const id = a.address;
     const lp = (el, fn) => (live ? fn(el) : el);
-    // the feet point goes to the end of the current leg, natively, over the leg's remaining time:
-    // no redraw is needed for the walk itself (always declared: GPUI animates only changes made
-    // after the transition exists)
-    const to = u.leg && live ? u.leg.b : [u.x, u.y];
-    const dur = u.leg && live ? Math.max(16, u.leg.t1 - t) : 16;
 
-    let el = div().id(`u-${id}`).absolute().left(Math.round(to[0])).top(Math.round(to[1])).w(0).h(0)
-      .transition("left", { duration: dur, easing: "linear" })
-      .transition("top", { duration: dur, easing: "linear" });
+    let el = this.feet(`u-${id}`, u, t, live);
     // a soft shadow under the feet
     el = el.child(div().absolute().left(-Math.round(16 * sc)).top(-4).w(Math.round(32 * sc)).h(8).rounded(8).bg("#00000033"));
     if (gest?.foot) el = el.child(div().absolute().left(gest.foot[0]).top(-3).w(gest.foot[1] - gest.foot[0]).h(8).rounded(8).bg("#00000033"));
@@ -225,13 +243,6 @@ export default class Carte {
         .loop("top", { from: head + 10, to: head - 14, period: 2600 }).loop("opacity", { from: 1, to: 0, period: 2600 }));
     }
     if (live && st === "working") el = el.children(this.act.layers({ a, h, x: u.x, y: u.y }, head, night, here));
-    const badge = CREATURES._effets[`rang-${lv.rang}`];
-    el = el.child(h_flex().absolute().left(-75).top(6).w(150).justify_center()
-      .child(h_flex().gap(4).items_center().px(5).rounded(2).bg("#22170fd9").border(1).border_color(a.focused ? P.goldHi : P.goldLo)
-        .font_family(TITRE).font_weight(700).text_size(11).text_color(a.focused ? P.goldHi : P.cream)
-        .when(Boolean(badge), (e) => e.child(image(`${ART}/effets/rang-${lv.rang}.png`).flex_none().w(Math.round(badge.w / 2)).h(Math.round(badge.h / 2))))
-        .child(div().child(h.name))
-        .child(div().text_color(P.gold).child(String(lv.n)))));
     if (up) el = el.child(h_flex().id(`nivt-${id}`).absolute().left(-75).top(head - 30).w(150).justify_center()
       .when(live, (e) => e.loop("top", { from: head - 24, to: head - 38, period: 700 }))
       .child(div().px(6).rounded(2).bg("#22170fee").border(1).border_color(P.goldHi)
@@ -512,6 +523,7 @@ export default class Carte {
     this.vieOn = live;
     for (const u of units) {
       things.push({ z: u.y, el: this.hero(u, t, night, live, u.here) });
+      things.push({ z: u.y + PLATE_Z, el: this.plate(u, t, live) });
       const c = live && u.a.status === "working"
         ? this.act.creature(u, night, u.here && !u.walking, t, (id, key, props, mode) => this.vue(id, key, u.seen, props, mode)) : null;
       if (c) things.push(c);
