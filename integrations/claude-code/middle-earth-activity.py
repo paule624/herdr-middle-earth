@@ -13,6 +13,8 @@ Claude Code hook (async, never blocks). Writes ~/.local/state/middle-earth/<HC_T
            blow on the foe, which falls on the map when the ledger's count of foes rises
   err      consecutive tool failures, errT the last one (ms)
   subs     running subagents       tache  prompt counter (seeds the creature drawn for the task)
+  agents   the running subagents, id -> start (ms): a background one outlives its parent's turn
+  repos    true once the main agent's turn is over (its subagents may still work)
   errTache tool failures this task (3+ = the next creature is a boss)
   essai    last test run {ok, t} (act "test" while it runs)   commitT / pushT  last git commit / push (ms)
 
@@ -22,7 +24,8 @@ taches, essais, echecs, commits, pushs) and t, the last one (ms). The counts onl
 layout Herdr shows, and the map credits what is new when it is next on screen. An entry untouched
 for 30 days is dropped.
 
-Outside Herdr (no HC_TERMINAL_ID) it does nothing. Subagents' own tool calls are ignored.
+Outside Herdr (no HC_TERMINAL_ID) it does nothing. A subagent's tool calls count as its parent's: they
+set the scene and are blows and deeds, and the hero's turn is over only when the last one is done.
 """
 import fcntl, json, os, re, sys, time
 
@@ -90,7 +93,9 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
     except Exception:
         s = {}
     s.setdefault("tache", 0)
-    s.setdefault("subs", 0)
+    agents = s.setdefault("agents", {})
+    for k in [k for k, v in agents.items() if now - v > 2 * 3600_000]:
+        del agents[k]               # a subagent whose end never came
     if "frappes" not in s:  # start from the ledger's edits, so the map's foe and the count fall together
         try:
             with open(os.path.join(DIR, "quete.json")) as f:
@@ -104,14 +109,17 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
         if s.get("act") != a:
             s["act"], s["depuis"] = a, now
 
-    if name in ("SubagentStart",):
-        s["subs"] = s["subs"] + 1
+    aid = str(ev.get("agent_id") or "")
+    if name == "SubagentStart":
+        agents[aid or f"?{now}"] = now
     elif name == "SubagentStop":
-        s["subs"] = max(0, s["subs"] - 1)
-    elif sub:
-        pass  # a subagent's own tools: the main hero's scene stays
+        if aid not in agents and agents:
+            aid = min(agents, key=agents.get)          # no id given: the oldest one
+        agents.pop(aid, None)
+        if not agents and s.get("repos"):
+            act("fini")                                # the last one done after its parent's turn
     elif name == "UserPromptSubmit":
-        s.update(tache=s["tache"] + 1, coups=0, err=0, errTache=0)
+        s.update(tache=s["tache"] + 1, coups=0, err=0, errTache=0, repos=False)
         deeds["taches"] = 1
         act("pense")
     elif name == "PreToolUse":
@@ -149,11 +157,14 @@ with open(os.path.join(DIR, ".lock"), "w") as lk:
         if ev.get("source") == "compact":
             act("pense")
         else:
-            s.update(subs=0, err=0, coups=0)
+            agents.clear()
+            s.update(err=0, coups=0, repos=True)
             act("fini")
-    elif name == "Stop":
-        s["subs"] = 0
-        act("fini")
+    elif name == "Stop" and not sub:
+        s["repos"] = True
+        if not agents:
+            act("fini")                                # else its subagents work on: so does the hero
+    s["subs"] = len(agents)
     s["t"] = now
     tmp = path + ".tmp"
     with open(tmp, "w") as f:

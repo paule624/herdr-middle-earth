@@ -137,7 +137,8 @@ card; a minimap sits in the map's bottom right corner.
   eagle by `tools/aigle.py`; the ring by `tools/anneau.py`; the animated title card `banner.gif` (and its still `banner.png`) by `tools/apercu.py`, encoded by `tools/gifio.py`. Fonts Cinzel, Cinzel Decorative, Alegreya Sans (OFL).
 - **Hook:** `integrations/claude-code/middle-earth-activity.py` writes
   `~/.local/state/middle-earth/<HC_TERMINAL_ID>.json`: `act` (pense, eclaire, code,
-  commande, test, web, medite, fini), `coups`, `err`, `errT`, `errTache`, `subs`, `tache`,
+  commande, test, web, medite, fini), `coups`, `err`, `errT`, `errTache`, `subs` (and `agents`, each
+  subagent by id, so a background one outlives its parent's turn; `repos`, that turn over), `tache`,
   `essai {ok, t}`, `commitT`, `pushT`, `t`.
 
 ## Watch out

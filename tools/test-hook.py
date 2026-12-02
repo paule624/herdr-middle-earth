@@ -122,12 +122,35 @@ send("SessionStart")
 send("PostToolUse", "Edit")
 check("a new session in the terminal takes them up from the ledger", activity().get("frappes"), ledger().get("edits"))
 
-# another terminal has its own counts; a subagent's tools count for nobody
+# another terminal has its own counts
 bash("git push", term="tB")
 check("another terminal's push", ledger("tB").get("pushs"), 1)
 check("and not the first one's", ledger().get("pushs"), 6)
+
+# a subagent works for its parent's hero: its tools set the scene and count
+send("UserPromptSubmit")
+send("SubagentStart", agent_id="sub-1")
+check("a subagent sent", activity().get("subs"), 1)
+send("PreToolUse", "Read", agent_id="sub-1")
+check("its reading is the hero's scene", activity().get("act"), "eclaire")
 send("PostToolUse", "Bash", "git push", agent_id="sub-1")
-check("a subagent's push counts for nobody", ledger().get("pushs"), 6)
+check("its push counts for the terminal", ledger().get("pushs"), 7)
+send("SubagentStop", agent_id="sub-1")
+check("back from it", activity().get("subs"), 0)
+check("the turn is not over", activity().get("act"), "eclaire")
+
+# one sent in the background outlives its parent's turn
+send("SubagentStart", agent_id="sub-2")
+send("SubagentStart", agent_id="sub-3")
+send("Stop")
+check("the turn over, two still work", activity().get("subs"), 2)
+check("so does the hero", activity().get("act") != "fini", True)
+send("PreToolUse", "Bash", "ls", agent_id="sub-2")
+check("at what they do", activity().get("act"), "commande")
+send("SubagentStop", agent_id="sub-2")
+check("one back, the other works on", (activity().get("subs"), activity().get("act")), (1, "commande"))
+send("SubagentStop")
+check("the last one back (no id given): the hero's turn is over", (activity().get("subs"), activity().get("act")), (0, "fini"))
 
 print("\n" + ("all good" if not failed else f"{failed} failed"))
 sys.exit(1 if failed else 0)
