@@ -28,8 +28,9 @@ import { VILLAGE } from "../data/village-data.js";
 export const REGIONS = {
   1: { // the Shire and Bree
     champ: [[110, 470], [250, 474], [140, 560], [300, 556], [400, 500], [200, 516]],
-    foret: [[708, 262], [780, 262], [860, 256], [925, 266]],      // (none behind the inn or against its wall: see KEEP_OFF)
-    chasse: [[708, 318], [800, 306], [880, 300]],
+    // the forest's edge and the training ground some 75 px apart, or a drilling hero hides the reader's name
+    foret: [[708, 248], [780, 248], [860, 244], [925, 252]],      // (none behind the inn or against its wall: see KEEP_OFF)
+    chasse: [[708, 326], [800, 320], [880, 318]],
     palantir: [[470, 352], [500, 360]],
     combat: [[540, 560], [680, 610], [760, 540]],
     mine: [[480, 132], [452, 140], [510, 140]],
