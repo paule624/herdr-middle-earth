@@ -26,7 +26,7 @@ cat > "$TMP/tsconfig.json" <<EOF
     "noImplicitAny": false, "skipLibCheck": true
   },
   "files": ["$TYPES"],
-  "include": ["$REPO/mods/middle-earth/*.js"]
+  "include": ["$REPO/mods/middle-earth/**/*.js"]
 }
 EOF
 npx -y -p typescript@5 tsc -p "$TMP/tsconfig.json" --pretty

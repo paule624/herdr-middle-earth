@@ -23,7 +23,7 @@ import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { agents, spaces, shared, setShared, run, settings } from "herdr";
 import { isDemo, demoAgents, demoSpaces } from "./demo.js";
-import { COMPAGNIE } from "./compagnie-data.js";
+import { COMPAGNIE } from "./data/compagnie-data.js";
 import { t, lang } from "./i18n.js";
 
 export const ART = "mods/middle-earth/art";

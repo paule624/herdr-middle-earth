@@ -2,7 +2,7 @@
 // hook's files stubbed: a foe felled while the hero is elsewhere falls once it is at its fight, and
 // the fields' two gestures take turns.
 // Run: node tools/test-activite.mjs
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -18,9 +18,10 @@ stub("gpui-kit.mjs", "export const div = () => ({}); export const image = () => 
 stub("kit.js", `export const P = {}, TITRE = "", ART = "";
 export const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 export const heroOf = () => ({ id: "sam" });`);
-stub("bestiaire-data.js", "export const CREATURES = {};");
+mkdirSync(join(dir, "data"));
+stub("data/bestiaire-data.js", "export const CREATURES = {};");
 // (Frodo has no gesture drawn: he keeps to his own trade; Sam has three trades, the fields with two gestures)
-stub("gestes-data.js", `export const GESTES = { sam: { champ: { name: "beche" }, champ2: { name: "cueille" }, mine: { name: "mine" }, chasse: { name: "epee" }, foret: { name: "guet" }, foret2: { name: "bois" } } };`);
+stub("data/gestes-data.js", `export const GESTES = { sam: { champ: { name: "beche" }, champ2: { name: "cueille" }, mine: { name: "mine" }, chasse: { name: "epee" }, foret: { name: "guet" }, foret2: { name: "bois" } } };`);
 stub("i18n.js", "export const t = (k) => k;");
 stub("demo.js", "export const demoActivity = () => null;");
 const bare = (src) => src.replace('from "herdr"', 'from "./herdr.mjs"').replace('from "gpui-kit"', 'from "./gpui-kit.mjs"');

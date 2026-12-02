@@ -5,7 +5,7 @@
 
 import { View, div, image } from "gpui-kit";
 import { window as appWindow } from "herdr";
-import { GAP } from "./gestes-data.js";
+import { GAP } from "./data/gestes-data.js";
 
 const TICK = 33;
 

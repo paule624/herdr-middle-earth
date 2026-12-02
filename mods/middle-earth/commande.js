@@ -10,7 +10,7 @@ import { t } from "./i18n.js";
 import { GAIN, fiche, knows, niveau, previewing, setPreview, talent, NODES, SKILL_EVERY, SKILL_LEVEL } from "./quete.js";
 import { aptitude, pin, pinned, tradesOf } from "./activite.js";
 import { isDemo } from "./demo.js";
-import { CREATURES } from "./bestiaire-data.js";
+import { CREATURES } from "./data/bestiaire-data.js";
 
 export default class Commande {
   init() { this.w = 240; this.pick = false; }

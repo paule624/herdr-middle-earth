@@ -20,8 +20,8 @@
 import { div, image } from "gpui-kit";
 import { home, readTextFile, setShared, shared } from "herdr";
 import { P, TITRE, ART, hash, heroOf } from "./kit.js";
-import { CREATURES } from "./bestiaire-data.js";
-import { GESTES } from "./gestes-data.js";
+import { CREATURES } from "./data/bestiaire-data.js";
+import { GESTES } from "./data/gestes-data.js";
 import { t as tr } from "./i18n.js";
 import { demoActivity } from "./demo.js";
 import { Quete, SKILL_EVERY, fiche, hasSkill, knows, niveau, talent } from "./quete.js";
