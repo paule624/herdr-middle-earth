@@ -17,6 +17,8 @@ export class Chronique {
     this.src = src;
     this.log = src.journal.load();
     this.prev = null;                 // address -> status
+    /** @type {Map<string, string>} the companions on the map, by address: their names */
+    this.aides = new Map();
     this.seen = new Map();            // address -> { felled, commitT, pushT } already told
     this.blockedSince = new Map();
   }
@@ -32,18 +34,25 @@ export class Chronique {
   update(units, act) {
     const now = Date.now();
     const cur = new Map(units.map((u) => [u.a.address, u.a.status]));
+    const nameOf = (addr) => units.find((x) => x.a.address === addr)?.h.name ?? "";
     if (this.prev) {
       for (const u of units) {
         const was = this.prev.get(u.a.address), st = u.a.status, n = u.h.name;
+        if (was === undefined && u.a.helps) { this.tell(tr("chron").aids(n, nameOf(u.a.helps)), "working"); continue; }   // core/aides.js
         if (was === undefined) { this.tell(tr("chron").joins(n), "idle"); continue; }
         if (was === st) continue;
         if (st === "working") this.tell(tr("chron").sets(n, u.a.tab_name), "working");
         else if (st === "done") this.tell(tr("chron").done(n), "done");
         else if (st === "blocked") this.tell(tr("chron").help(n), "blocked");
       }
-      for (const [addr] of this.prev) if (!cur.has(addr)) this.tell(tr("chron").leaves(), "idle");
+      for (const [addr] of this.prev) {
+        if (cur.has(addr)) continue;
+        const aide = this.aides.get(addr);
+        this.tell(aide ? tr("chron").back(aide) : tr("chron").leaves(), "idle");
+      }
     }
     this.prev = cur;
+    this.aides = new Map(units.filter((u) => u.a.helps).map((u) => [u.a.address, u.h.name]));   // to name the one who goes
     for (const g of act.quete.news.splice(0)) {            // the talents just gained
       const u = units.find((x) => x.a.address === g.addr);
       if (u) this.tell(tr("chron").talent(u.h.name, tr("nodes")[g.branch][g.node], tr("branches")[g.branch]), "done");

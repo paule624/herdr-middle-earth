@@ -107,7 +107,7 @@ card; a minimap sits in the map's bottom right corner.
   from outside: a source of agents, the shared settings), `heros.js` (the roster, who an agent is),
   `quete.js` (experience, levels and masteries, credited from the hook's ledger), `metiers.js`
   (trades, gestures, aptitudes, pace), `activite.js` (anti-zapping, scenes, blows, foes, falls,
-  master strokes), `monde.js` (regions and their places, the buildings, road routing around
+  master strokes), `aides.js` (a companion for each subagent a hero sent), `monde.js` (regions and their places, the buildings, road routing around
   obstacles, walking legs), `hash.js`.
   `adapters/`: `herdr.js`, the only module that imports `herdr` (`host` for the views; `herdr`, the
   real terminals and what the hook writes), and `demo.js` (the invented Fellowship, realms, levels and
@@ -136,7 +136,8 @@ card; a minimap sits in the map's bottom right corner.
   `tools/terre.py`; the places by `tools/village.py`; banners and ornaments by `tools/gen.py`; the
   eagle by `tools/aigle.py`; the ring by `tools/anneau.py`; the animated title card `banner.gif` (and its still `banner.png`) by `tools/apercu.py`, encoded by `tools/gifio.py`. Fonts Cinzel, Cinzel Decorative, Alegreya Sans (OFL).
 - **Hook:** `integrations/claude-code/middle-earth-activity.py` writes
-  `~/.local/state/middle-earth/<HC_TERMINAL_ID>.json`: `act` (pense, eclaire, code,
+  `~/.local/state/middle-earth/<HC_TERMINAL_ID>.json` (and `<HC_TERMINAL_ID>~<agent id>.json` for each running
+  subagent, its companion's on the map, with the same fields for its own work): `act` (pense, eclaire, code,
   commande, test, web, medite, fini), `coups`, `err`, `errT`, `errTache`, `subs` (and `agents`, each
   subagent by id, so a background one outlives its parent's turn; `repos`, that turn over), `tache`,
   `essai {ok, t}`, `commitT`, `pushT`, `t`.
@@ -176,7 +177,8 @@ card; a minimap sits in the map's bottom right corner.
   at most per file of code) and the tests.
 - A change meant to change nothing on screen leaves `node tools/rendu.mjs` printing the same.
 - With the demo layout, the map shows: Gandalf at the palantír, Aragorn shooting right at a
-  target, Legolas fighting on his left, Gimli mining at Erebor, Sam at the harvest in his fields with
+  target, Legolas fighting on his left (Balin reading at the forest's edge and Faramir at the mine for his two subagents, a
+  line in the chronicle when a real one comes and goes), Gimli mining at Erebor, Sam at the harvest in his fields with
   "· · ·", Bilbo splitting logs at the forest's edge, Boromir against a cave troll, Merry at the dummy, Pippin sitting by the fire,
   Galadriel meditating, Elrond under a "?" at Rivendell, Arwen blocked with a Nazgûl beside
   her, a chronicle filling up, an eagle flying east every 30 s.

@@ -18,7 +18,7 @@ const PROG = { key: "claude", name: "Claude Code", icon: null, tint: false, tile
 const CAST = [
   [0, "working", "web"],
   [1, "working", "commande"],
-  [2, "working", "code", () => ({ subs: 2 })],
+  [2, "working", "code", (t) => ({ subs: 2, agents: { a: t - 60_000, b: t - 30_000 } })],   // two companions help Legolas
   [3, "working", "commande", (t) => ({ commitT: t - (t % 25000) + 1000 })],
   [4, "working", "pense"],
   [5, "working", "pense", () => ({ tache: 2 })],          // Sam's second task in his fields: the harvest
@@ -32,6 +32,8 @@ const CAST = [
   [12, "working", "eclaire"],
   [13, "working", "code", (t) => ({ pushT: t - (t % 30000) + 2000 })],
 ];
+// what Legolas's companions do
+const HELP = { a: "eclaire", b: "commande" };
 // which realm and quest each one is on
 const PLACE = [[1, 0], [0, 0], [1, 1], [2, 0], [0, 0], [0, 0], [2, 0], [0, 1], [0, 1], [1, 0], [1, 0], [1, 1], [2, 1], [2, 1]];
 
@@ -69,6 +71,8 @@ function demoSpaces() {
 
 /** The invented activity file of a demo hero at time t. */
 function demoActivity(addr, t) {
+  const [, aide] = addr.split("~");
+  if (aide) return { act: HELP[aide] ?? "pense", tache: 2, coups: Math.floor(t / 3100), err: 0, t };   // a companion (core/aides.js)
   const i = Number(addr.slice(5));
   const c = CAST.find((x) => x[0] === i);
   if (!c || c[1] !== "working") return null;

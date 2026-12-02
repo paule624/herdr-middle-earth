@@ -35,6 +35,7 @@ import { minimap } from "./minicarte.js";
 import { Chronique } from "./chronique.js";
 import { vie, vieSig } from "./vie.js";
 import { niveau } from "../core/quete.js";
+import { companions } from "../core/aides.js";
 import { t as tr, detectLang } from "./i18n.js";
 
 const TICK = 100;
@@ -214,7 +215,9 @@ export default class Carte {
     if (live) this.frozen = null;
     const night = this.night;
     const list = this.src.agents();
-    const base = list.map((a) => ({ a, h: this.src.hero(a.address, a.program, a.app) }));
+    const heroes = list.map((a) => ({ a, h: this.src.hero(a.address, a.program, a.app) }));
+    // and a companion beside a hero for each subagent it sent (core/aides.js)
+    const base = [...heroes, ...companions(heroes, (addr) => this.act.file(addr), host.lang())];
     // what each hero does: read every second while some agent works (core/activite.js)
     const need = this.act.watch(base, !live);
     if (need && !this.poller) this.poller = cx.timer.every(POLL, async (cx) => { if (await this.act.poll()) cx.notify(); });

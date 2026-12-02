@@ -1,5 +1,5 @@
-// Middle-earth lives on its own: hens peck by the Shire's barn, a farmer walks the field rows, a
-// peasant goes to the market, a merchant waits at his stall, a cat dozes on the Prancing Pony's
+// Middle-earth lives on its own: hens peck by the Shire's barn, a farmer walks the lane beside the
+// fields, a peasant the one between them, a merchant waits at his stall, a cat dozes on the Prancing Pony's
 // step, a stag grazes by the Old Forest, fish leap in the Brandywine, sparrows cross the Shire, a
 // crow keeps watch on Isengard, guards walk before Edoras and Minas Tirith (with a lantern at night),
 // and chimneys smoke. Positions follow the clock (redrawn by the map's frame timer).

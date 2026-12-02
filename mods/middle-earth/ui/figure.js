@@ -139,7 +139,7 @@ export function hero(m, u, t, night, live, here) {
   el = el.child(div().id(`clic-${id}`).absolute().left(-ax).top(-ay).w(w).h(hh + 20).cursor_pointer()
     .tooltip(`${heroLine(h)} · ${tr("ranks")[lv.rang]}, ${tr("lvl")} ${lv.n} · ${doing ?? ""}${a.tab_name ? ` · ${a.tab_name}` : ""}`)
     .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-    .on_click(() => m.src.act("agent.focus", { terminal: a.address })));
+    .on_click(() => m.src.act("agent.focus", { terminal: a.helps ?? a.address })));      // a companion: its hero's
   return el;
 }
 

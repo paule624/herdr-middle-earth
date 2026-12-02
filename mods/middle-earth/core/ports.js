@@ -20,6 +20,7 @@
  * @property {{ name: string }} program
  * @property {string} title       the terminal's title
  * @property {boolean} focused
+ * @property {string} [helps]     a companion's: the terminal whose subagent it is (core/aides.js)
  */
 
 /**
@@ -42,7 +43,8 @@
  * @property {number} [err]       consecutive failed tools; errT the last one (ms)
  * @property {number} [errT]
  * @property {number} [errTache]  failed tools this task (3+: a troll)
- * @property {number} [subs]      running subagents (wisps)
+ * @property {number} [subs]      running subagents
+ * @property {Record<string, number>} [agents]  each running subagent's id and start (ms): a companion each
  * @property {number} [tache]     prompt counter (seeds the foes)
  * @property {{ ok: boolean, t: number }} [essai]  the last test run
  * @property {number} [commitT]   last git commit (ms)

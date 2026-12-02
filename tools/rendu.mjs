@@ -138,11 +138,15 @@ if (!scene) {
     panes = () => agents().map((a) => ({ pane: a.pane, terminal: a.address, status: a.status, program: prog, folder: "/home/frodon/code/erebor", branch: "main", focused: a.focused }));
     const write = () => {
       const s = (clock - T0) / 1000;
+      // t1 sends a subagent from 10 s to 45 s: a companion comes to read for it, then goes (core/aides.js)
+      const sent = s >= 10 && s < 45;
+      if (sent) files.set(`${dir}/t1~x1.json`, JSON.stringify({ act: s < 25 ? "eclaire" : "commande", tache: 2, coups: Math.floor(s / 4), err: 0, t: clock }));
+      else files.delete(`${dir}/t1~x1.json`);
       for (const [addr, , act] of T) {
         if (!act) continue;
         const n = Math.floor(s / 3);
         files.set(`${dir}/${addr}.json`, JSON.stringify({ act: s > 40 && addr === "t1" ? "commande" : act, tache: s > 50 ? 2 : 1, coups: n, frappes: n, err: addr === "t3" ? 1 : 0, errT: clock - 500,
-          errTache: addr === "t3" ? 3 : 0, subs: addr === "t1" ? 2 : 0, t: clock, essai: addr === "t5" ? { ok: s > 25, t: T0 + (s > 25 ? 25000 : 9000) } : undefined,
+          errTache: addr === "t3" ? 3 : 0, subs: addr === "t1" && sent ? 1 : 0, agents: addr === "t1" && sent ? { x1: T0 + 10000 } : {}, t: clock, essai: addr === "t5" ? { ok: s > 25, t: T0 + (s > 25 ? 25000 : 9000) } : undefined,
           commitT: addr === "t2" && s > 15 ? T0 + 15000 : undefined, pushT: addr === "t2" && s > 22 ? T0 + 22000 : undefined }));
       }
       const k = Math.floor(s / 3);

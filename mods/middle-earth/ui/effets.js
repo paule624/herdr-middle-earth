@@ -143,15 +143,7 @@ export function layers(act, u, head, night, here) {
     out.push(div().id(`cristal-${addr}`).absolute().left(-4).top(head - 14).w(8).h(12).rounded(2).bg("#c9a7ff").border(1).border_color("#5b2ca8")
       .loop("top", { from: head - 12, to: head - 18, period: 1800 }).loop("opacity", { from: 0.55, to: 1, period: 1200 }));
   }
-  // will-o'-the-wisps: one per running subagent
-  const subs = Math.min(4, s?.subs ?? 0);
-  for (let k = 0; k < subs; k++) {
-    const per = 4200 + k * 900, far = (k % 2 ? -1 : 1) * (70 + k * 30), y0 = head + 10 - k * 9;
-    out.push(div().id(`feu-follet-${addr}-${k}`).absolute().left(0).top(y0).size(14).rounded(7).bg("#9ff3ff33")
-      .loop("left", { from: -7, to: far, period: per })
-      .loop("top", { from: y0, to: y0 - 22, period: per / 3 })
-      .child(div().id(`ff-coeur-${addr}-${k}`).absolute().left(4).top(4).size(6).rounded(3).bg("#e6fdff").loop("opacity", { from: 0.6, to: 1, period: 500 + k * 90 })));
-  }
+  // (a subagent is a companion who comes to help: core/aides.js)
   const says = [];
   if (act.recent(s?.commitT, 4000)) {
     out.push(image(`${FX}/sceau.png`).id(`sceau-${addr}`).absolute().left(-12).top(head - 30).w(24).h(24)
