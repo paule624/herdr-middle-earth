@@ -15,7 +15,7 @@ Run: python3 gestes.py <mod>                          writes art/gestes/<id>/<ge
 Gestures: mine (the pick on a block of ore), hache and pelle (a blow from over the head), epee
 (cut, parry, cut), tir (an archer's shot), baton and lumiere (the light raised, a ring of it
 bursting), beche (digging, the clod tossed on a heap), cueille (the harvest: a carrot pulled from
-the row and tossed in a basket), ecrit (Bilbo at his book), guet (a hand to the brow at the
+the row and tossed in a basket), ecrit (Bilbo at his book), guet (a long look from the
 forest's edge), bois (splitting logs on a block). And the master strokes of the quest, one per kind of gear:
 tranche (sword), salve (bow), fracas (axe), foudre (staff), etoiles (elven light), moisson (spade),
 anneau (Bilbo).
@@ -612,12 +612,17 @@ def lumiere(spec, k):
 HEAP = (FEET[0] + 22, FEET[1])
 
 
+def sway(lean, crouch):
+    """The other arm of a hero that bends: it swings out a little behind, the more the lower it
+    bends, and hangs again when the hero stands (never raised: a straight arm up read as a salute)."""
+    return ("a", min(40, 14 * lean + 10 * crouch)) if lean > 0 or crouch > 0 else None
+
+
 def beche(spec, k):
-    """Digging, 16 frames: lift the spade, drive it in, lever, toss the clod on the heap, wipe the brow."""
+    """Digging, 16 frames: lift the spade, drive it in, lever, toss the clod on the heap, a breath, eyes shut."""
     c = k % 16
     a, th, lean, crouch, smear = SPADE_DIG[c]
-    arm_l = ("a", 150, 5) if c in (14, 15) else None
-    F, _ = figure(spec, lean=lean, crouch=crouch, arm=("a", a), arm_l=arm_l, item=spade(th, smear), blink=c in (14, 15))
+    F, _ = figure(spec, lean=lean, crouch=crouch, arm=("a", a), arm_l=sway(lean, crouch), item=spade(th, smear), blink=c in (14, 15))
     dig = _pt(figure(spec, lean=1, crouch=1, arm=("a", 60), item=spade(140))[1]["tip"])
     toss = _pt(figure(spec, arm=("a", 95), item=spade(70))[1]["tip"])
     T = Fig(SW, SH)
@@ -701,11 +706,11 @@ def harvest_ground(spec, c=None):
 
 def cueille(spec, k):
     """The harvest, 16 frames: bend to the row, grip the leaves, pull the carrot out in a burst of
-    earth, hold it up, toss it in the basket, wipe the brow."""
+    earth, hold it up, toss it in the basket, a breath, eyes shut (no hand raised to the brow:
+    a straight arm up there read as a salute)."""
     c = k % 16
     arm, lean, crouch, pulled = HARVEST[c]
-    arm_l = ("a", 150, 5) if c in (14, 15) else None
-    F, _ = figure(spec, lean=lean, crouch=crouch, arm=arm, arm_l=arm_l, item=bare_hand(pulled), blink=c in (14, 15))
+    F, _ = figure(spec, lean=lean, crouch=crouch, arm=arm, arm_l=sway(lean, crouch), item=bare_hand(pulled), blink=c in (14, 15))
     toss = _pt(figure(spec, arm=("a", 125), item=bare_hand(False))[1]["hand"])
     T, grip = harvest_ground(spec, c)
     gy = FEET[1]
@@ -734,10 +739,10 @@ def ecrit(spec, k):
 
 
 def guet(spec, k):
-    """Scouting, 16 slow frames: a hand to the brow to look far, a breath, a blink."""
+    """Scouting, 16 slow frames: a lean forward to look far, a breath, a blink (the arms down: a hand
+    raised to the brow read as a salute)."""
     c = k % 16
-    look = ("a", 150, 5) if 3 <= c <= 9 else ("a", 110, 4) if c in (2, 10) else None
-    F, _ = figure(spec, lean=1 if 4 <= c <= 8 else 0, crouch=1 if c in (12, 13) else 0, arm_l=look, blink=c in (0, 14))
+    F, _ = figure(spec, lean=1 if 4 <= c <= 8 else 0, crouch=1 if c in (12, 13) else 0, blink=c in (0, 14))
     return _on(F), None
 
 

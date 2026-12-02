@@ -123,8 +123,8 @@ Everything is drawn by pure-Python scripts, no dependencies: `tools/compagnie.py
 Fellowship (24 x 24 chibi figures built from parts: body, hair, beard, headgear, cloak, gear, each
 with walk, work and rest frames, a blocked and a done pose), `tools/gestes.py` their gestures
 animated frame by frame (the pick on a block of ore, sword cuts and parries, an archer's shot,
-the axe, the staff and the elven light raised and bursting, digging, the harvest, logs split on a block, Bilbo at his book, a hand to
-the brow at the forest's edge; each with its wind-up, smear, impact and sparks, and the foe or the
+the axe, the staff and the elven light raised and bursting, digging, the harvest, logs split on a block, Bilbo at his book, a long look
+from the forest's edge; each with its wind-up, smear, impact and sparks, and the foe or the
 dummy answers frame for frame; it also holds the rig the title card poses its figures with), `tools/bestiaire.py` the foes,
 villagers, animals and effects in the same style, `tools/village.py` the places (Bag End, the
 Prancing Pony, Rivendell, Orthanc, Meduseld, the gate of Erebor, Minas Tirith and the Shire's barn,

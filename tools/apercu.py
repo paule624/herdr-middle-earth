@@ -643,8 +643,7 @@ def fellowship(t):
     else:
         tile(gestes.harvest_ground(CAST["sam"])[0], *SAM)
         a, th, lean, crouch, smear = SAM_DIG[c]
-        arm_l = ("a", 150, 5) if c in (14, 15) else None        # wiping his brow before he bends to the row
-        F, m = figure(CAST["sam"], lean=lean, crouch=crouch, arm=("a", a), arm_l=arm_l, item=spade(th, smear),
+        F, m = figure(CAST["sam"], lean=lean, crouch=crouch, arm=("a", a), arm_l=gestes.sway(lean, crouch), item=spade(th, smear),
                       blink=c in (14, 15))
         place(F, *SAM)
     if dig and 6 <= c <= 10:
