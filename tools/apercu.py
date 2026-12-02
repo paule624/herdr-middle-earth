@@ -27,7 +27,7 @@ import gestes  # noqa: E402
 import village  # noqa: E402
 import toile  # noqa: E402
 from toile import DELAY, LOOP, cv  # noqa: E402
-from paysage import world  # noqa: E402
+from paysage import fall, world  # noqa: E402
 from vie import far_life, front, heavens, tree_life  # noqa: E402
 from communaute import fellowship  # noqa: E402
 from titre import FRAME, frame, headline, title  # noqa: E402
@@ -39,6 +39,7 @@ def render(t):
     cv = toile.cv = [row[:] for row in STILL]         # the canvas the other modules draw on, a fresh copy
     heavens(t)
     far_life(t)
+    fall(t, STILL)
     tree_life(t)
     fellowship(t)
     front(t)

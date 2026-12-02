@@ -1,11 +1,11 @@
 """Middle-earth: the still world of the title card (apercu.py), painted once: the dawn sky, the Misty
-Mountains and the white city, the hills, the Old Forest, the river and the road, Sam's garden,
+Mountains and the white city, the hills, Rivendell by its waterfall, the Old Forest, the river and the road, Sam's garden,
 Gimli's crag, the party tree and Bag End.
 """
 import math, random
 
 import toile, village
-from compagnie import OUTLINE, hx, shade
+from compagnie import OUTLINE, Fig, hx, shade
 from gestes import WHITE, dither, line
 from toile import AW, AH, blit, disc, put, rect
 
@@ -273,6 +273,34 @@ def party_tree():
             CROWN.setdefault((xx + dx, yy + dy), OUTLINE)
 
 
+RIVENDELL = (156, 116)           # where Rivendell stands (left, foot), at half size behind the Old Forest
+FALLS = []                       # its frames, by the fall's frame number (village.py)
+
+
+def rivendell(k):
+    """Rivendell's house by its waterfall (village.py) at half size, the fall at its frame k: a grid."""
+    f = village.temple()
+    village.waterfall(f, k)
+    g = [[f.g[y][x] for x in range(1, f.w - 1, 2)] for y in range(1, f.h - 1, 2)]
+    h = Fig(len(g[0]) + 2, len(g) + 2)
+    for y, row in enumerate(g):
+        for x, c in enumerate(row):
+            h.px(x + 1, y + 1, c)
+    h.outline()
+    return h.g
+
+
+def fall(t, still):
+    """The waterfall, falling: what differs from its first frame, where the still world shows that frame."""
+    g0, g = FALLS[0], FALLS[(t // 2) % len(FALLS)]
+    x0, y0 = RIVENDELL[0], RIVENDELL[1] - len(g0)
+    for y, row in enumerate(g):
+        for x, c in enumerate(row):
+            yy, xx = y0 + y, x0 + x
+            if c != g0[y][x] and g0[y][x] is not None and 0 <= yy < AH and still[yy][xx] == g0[y][x]:
+                put(xx, yy, c)
+
+
 def world():
     """Everything that never moves, painted once."""
     sky()
@@ -280,6 +308,8 @@ def world():
     mountains(NEAR, 1.3, 116, ("#9a94b6", "#8a84a8", "#6e6990", "#5f5a82"), ("#ffffff", "#cfcce2"))
     white_city()
     hills(H1, 1)
+    FALLS.extend(rivendell(k) for k in range(village.FALL_FRAMES))
+    blit(FALLS[0], RIVENDELL[0], RIVENDELL[1] - len(FALLS[0]))
     hills(H2, 2)
     for x, r_ in ((143, 3), (150, 4), (157, 3), (164, 4), (171, 3), (178, 3), (154, 2), (168, 2)):
         bush(x, hill_top(x, *H2[:4]) + 2, r_, hx("#356b2e"))                 # the Old Forest
