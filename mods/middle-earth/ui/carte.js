@@ -10,7 +10,8 @@
 //   blocked  halts where it stands on a red ring, "!" over its head, "You shall not pass!"
 //   done     walks to its region's hall (the Prancing Pony, Rivendell, Minas Tirith), "?" overhead
 //   idle     walks back to its region's camp fire and sits down
-// Around them the world lives (vie.js). Day and night follow the clock.
+// Around them the world lives (ui/vie.js). Day and night follow the clock. A hero's figure, its
+// name plate and the Black Rider: ui/figure.js; the minimap: ui/minicarte.js; the chronicle: ui/chronique.js.
 //
 // The cast, creatures, effects, places and ground are this project's own pixel art (tools/compagnie.py,
 // tools/bestiaire.py, tools/village.py, tools/terre.py).
@@ -19,24 +20,24 @@
 import { div, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { host } from "../adapters/herdr.js";
-import { P, TITRE, ART, TONE, txt, heroLine, isNight, zoom } from "./kit.js";
+import { P, TITRE, ART, txt, isNight, zoom } from "./kit.js";
 import { hash } from "../core/hash.js";
-import { CREATURES } from "../data/bestiaire-data.js";
 import { WORLD, BRIDGE } from "../data/terre-data.js";
 import { VILLAGE } from "../data/village-data.js";
-import { GESTES, NIVEAU } from "../data/gestes-data.js";
-import { Geste, cadres, cell } from "./geste.js";
+import { GESTES } from "../data/gestes-data.js";
+import { Geste } from "./geste.js";
 import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "../core/monde.js";
 import { Activites, POLL, TRAVEL } from "../core/activite.js";
 import { paceOf } from "../core/metiers.js";
-import { layers } from "./effets.js";
 import { creature } from "./creatures.js";
+import { hero, nazgul, plate } from "./figure.js";
+import { minimap } from "./minicarte.js";
+import { Chronique } from "./chronique.js";
 import { vie, vieSig } from "./vie.js";
-import { GEAR_TRAIL, niveau } from "../core/quete.js";
+import { niveau } from "../core/quete.js";
 import { t as tr, detectLang } from "./i18n.js";
 
 const TICK = 100;
-const NAZGUL_AFTER = 120_000;   // a hero blocked this long draws a Black Rider
 const PLATE_Z = 8;              // a hero's name is drawn this far in front of it: over the camp fire it sits just behind
 const V =`${ART}/village`;
 
@@ -56,15 +57,15 @@ export default class Carte {
     detectLang(cx);
     this.W = 1400; this.H = 520;
     this.cam = null;
+    /** a drag of the map, or of the minimap's frame (ui/minicarte.js)
+     *  @type {{ x?: number, y?: number, cam?: { x: number, y: number }, mini?: { x: number, y: number, k: number, moved: boolean } } | null} */
+    this.drag = null;
     this.night = host.props()?.nuit ?? isNight();
     this.mob = new Mobilite();
     this.act = new Activites(this.src, host);
     this.pos = {};
-    this.prev = null;                 // address -> status, for the chronicle
-    this.seen = new Map();            // address -> { felled, commitT, pushT } already told
-    this.blockedSince = new Map();
     this.gestes = new Map();          // address -> { key, entity }: the gesture views of the heroes at work
-    this.log = this.src.journal.load();
+    this.chron = new Chronique(this.src);
     cx.timer.every(60000, (cx) => { const n = host.props()?.nuit ?? isNight(); if (n !== this.night) { this.night = n; cx.notify(); } });
     cx.timer.every(1500, () => this.src.keep());
     host.setPreview(false);                // a preview never outlives the map it was asked on
@@ -134,196 +135,6 @@ export default class Carte {
     return want.map((w) => ({ ...w, goal: goal.get(w.u.a.address) ?? null }));
   }
 
-  /** An element at a hero's feet, with nothing in it yet. */
-  feet(key, u, t, live) {
-    // the feet point goes to the end of the current leg, natively, over the leg's remaining time:
-    // no redraw is needed for the walk itself (always declared: GPUI animates only changes made
-    // after the transition exists)
-    const to = u.leg && live ? u.leg.b : [u.x, u.y];
-    const dur = u.leg && live ? Math.max(16, u.leg.t1 - t) : 16;
-    return div().id(key).absolute().left(Math.round(to[0])).top(Math.round(to[1])).w(0).h(0)
-      .transition("left", { duration: dur, easing: "linear" })
-      .transition("top", { duration: dur, easing: "linear" });
-  }
-
-  /** A hero's name and level under its feet: an element of its own, which walks with it and is drawn a little in front (PLATE_Z). */
-  plate(u, t, live) {
-    const { a, h } = u;
-    const lv = niveau(this.src.sheet(h.id).xp), badge = CREATURES._effets[`rang-${lv.rang}`];
-    return this.feet(`nom-${a.address}`, u, t, live).child(h_flex().absolute().left(-75).top(6).w(150).justify_center()
-      .child(h_flex().gap(4).items_center().px(5).rounded(2).bg("#22170fd9").border(1).border_color(a.focused ? P.goldHi : P.goldLo)
-        .font_family(TITRE).font_weight(700).text_size(11).text_color(a.focused ? P.goldHi : P.cream)
-        .when(Boolean(badge), (e) => e.child(image(`${ART}/effets/rang-${lv.rang}.png`).flex_none().w(Math.round(badge.w / 2)).h(Math.round(badge.h / 2))))
-        .child(div().child(h.name))
-        .child(div().text_color(P.gold).child(String(lv.n)))));
-  }
-
-  /** One hero: rings, sprite frames (all stacked, one shown), markers, scene effects, hit box. */
-  hero(u, t, night, live, here) {
-    const { a, h } = u;
-    const { frames, fps, mirror, gest } = u.pose;
-    // a gesture, and the walk, play in a view of their own (geste.js); until it exists the first frame stands in
-    let view = null;
-    if (live && (gest || u.walking)) {
-      const g = `${u.pose.mirror ? "-g" : ""}${night ? "-n" : ""}`, c = `${ART}/compagnie/${h.id}`;
-      // the frames of the hero's master stroke (core/quete.js) are kept in the same view, behind the
-      // gesture's: they are loaded before they are wanted, and the view is not remade when the
-      // stroke begins. It plays once from that moment, its last frame held until the gesture is back.
-      const sp = gest ? GESTES[h.id].special ?? null : null;
-      const file = (name) => `${ART}/gestes/${h.id}/${name}${night ? "-n" : ""}.png`;
-      const stroke = gest ? u.pose.stroke : null;
-      // a ranked hero's gear takes a light, which rides its point through the gesture (core/quete.js)
-      const rang = this.gearShown || niveau(this.src.sheet(h.id).xp).rang;
-      const tips = (g, dx, dy) => (g.tip ? g.tip.map((v, i) => (v < 0 ? -1 : v + (i % 2 ? dy : dx))) : Array(g.n * 2).fill(-1));
-      const suit = gest && rang > 0 && (gest.tip || sp?.tip)
-        ? { src: `${ART}/effets/enchant-${rang}.png`, size: CREATURES._effets[`enchant-${rang}`].w, trail: GEAR_TRAIL[rang],
-          pts: [...tips(gest, 0, 0), ...(sp ? tips(sp, gest.ax - sp.ax, gest.ay - sp.ay) : [])] }
-        : undefined;
-      view = gest
-        ? this.vue(a.address, `${h.id}:${gest.name}:${night}`, u.seen, {
-          frames: [
-            ...cadres(file(gest.name), gest.n, gest.w, gest.h),
-            ...(sp ? cadres(file(sp.name), sp.n, sp.w, sp.h, gest.ax - sp.ax, gest.ay - sp.ay) : []),
-          ],
-          seq: stroke ? Array.from({ length: stroke.n + 10 }, (_, i) => gest.n + Math.min(i, stroke.n - 1)) : Array.from({ length: gest.n }, (_, i) => i),
-          fps: stroke ? stroke.fps : gest.fps * u.pose.pace, w: gest.w, h: gest.h, phase: stroke ? -u.pose.at : h.seed % 997, suit },
-        `${u.pose.at ?? ""}:${rang}:${u.pose.pace}`)
-        // the walk: a leg, both feet down, the other leg, both feet down
-        : this.vue(a.address, `${h.id}:marche:${g}`, u.seen, {
-          frames: ["walk-a", "still", "walk-b"].map((f) => ({ src: `${c}/${f}${g}.png`, x: 0, y: 0, w: 72, h: 72 })),
-          seq: [0, 1, 2, 1], fps: 8, w: 72, h: 72, phase: h.seed % 997 });
-    }
-    // the cast's figures: 24 art px shown at 72 px (3 px per pixel, like the ground), feet at the bottom
-    const w = 72, hh = 72, ax = 36, ay = 70, sc = h.small ? 0.8 : 1;
-    // a gesture's frames are wider (the swing, what it strikes, the sparks): their own box and feet point
-    const fw = gest?.w ?? w, fh = gest?.h ?? hh, fax = gest?.ax ?? ax, fay = gest?.ay ?? ay;
-    const k = live && u.seen && fps ? Math.floor(((t + (h.seed % 997)) / 1000) * fps) % frames.length : 0;
-    const sfx = `${mirror && !gest ? "-g" : ""}${night ? "-n" : ""}`;
-    const dir = `${ART}/${gest ? "gestes" : "compagnie"}/${h.id}`;
-    const st = a.status;
-    const head = -ay + (h.small ? 18 : 4);
-    const id = a.address;
-    const lp = (el, fn) => (live ? fn(el) : el);
-
-    let el = this.feet(`u-${id}`, u, t, live);
-    // a soft shadow under the feet
-    el = el.child(div().absolute().left(-Math.round(16 * sc)).top(-4).w(Math.round(32 * sc)).h(8).rounded(8).bg("#00000033"));
-    if (gest?.foot) el = el.child(div().absolute().left(gest.foot[0]).top(-3).w(gest.foot[1] - gest.foot[0]).h(8).rounded(8).bg("#00000033"));
-    // the quest (core/quete.js): the level by the name, the rank's ring at the feet, the burst of a new level
-    const lv = niveau(this.src.sheet(h.id).xp);
-    const up = this.act.quete.up(id) ?? this.src.showcase(id, t);
-    // the light of a new level, frame by frame from the moment it was reached (tools/gestes.py): one
-    // layer behind the hero, one in front; the last frame is empty and is held until the light goes
-    const light = (layer) => {
-      if (!up || !live) return null;
-      const v = this.vue(`niv-${layer}-${id}`, `niv:${up.at}`, u.seen, {
-        frames: cadres(`${ART}/effets/niveau/${layer}.png`, NIVEAU.n, NIVEAU.w, NIVEAU.h),
-        seq: Array.from({ length: NIVEAU.n + 15 }, (_, i) => Math.min(i, NIVEAU.n - 1)), fps: NIVEAU.fps, w: NIVEAU.w, h: NIVEAU.h, phase: -up.at });
-      return v ? div().absolute().left(-NIVEAU.ax).top(-NIVEAU.ay).w(NIVEAU.w).h(NIVEAU.h).child(v) : null;
-    };
-    const under = light("dessous"), over = light("dessus");
-    if (lv.rang > 0) el = el.child(lp(image(`${ART}/effets/aura-${lv.rang}.png`).id(`aura-${id}`).absolute().left(-21).top(-9).w(42).h(18).opacity(0.85),
-      (e) => (lv.rang === 3 ? e.loop("opacity", { from: 0.5, to: 1, period: 1400 }) : e)));
-    if (under) el = el.child(under);
-    if (a.focused) el = el.child(image(`${ART}/effets/ring-selected.png`).absolute().left(-30).top(-17).w(60).h(33));
-    if (st === "blocked") el = el.child(lp(image(`${ART}/effets/ring-blocked.png`).id(`rb-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.25, to: 1, period: 480 })));
-    if (st === "done" && here) el = el.child(lp(image(`${ART}/effets/ring-done.png`).id(`rd-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.45, to: 1, period: 1100 })));
-    el = el.child(view ? div().absolute().left(-fax).top(-fay).w(fw).h(fh).child(view)
-      : gest ? div().absolute().left(-fax).top(-fay).child(cell(`${dir}/${gest.name}${sfx}.png`, 0, gest.n, fw, fh))
-      : div().absolute().left(-fax).top(-fay).w(fw).h(fh)
-        .children(frames.map((f, i) => image(`${dir}/${f}${sfx}.png`).absolute().left(0).top(0).w(fw).h(fh).opacity(i === k ? 1 : 0))));
-    if (over) el = el.child(over);
-    if (st === "blocked") {
-      el = el.child(lp(image(`${ART}/effets/m-blocked.png`).id(`mb-${id}`).absolute().left(-12).top(head - 42).w(24).h(39),
-        (e) => e.loop("top", { from: head - 42, to: head - 50, period: 500 })));
-      el = el.child(div().id(`cri-${id}`).absolute().left(18).top(head - 4).h(22).px(6).rounded(3).bg(P.parchHi).border(1).border_color(P.leatherHi)
-        .flex().items_center().whitespace_nowrap().font_family(TITRE).font_weight(700).text_size(12).text_color(P.red)
-        .when(live, (e) => e.frames(tr("help"), 1100)).when(!live, (e) => e.child(tr("help")[1])));
-    }
-    if (st === "done" && here) {
-      el = el.child(lp(image(`${ART}/effets/m-done.png`).id(`md-${id}`).absolute().left(-14).top(head - 42).w(27).h(39),
-        (e) => e.loop("top", { from: head - 40, to: head - 48, period: 900 })));
-    }
-    if (st === "idle" && here && live) {
-      el = el.child(image(`${ART}/effets/z.png`).id(`z-${id}`).absolute().left(12).top(head).w(15).h(15)
-        .loop("top", { from: head + 10, to: head - 14, period: 2600 }).loop("opacity", { from: 1, to: 0, period: 2600 }));
-    }
-    if (live && st === "working") el = el.children(layers(this.act, { a, h, x: u.x, y: u.y }, head, night, here));
-    if (up) el = el.child(h_flex().id(`nivt-${id}`).absolute().left(-75).top(head - 30).w(150).justify_center()
-      .when(live, (e) => e.loop("top", { from: head - 24, to: head - 38, period: 700 }))
-      .child(div().px(6).rounded(2).bg("#22170fee").border(1).border_color(P.goldHi)
-        .font_family(TITRE).font_weight(700).text_size(12).text_color(P.goldHi).whitespace_nowrap().child(tr("levelUp", up.n))));
-    const doing = u.scene ? tr("doing")[u.scene] : u.walking ? tr("doing").marche : tr("status")[st];
-    el = el.child(div().id(`clic-${id}`).absolute().left(-ax).top(-ay).w(w).h(hh + 20).cursor_pointer()
-      .tooltip(`${heroLine(h)} · ${tr("ranks")[lv.rang]}, ${tr("lvl")} ${lv.n} · ${doing ?? ""}${a.tab_name ? ` · ${a.tab_name}` : ""}`)
-      .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .on_click(() => this.src.act("agent.focus", { terminal: a.address })));
-    return el;
-  }
-
-  /** Adds a line to the chronicle (newest first, 40 kept, saved between sessions). */
-  tell(text, kind) {
-    this.log.unshift({ at: Date.now(), text, kind });
-    this.log = this.log.slice(0, 40);
-    this.src.journal.save(this.log);
-  }
-
-  /** What happened since the last render, told as the chronicle tells it. */
-  chronicle(units) {
-    const now = Date.now();
-    const cur = new Map(units.map((u) => [u.a.address, u.a.status]));
-    if (this.prev) {
-      for (const u of units) {
-        const was = this.prev.get(u.a.address), st = u.a.status, n = u.h.name;
-        if (was === undefined) { this.tell(tr("chron").joins(n), "idle"); continue; }
-        if (was === st) continue;
-        if (st === "working") this.tell(tr("chron").sets(n, u.a.tab_name), "working");
-        else if (st === "done") this.tell(tr("chron").done(n), "done");
-        else if (st === "blocked") this.tell(tr("chron").help(n), "blocked");
-      }
-      for (const [addr] of this.prev) if (!cur.has(addr)) this.tell(tr("chron").leaves(), "idle");
-    }
-    this.prev = cur;
-    for (const g of this.act.quete.news.splice(0)) {            // the talents just gained
-      const u = units.find((x) => x.a.address === g.addr);
-      if (u) this.tell(tr("chron").talent(u.h.name, tr("nodes")[g.branch][g.node], tr("branches")[g.branch]), "done");
-    }
-    for (const u of units) {
-      const addr = u.a.address, s = this.act.file(addr), h = this.act.hits.get(addr);
-      const k = this.seen.get(addr) ?? { felled: 0, commitT: s?.commitT ?? 0, pushT: s?.pushT ?? 0 };
-      for (const f of h?.felled ?? []) if (f.at > k.felled) { k.felled = f.at; this.tell(tr("chron").felled(u.h.name, tr("foeA")[f.species] ?? f.species), f.species === "troll" ? "blocked" : "working"); }
-      if (s?.commitT && s.commitT > k.commitT && now - s.commitT < 60_000) { k.commitT = s.commitT; this.tell(tr("chron").sealed(u.h.name), "done"); }
-      if (s?.pushT && s.pushT > k.pushT && now - s.pushT < 60_000) { k.pushT = s.pushT; this.tell(tr("chron").eagle(u.h.name), "done"); }
-      const up = this.act.quete.up(addr);
-      if (up && !up.preview && up.at > (k.up ?? 0)) {
-        if (up.learned) this.tell(tr("chron").learns(u.h.name, tr("skills")[u.h.item]), "done");
-        k.up = up.at; this.tell(up.rose ? tr("chron").rank(u.h.name, tr("ranks")[up.rang], tr("perks")[up.rang]) : tr("chron").level(u.h.name, up.n), "done"); }
-      this.seen.set(addr, k);
-      // the Black Rider's clock
-      if (u.a.status === "blocked") { if (!this.blockedSince.has(addr)) { this.blockedSince.set(addr, now - this.src.blockedFor); } }
-      else this.blockedSince.delete(addr);
-      const since = this.blockedSince.get(addr);
-      if (since && now - since > NAZGUL_AFTER && !k.nazgul) { k.nazgul = true; this.tell(tr("chron").nazgul(u.h.name), "blocked"); }
-      if (!since) k.nazgul = false;
-    }
-  }
-
-  /** A Black Rider (the wraith, darkened) circling a hero blocked too long. */
-  nazgul(u, night, live) {
-    const since = this.blockedSince.get(u.a.address);
-    if (!since || Date.now() - since < NAZGUL_AFTER) return null;
-    const D = CREATURES.spectre?.pret;
-    if (!D) return null;
-    const x = Math.round(u.x - 76), y = Math.round(u.y + 2);
-    return { z: y, el: div().id(`nazgul-${u.a.address}`).absolute().left(x).top(y).w(0).h(0)
-      .when(live, (e) => e.loop("left", { from: x - 26, to: x + 6, period: 5200 }))
-      .child(div().absolute().left(-30).top(-12).w(60).h(22).rounded(11).bg("#000000").opacity(0.35))
-      .child(image(`${ART}/bestiaire/spectre/pret-g${night ? "-n" : ""}.png`).id(`nz-${u.a.address}`).absolute().left(-D.ax).top(-D.ay).w(D.w).h(D.h).opacity(0.9)
-        .when(live, (e) => e.loop("opacity", { from: 0.55, to: 0.95, period: 1600 })))
-      .child(div().absolute().left(-40).top(-D.ay - 22).w(80).flex().justify_center()
-        .child(div().px(4).rounded(2).bg("#120a14dd").border(1).border_color("#5a2030").font_family(TITRE).font_weight(700).text_size(10).text_color("#e08a8a").child(tr("nazgul")))) };
-  }
-
   /** Plays the light of a new level on the focused hero, to see it (`herdr-app do middle-earth.levelup`);
    *  nothing is gained. */
   previewUp() {
@@ -333,48 +144,6 @@ export default class Carte {
     this.act.quete.ups.set(a.address, { n: lv.n, rang: lv.rang, rose: false, at: Date.now(), told: true, preview: true });
     const p = this.pos[a.address];
     if (p) this.centerOn(p[0], p[1]);
-  }
-
-  /** The minimap, bottom right of the map: all of Middle-earth, its halls, the heroes in their
-   *  status' colour, and a gold frame on what the map shows. Click it to travel, or drag the frame.
-   *  Half transparent until the pointer is over it. */
-  minimap(units, cam) {
-    const mw = Math.max(150, Math.min(220, this.W - 380 - 60)), k = mw / WORLD.w, mh = Math.round(WORLD.h * k);
-    // half seen through, so that it hides nothing of the map; whole under the pointer and while its frame is dragged
-    return div().id("minicarte-cadre").absolute().right(12).bottom(12).p(3).rounded(3).bg("#1a120ce0").border(1).border_color(P.goldLo)
-      .opacity(this.drag?.mini ? 1 : 0.5).hover((el) => el.opacity(1))
-      .child(div().id("minicarte").relative().w(mw).h(mh).cursor_pointer().overflow_hidden()
-        .on_mouse_down("left", (e, cx) => {
-          cx.stop_propagation();                                 // not the start of a drag of the map
-          const z = zoom(), lx = e.local_position?.x ?? 0, ly = e.local_position?.y ?? 0;
-          this.centerOn(lx / z / k, ly / z / k);
-          // the frame then follows the pointer until the button is let go, even off the minimap
-          this.drag = { mini: { x: (e.position?.x ?? 0) - lx, y: (e.position?.y ?? 0) - ly, k, moved: false } };
-          cx.notify();
-        })
-        .child(image(`${ART}/terre/minicarte.png`).absolute().left(0).top(0).w(mw).h(mh))
-        .children(BUILDINGS.filter((b) => !["puits", "panneau", "etal1", "etal2"].includes(b.k)).map((b) => {
-          const [bw, bh] = VILLAGE[b.k];
-          return div().absolute().left(Math.round((b.x + bw / 2) * k) - 2).top(Math.round((b.y - bh / 3) * k) - 2)
-            .w(5).h(5).bg(P.goldHi).border(1).border_color(P.leatherLo);
-        }))
-        .children(units.map((u) => div().absolute().left(Math.round(u.x * k) - 2).top(Math.round(u.y * k) - 4)
-          .w(5).h(5).rounded(3).bg(TONE[u.a.status] ?? P.dim).border(1).border_color(u.a.focused ? P.goldHi : "#000000aa")))
-        .child(div().absolute().left(Math.round(cam.x * k)).top(Math.round(cam.y * k))
-          .w(Math.min(mw, Math.round(this.W * k))).h(Math.min(mh, Math.round(this.H * k))).border(1).border_color(P.goldHi)));
-  }
-
-  /** The chronicle, bottom left of the map: the last lines, fading with age. */
-  chronicleView() {
-    const lines = this.log.slice(0, 4);
-    if (!lines.length) return null;
-    const TONE_C = { working: "#9fd48a", blocked: "#f0a090", done: "#f2c25a", idle: "#cbb68c" };
-    const hhmm = (t) => { const d = new Date(t); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
-    return div().absolute().left(12).bottom(12).w(380).px(10).py(7).rounded(3).bg("#1a120ce0").border(1).border_color(P.goldLo)
-      .child(div().font_family(TITRE).font_weight(700).text_size(11).text_color(P.gold).pb(3).child(tr("chronicle")))
-      .children(lines.map((l, i) => h_flex().gap(6).opacity(1 - i * 0.2)
-        .child(div().flex_none().font_family(TITRE).text_size(10).text_color(P.dim).child(hhmm(l.at)))
-        .child(div().flex_1().min_w(0).truncate().font_family("Alegreya Sans").font_weight(700).text_size(12).text_color(TONE_C[l.kind] ?? P.cream).child(l.text))));
   }
 
   /** The view playing these frames (GesteProps without `on`) for `id`, if it exists yet; it is
@@ -499,7 +268,7 @@ export default class Carte {
       return { ...u, m, leg: p.leg, x: p.x, y: p.y, walking, here: there, pose, scene: walking ? null : scene };
     });
     this.mob.keep(alive);
-    if (live) this.chronicle(units);
+    if (live) this.chron.update(units, this.act);
     this.pos = Object.fromEntries(units.map((u) => [u.a.address, [Math.round(u.x / 8) * 8, Math.round(u.y / 8) * 8, u.walking ? "marche" : u.scene ?? u.a.status]]));
 
     // the camera: on the focused hero first, then it follows focus changes; the minimap moves it too
@@ -529,12 +298,12 @@ export default class Carte {
     this.gestWant = new Map();        // the gesture views this render asks for (vue)
     this.vieOn = live;
     for (const u of units) {
-      things.push({ z: u.y, el: this.hero(u, t, night, live, u.here) });
-      things.push({ z: u.y + PLATE_Z, el: this.plate(u, t, live) });
+      things.push({ z: u.y, el: hero(this, u, t, night, live, u.here) });
+      things.push({ z: u.y + PLATE_Z, el: plate(this, u, t, live) });
       const c = live && u.a.status === "working"
         ? creature(this.act, u, night, u.here && !u.walking, t, (id, key, props, mode) => this.vue(id, key, u.seen, props, mode)) : null;
       if (c) things.push(c);
-      const nz = u.a.status === "blocked" ? this.nazgul(u, night, live) : null;
+      const nz = u.a.status === "blocked" ? nazgul(this, u, night, live) : null;
       if (nz) things.push(nz);
     }
     if (live) things.push(...vie(t, night));
@@ -582,8 +351,8 @@ export default class Carte {
       })
       .on_window_mouse_up("left", () => { this.drag = null; })
       .child(world)
-      .when(Boolean(this.chronicleView()), (el) => el.child(this.chronicleView()))
-      .when(this.W >= 600, (el) => el.child(this.minimap(units, cam)))
+      .when(Boolean(this.chron.view()), (el) => el.child(this.chron.view()))
+      .when(this.W >= 600, (el) => el.child(minimap(this, units, cam)))
       .when(units.length === 0, (el) => el.child(h_flex().absolute().left(0).right(0).top(Math.round(this.H * 0.42)).justify_center()
         .child(div().px(14).py(6).bg("#22170fe6").border(1).border_color(P.gold).rounded(2)
           .child(txt(tr("empty"), 14, P.cream, 700)))))
