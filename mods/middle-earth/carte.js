@@ -24,7 +24,7 @@ import { CREATURES } from "./bestiaire-data.js";
 import { WORLD, BRIDGE } from "./terre-data.js";
 import { VILLAGE } from "./village-data.js";
 import { GESTES, NIVEAU } from "./gestes-data.js";
-import { Geste } from "./geste.js";
+import { Geste, cadres, cell } from "./geste.js";
 import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "./monde.js";
 import { Activites, TRAVEL, paceOf } from "./activite.js";
 import { vie, vieSig } from "./vie.js";
@@ -165,7 +165,7 @@ export default class Carte {
       // gesture's: they are loaded before they are wanted, and the view is not remade when the
       // stroke begins. It plays once from that moment, its last frame held until the gesture is back.
       const sp = gest ? GESTES[h.id].special ?? null : null;
-      const file = (name, i) => `${ART}/gestes/${h.id}/${name}-${i}${night ? "-n" : ""}.png`;
+      const file = (name) => `${ART}/gestes/${h.id}/${name}${night ? "-n" : ""}.png`;
       const stroke = gest ? u.pose.stroke : null;
       // a ranked hero's gear takes a light, which rides its point through the gesture (quete.js)
       const rang = this.gearShown || niveau(fiche(h.id, this.demo).xp).rang;
@@ -177,8 +177,8 @@ export default class Carte {
       view = gest
         ? this.vue(a.address, `${h.id}:${gest.name}:${night}`, u.seen, {
           frames: [
-            ...Array.from({ length: gest.n }, (_, i) => ({ src: file(gest.name, i), x: 0, y: 0, w: gest.w, h: gest.h })),
-            ...(sp ? Array.from({ length: sp.n }, (_, i) => ({ src: file(sp.name, i), x: gest.ax - sp.ax, y: gest.ay - sp.ay, w: sp.w, h: sp.h })) : []),
+            ...cadres(file(gest.name), gest.n, gest.w, gest.h),
+            ...(sp ? cadres(file(sp.name), sp.n, sp.w, sp.h, gest.ax - sp.ax, gest.ay - sp.ay) : []),
           ],
           seq: stroke ? Array.from({ length: stroke.n + 10 }, (_, i) => gest.n + Math.min(i, stroke.n - 1)) : Array.from({ length: gest.n }, (_, i) => i),
           fps: stroke ? stroke.fps : gest.fps * u.pose.pace, w: gest.w, h: gest.h, phase: stroke ? -u.pose.at : h.seed % 997, suit },
@@ -212,7 +212,7 @@ export default class Carte {
     const light = (layer) => {
       if (!up || !live) return null;
       const v = this.vue(`niv-${layer}-${id}`, `niv:${up.at}`, u.seen, {
-        frames: Array.from({ length: NIVEAU.n }, (_, i) => ({ src: `${ART}/effets/niveau/${layer}-${i}.png`, x: 0, y: 0, w: NIVEAU.w, h: NIVEAU.h })),
+        frames: cadres(`${ART}/effets/niveau/${layer}.png`, NIVEAU.n, NIVEAU.w, NIVEAU.h),
         seq: Array.from({ length: NIVEAU.n + 15 }, (_, i) => Math.min(i, NIVEAU.n - 1)), fps: NIVEAU.fps, w: NIVEAU.w, h: NIVEAU.h, phase: -up.at });
       return v ? div().absolute().left(-NIVEAU.ax).top(-NIVEAU.ay).w(NIVEAU.w).h(NIVEAU.h).child(v) : null;
     };
@@ -224,6 +224,7 @@ export default class Carte {
     if (st === "blocked") el = el.child(lp(image(`${ART}/effets/ring-blocked.png`).id(`rb-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.25, to: 1, period: 480 })));
     if (st === "done" && here) el = el.child(lp(image(`${ART}/effets/ring-done.png`).id(`rd-${id}`).absolute().left(-30).top(-17).w(60).h(33), (e) => e.loop("opacity", { from: 0.45, to: 1, period: 1100 })));
     el = el.child(view ? div().absolute().left(-fax).top(-fay).w(fw).h(fh).child(view)
+      : gest ? div().absolute().left(-fax).top(-fay).child(cell(`${dir}/${gest.name}${sfx}.png`, 0, gest.n, fw, fh))
       : div().absolute().left(-fax).top(-fay).w(fw).h(fh)
         .children(frames.map((f, i) => image(`${dir}/${f}${sfx}.png`).absolute().left(0).top(0).w(fw).h(fh).opacity(i === k ? 1 : 0))));
     if (over) el = el.child(over);
@@ -478,7 +479,7 @@ export default class Carte {
       else if (st === "blocked") frames = ["blocked"];
       else if (st === "done") frames = here ? ["done"] : ["still"];
       else if (st === "working") {
-        if (gest) frames = [`${gest.name}-0`];      // the map shows the first frame; the gesture view plays the rest
+        if (gest) frames = [gest.name];            // the map shows the strip's first frame; the gesture view plays the rest
         else if (this.act.verdict(addr)) frames = ["still"];
         else if (scene && there) {
           if (scene === "foret") frames = ["still"];

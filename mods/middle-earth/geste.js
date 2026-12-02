@@ -5,12 +5,25 @@
 
 import { View, div, image } from "gpui-kit";
 import { window as appWindow } from "herdr";
+import { GAP } from "./gestes-data.js";
 
 const TICK = 33;
 
 /**
+ * An image, or frame k of the n of a strip (tools/gestes.py: side by side, GAP px apart), in its box.
+ * @typedef {{ src: string, x: number, y: number, w: number, h: number, k?: number, n?: number }} Cadre
+ */
+
+/** Frame k of the strip src (n frames of w x h): the strip seen through a box the size of one frame. */
+export const cell = (src, k, n, w, h) => div().relative().w(w).h(h).overflow_hidden()
+  .child(image(src).absolute().left(-k * (w + GAP)).top(0).w(n * w + (n - 1) * GAP).h(h));
+
+/** The n frames of a strip, for a view, all in the same box. @returns {Cadre[]} */
+export const cadres = (src, n, w, h, x = 0, y = 0) => Array.from({ length: n }, (_, k) => ({ src, k, n, x, y, w, h }));
+
+/**
  * @typedef {object} GesteProps
- * @property {{ src: string, x: number, y: number, w: number, h: number }[]} frames  the images, each in its box
+ * @property {Cadre[]} frames   the images, each in its box
  * @property {number[]} seq     which image shows at each step of the cycle
  * @property {number} fps       steps a second
  * @property {number} w         the view's box (0 x 0 for images hung from a point)
@@ -59,9 +72,11 @@ export class Geste extends View {
           .opacity(j ? 0.6 * (1 - j / (suit.trail + 1)) : this.s % 2 ? 1 : 0.8));
       }
     }
-    // every image stays mounted (so it is loaded once), one is shown
+    // every frame stays mounted where it is (its strip loaded once), one is shown: nothing moves
+    // from one frame to the next, only what is seen
     return div().relative().w(w).h(h)
-      .children(frames.map((f, i) => image(f.src).absolute().left(f.x).top(f.y).w(f.w).h(f.h).opacity(i === this.k ? 1 : 0)))
+      .children(frames.map((f, i) => div().absolute().left(f.x).top(f.y).opacity(i === this.k ? 1 : 0)
+        .child(cell(f.src, f.k ?? 0, f.n ?? 1, f.w, f.h))))
       .children(light);
   }
 }
