@@ -651,11 +651,16 @@ BASKET = (FEET[0] + 23, FEET[1])
 LEAF, LEAF_D, ROOT, ROOT_D = hx("#4f9a3a"), hx("#2f6e2a"), hx("#f08a2c"), hx("#c8641c")
 WICKER = [hx(c) for c in ("#d6ab6a", "#b98a4a", "#8a6230")]
 EARTH = ("#7a5430", "#5e3e22")
-# the harvest: right arm, lean, crouch, a carrot in the hand
+# the harvest: right arm, lean, crouch, a carrot in the hand (bend, grip, pull, a look at it, the arm
+# swung back low, then forward: an underhand toss)
 HARVEST = [(("a", 15), 0, 0, False), (("a", 30), 1, 0, False), (("a", 28, 6), 1, 1, False), (("a", 24, 5), 2, 2, False),
-           (("a", 24, 5), 2, 2, False), (("a", 38, 5), 1, 1, True), (("a", 60), 0, 0, True), (("a", 100), -1, 0, True),
-           (("a", 100), -1, 0, True), (("a", 125), 0, 0, True), (("a", 95), 1, 0, False), (("a", 70), 1, 0, False),
-           (("a", 45), 0, 0, False), (("a", 20), 0, 0, False), (("a", 15), 0, 0, False), (("a", 15), 0, 0, False)]
+           (("a", 24, 5), 2, 2, False), (("a", 38, 5), 1, 1, True), (("a", 60), 0, 0, True), (("a", 85), -1, 0, True),
+           (("a", 20), 0, 0, True), (("a", -20), 0, 1, True), (("a", 50), 1, 0, False), (("a", 80), 1, 0, False),
+           (("a", 60), 0, 0, False), (("a", 30), 0, 0, False), (("a", 15), 0, 0, False), (("a", 15), 0, 0, False)]
+
+TOSS = 50                                  # the arm's angle when the carrot leaves the hand
+# frame -> the other arm's angle while the carrot is tossed: back a little, then forward across the body (below 0)
+SWING = {9: 25, 10: -25, 11: -40, 12: -20}
 
 
 def carrot(put, x, y):
@@ -706,12 +711,14 @@ def harvest_ground(spec, c=None):
 
 def cueille(spec, k):
     """The harvest, 16 frames: bend to the row, grip the leaves, pull the carrot out in a burst of
-    earth, hold it up, toss it in the basket, a breath, eyes shut (no hand raised to the brow:
-    a straight arm up there read as a salute)."""
+    earth, look at it, toss it underhand in the basket (the arm swung back low, then forward, the
+    other arm swinging with it), a breath, eyes shut (no hand raised to the brow: a straight arm
+    up there read as a salute)."""
     c = k % 16
     arm, lean, crouch, pulled = HARVEST[c]
-    F, _ = figure(spec, lean=lean, crouch=crouch, arm=arm, arm_l=sway(lean, crouch), item=bare_hand(pulled), blink=c in (14, 15))
-    toss = _pt(figure(spec, arm=("a", 125), item=bare_hand(False))[1]["hand"])
+    arm_l = ("a", SWING[c]) if c in SWING else sway(lean, crouch)
+    F, _ = figure(spec, lean=lean, crouch=crouch, arm=arm, arm_l=arm_l, item=bare_hand(pulled), blink=c in (14, 15))
+    toss = _pt(figure(spec, arm=("a", TOSS), item=bare_hand(False))[1]["hand"])
     T, grip = harvest_ground(spec, c)
     gy = FEET[1]
     paste(T, F, OX, OY)
