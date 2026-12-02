@@ -23,9 +23,9 @@ import { host } from "../adapters/herdr.js";
 import { P, TITRE, ART, txt, isNight, zoom } from "./kit.js";
 import { hash } from "../core/hash.js";
 import { WORLD, BRIDGE } from "../data/terre-data.js";
-import { VILLAGE } from "../data/village-data.js";
+import { FALLS, VILLAGE } from "../data/village-data.js";
 import { GESTES } from "../data/gestes-data.js";
-import { Geste } from "./geste.js";
+import { Geste, cadres } from "./geste.js";
 import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "../core/monde.js";
 import { Activites, POLL, TRAVEL } from "../core/activite.js";
 import { paceOf } from "../core/metiers.js";
@@ -282,20 +282,26 @@ export default class Carte {
 
     const ground = Array.from({ length: WORLD.tiles }, (_, i) =>
       image(`${ART}/terre/jour-${i}.png`).absolute().left(i * WORLD.tile).top(0).w(WORLD.tile + (i < WORLD.tiles - 1 ? 3 : 0)).h(WORLD.h));
+    const seen = (x, y) => x > cam.x - 120 && x < cam.x + this.W + 120 && y > cam.y - 140 && y < cam.y + this.H + 140;
+    this.gestWant = new Map();        // the gesture views this render asks for (vue)
     const things = BUILDINGS.map((b) => {
-      const [w, h] = VILLAGE[b.k];
-      return { z: b.y, el: image(`${V}/${b.k}${night ? "-n" : ""}.png`).absolute().left(b.x).top(b.y - h).w(w).h(h) };
+      const [w, h] = VILLAGE[b.k], sfx = night ? "-n" : "";
+      const img = (x, y) => image(`${V}/${b.k}${sfx}.png`).absolute().left(x).top(y).w(w).h(h);
+      // a waterfall falling frame by frame over its place, in a view of its own (ui/geste.js)
+      const fall = FALLS[b.k];
+      const view = fall && live ? this.vue(`eau-${b.k}`, `${b.k}${sfx}`, seen(b.x + w / 2, b.y - h / 2), {
+        frames: cadres(`${V}/${b.k}-eau${sfx}.png`, fall.n, fall.w, fall.h, fall.x, fall.y),
+        seq: Array.from({ length: fall.n }, (_, k) => k), fps: fall.fps, w, h, phase: 0 }) : null;
+      return { z: b.y, el: view ? div().absolute().left(b.x).top(b.y - h).w(w).h(h).child(img(0, 0)).child(div().absolute().left(0).top(0).child(view)) : img(b.x, b.y - h) };
     });
     FIRES.forEach(([x, y], i) => things.push({ z: y - 6, el: this.fire(i, x, y, night, live) }));
     // what the frame timer watches: on-screen heroes (and their foes), walkers' legs
-    const seen = (x, y) => x > cam.x - 120 && x < cam.x + this.W + 120 && y > cam.y - 140 && y < cam.y + this.H + 140;
     this.anims = [];
     for (const u of units) {
       u.seen = seen(u.x, u.y);
       this.anims.push({ id: u.a.address, fps: u.seen ? u.pose.fps : 0, n: u.pose.frames.length, ph: u.h.seed % 997, m: u.m });
       if (u.seen && u.scene === "combat" && u.here) this.anims.push({ id: `foe-${u.a.address}`, fps: 8, n: 6, ph: u.h.seed % 997 });
     }
-    this.gestWant = new Map();        // the gesture views this render asks for (vue)
     this.vieOn = live;
     for (const u of units) {
       things.push({ z: u.y, el: hero(this, u, t, night, live, u.here) });

@@ -8,6 +8,32 @@ from lieu import WIN, WOOD, Place
 
 
 # ------------------------------------------------------------------ the far places
+FALL_FRAMES, FALL_STEP, FALL_FPS = 4, 2, 8     # frames, art px the water falls from one to the next, frames a second
+FALL_BOX = (1, 6, 11, 57)                       # what the frames redraw, in the temple's art px: the fall and its pool
+_STREAK = [0, 5, 2, 7, 3, 6]                    # where each column's streaks are
+
+
+def waterfall(f, k):
+    """Rivendell's waterfall at frame k: light streaks falling down the stream, foam and spray where
+    it lands. Frame 0 is drawn into the temple; village.py writes all of them as a strip the map plays."""
+    base, mid, white = hx("#8ac4e0"), hx("#b8e0f2"), hx("#e8f6ff")
+    for y in range(6, 54):
+        for i, x in enumerate(range(3, 9)):
+            v = (y - FALL_STEP * k + _STREAK[i]) % (FALL_FRAMES * FALL_STEP)
+            c = white if v == 0 else mid if v == 1 else base
+            if x in (3, 8) and c is base:
+                c = shade(base, 0.9)
+            if y < 8:
+                c = mid if (x + k) % 2 else white       # the lip, where it curls over the rock
+            f.p(x, y, c)
+    rnd = random.Random(k)
+    f.r(1, 54, 11, 57, hx("#cfe8f4"))
+    for _ in range(9):                                   # foam where it lands
+        f.p(rnd.randint(1, 11), rnd.randint(54, 56), white)
+    for _ in range(4):                                   # spray, over the rock's foot
+        f.p(rnd.choice((1, 2, 9, 10)), rnd.randint(51, 53), white)
+
+
 def temple():
     """Rivendell: an elven house of pale stone, arched windows, sweeping roofs, a waterfall beside."""
     f = Place(70, 58)
@@ -15,12 +41,7 @@ def temple():
     for y in range(4, 58):
         for x in range(0, 12 - (y < 10) * (10 - y)):
             f.p(x, y, rock if (x * 7 + y * 3) % 11 else shade(rock, 0.8))
-    rnd = random.Random(3)
-    for y in range(6, 58):
-        for x in range(3, 9):
-            c = hx("#8ac4e0") if (y + x * 3 + rnd.randint(0, 2)) % 5 else hx("#e8f6ff")
-            f.p(x, y, c)
-    f.r(1, 54, 11, 57, hx("#cfe8f4"))
+    waterfall(f, 0)
     stone = hx("#efe6d2")
     roof = hx("#4f7f86")
     # the tower and its spire
