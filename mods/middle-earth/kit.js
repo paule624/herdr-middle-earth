@@ -1,30 +1,14 @@
-// Middle-earth: the shared kit. Palette, faces, the Fellowship's roster and each hero's look,
-// and the small pieces every role draws: text, portraits, status gems, banners, buttons.
+// Middle-earth: the shared kit of the views. Palette, faces, and the small pieces every role draws:
+// text, portraits, status gems, banners, buttons. Who each hero is: core/heros.js.
 // Plain JavaScript checked against Herdr's types (tools/check.sh); the shapes below are JSDoc.
 
 /** A colour as Herdr's API takes it. @typedef {`#${string}`} Couleur */
-/** An agent's status. @typedef {"working" | "blocked" | "done" | "idle"} Statut */
-/**
- * A hero: who an agent is on the map.
- * @typedef {object} Hero
- * @property {string} name        "Gandalf", "Frodon" (a 25th agent: "Gandalf II")
- * @property {string} epithet     "le Gris", "fils d'Arathorn"
- * @property {string} id          sprite folder in art/compagnie ("gandalf")
- * @property {string} race        "istar" | "humain" | "elfe" | "nain" | "hobbit"
- * @property {string} item        what it holds: staff, sword, bow, axe, light, spade, book
- * @property {"palantir" | "mine" | "chasse" | "champ"} trade  where it works for commands and thinking
- * @property {boolean} small      a hobbit
- * @property {1 | 2 | 3} region   1 the Shire and Bree, 2 Rivendell and Isengard, 3 Rohan, Erebor, Gondor
- * @property {string} prog        the program's name ("Claude Code")
- * @property {number} seed        a stable hash of the terminal's address
- */
 
 import { div, image, svg } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { agents, spaces, shared, setShared, run, settings } from "herdr";
-import { isDemo, demoAgents, demoSpaces } from "./demo.js";
-import { COMPAGNIE } from "./data/compagnie-data.js";
-import { t, lang } from "./i18n.js";
+import { host } from "./adapters/herdr.js";
+import { hash } from "./core/hash.js";
+import { t } from "./i18n.js";
 
 export const ART = "mods/middle-earth/art";
 export const art = (n) => `${ART}/${n}.svg`;
@@ -47,140 +31,12 @@ export const P = /** @type {const} */ ({
 /** @type {Record<string, Couleur>} */
 export const TONE = { working: P.working, blocked: P.blocked, done: P.done, idle: P.idle };
 
-export function hash(s) {
-  let h = 2166136261;
-  for (const c of String(s ?? "")) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); }
-  return h >>> 0;
-}
-
-/** The agents and spaces to draw: the real ones, or the demo's invented ones. */
-export const lesAgents = () => (isDemo() ? demoAgents() : agents());
-export const lesEspaces = () => (isDemo() ? demoSpaces() : spaces());
 /** The window's zoom (event positions and sizes are window px; layout values are not). */
-export const zoom = () => Number(settings()?.zoom) || 1;
+export const zoom = () => host.zoom();
 
-/** Runs an app command for a click, except in the demo (its heroes have no terminal). */
-export const agir = (cmd, args) => (isDemo() ? null : run(cmd, args));
-
-// ------------------------------------------------------------------ heroes
-// The sprites are drawn by tools/compagnie.py.
-// Every agent becomes a member of the Fellowship (then of its friends), in the order agents
-// appear; a name stays with its terminal while it lives (shared "tdm.roster"). Hobbits are men
-// drawn smaller.
-const ROSTER = [
-  { fr: "Gandalf", en: "Gandalf", efr: "le Gris", een: "the Grey", id: "gandalf" },
-  { fr: "Aragorn", en: "Aragorn", efr: "fils d'Arathorn", een: "son of Arathorn", id: "aragorn" },
-  { fr: "Legolas", en: "Legolas", efr: "Vertefeuille", een: "Greenleaf", id: "legolas" },
-  { fr: "Gimli", en: "Gimli", efr: "fils de Glóin", een: "son of Glóin", id: "gimli" },
-  { fr: "Frodon", en: "Frodo", efr: "Sacquet", een: "Baggins", id: "frodon" },
-  { fr: "Sam", en: "Sam", efr: "Gamegie", een: "Gamgee", id: "sam" },
-  { fr: "Boromir", en: "Boromir", efr: "fils de Denethor", een: "son of Denethor", id: "boromir" },
-  { fr: "Merry", en: "Merry", efr: "Brandebouc", een: "Brandybuck", id: "merry" },
-  { fr: "Pippin", en: "Pippin", efr: "Touque", een: "Took", id: "pippin" },
-  { fr: "Galadriel", en: "Galadriel", efr: "dame de la Lórien", een: "Lady of Lórien", id: "galadriel" },
-  { fr: "Elrond", en: "Elrond", efr: "seigneur de Fondcombe", een: "Lord of Rivendell", id: "elrond" },
-  { fr: "Arwen", en: "Arwen", efr: "Undómiel", een: "Undómiel", id: "arwen" },
-  { fr: "Bilbon", en: "Bilbo", efr: "Sacquet", een: "Baggins", id: "bilbon" },
-  { fr: "Éowyn", en: "Éowyn", efr: "du Rohan", een: "of Rohan", id: "eowyn" },
-  { fr: "Faramir", en: "Faramir", efr: "capitaine du Gondor", een: "Captain of Gondor", id: "faramir" },
-  { fr: "Théoden", en: "Théoden", efr: "roi du Rohan", een: "King of Rohan", id: "theoden" },
-  { fr: "Thorin", en: "Thorin", efr: "Écu-de-Chêne", een: "Oakenshield", id: "thorin" },
-  { fr: "Saroumane", en: "Saruman", efr: "le Blanc", een: "the White", id: "saroumane" },
-  { fr: "Radagast", en: "Radagast", efr: "le Brun", een: "the Brown", id: "radagast" },
-  { fr: "Éomer", en: "Éomer", efr: "maréchal du Rohan", een: "Marshal of Rohan", id: "eomer" },
-  { fr: "Haldir", en: "Haldir", efr: "de la Lórien", een: "of Lórien", id: "haldir" },
-  { fr: "Balin", en: "Balin", efr: "fils de Fundin", een: "son of Fundin", id: "balin" },
-  { fr: "Glorfindel", en: "Glorfindel", efr: "de Fondcombe", een: "of Rivendell", id: "glorfindel" },
-  { fr: "Celeborn", en: "Celeborn", efr: "seigneur de la Lórien", een: "Lord of Lórien", id: "celeborn" },
-];
-// each hero's home region on the map (1 the Shire and Bree, 2 Rivendell and Isengard, 3 Rohan, Erebor, Gondor)
-const REGION = {
-  Gandalf: 2, Aragorn: 1, Legolas: 2, Gimli: 3, Frodo: 1, Sam: 1, Boromir: 3, Merry: 1, Pippin: 1, Galadriel: 2,
-  Elrond: 2, Arwen: 2, Bilbo: 1, "Éowyn": 3, Faramir: 3, "Théoden": 3, Thorin: 3, Saruman: 2, Radagast: 1,
-  "Éomer": 3, Haldir: 2, Balin: 3, Glorfindel: 2, Celeborn: 2,
-};
-const KEY = "tdm.roster";
-
-/** Each living agent's place in the roster: kept, new agents take the first free one. */
-export function roster() {
-  const kept = shared(KEY) ?? {};
-  const live = agents().map((a) => a.address);
-  const next = {};
-  const used = new Set();
-  for (const a of live) if (kept[a] !== undefined && !used.has(kept[a])) { next[a] = kept[a]; used.add(kept[a]); }
-  const fresh = live.filter((a) => next[a] === undefined).sort((x, y) => x.localeCompare(y, "en", { numeric: true }));
-  let i = 0;
-  for (const a of fresh) {
-    while (used.has(i)) i++;
-    next[a] = i; used.add(i);
-  }
-  return next;
-}
-
-/** Saves the roster when it changed (call from a timer or an event, never from render). */
-export function keepRoster() {
-  const next = roster();
-  if (JSON.stringify(next) !== JSON.stringify(shared(KEY) ?? {})) setShared(KEY, next);
-}
-
-// each character's people (for the card); the look, trade and gear come from compagnie-data.js
-const RACE = {
-  gandalf: "istar", saroumane: "istar", radagast: "istar",
-  aragorn: "humain", boromir: "humain", faramir: "humain", theoden: "humain", eomer: "humain", eowyn: "humain",
-  legolas: "elfe", galadriel: "elfe", elrond: "elfe", arwen: "elfe", haldir: "elfe", glorfindel: "elfe", celeborn: "elfe",
-  gimli: "nain", thorin: "nain", balin: "nain",
-  frodon: "hobbit", sam: "hobbit", merry: "hobbit", pippin: "hobbit", bilbon: "hobbit",
-};
-
-/**
- * The hero who lives in a terminal (demo addresses "demo-N" are roster entry N).
- * @param {string} address
- * @param {{ key?: string, name?: string, shell?: boolean } | null} [program]
- * @param {string | null} [app]
- * @returns {Hero}
- */
-export function heroOf(address, program, app) {
-  const h = hash(address);
-  const i = String(address).startsWith("demo-") ? Number(String(address).slice(5)) : roster()[address] ?? (h % ROSTER.length);
-  return heroAt(i, h, program, app);
-}
-
-/** How many characters there are to choose from. */
-export const CAST_SIZE = ROSTER.length;
-
-/** Gives the terminal at `address` the character at place `i` of the roster; whoever had it takes the other's. */
-export function setHero(address, i) {
-  const cur = { ...roster() };
-  const other = Object.keys(cur).find((a) => a !== address && cur[a] === i);
-  if (other) cur[other] = cur[address];
-  cur[address] = i;
-  setShared(KEY, cur);
-}
-
-/**
- * The character at place `i` of the roster.
- * @param {number} i
- * @param {number} [h]  the seed of whoever plays it
- * @param {{ key?: string, name?: string, shell?: boolean } | null} [program]
- * @param {string | null} [app]
- * @returns {Hero}
- */
-export function heroAt(i, h = i, program = null, app = null) {
-  const r = ROSTER[i % ROSTER.length];
-  const en = lang() === "en";
-  const lap = Math.floor(i / ROSTER.length);              // a 25th agent: "Gandalf II"
-  const num = lap ? ` ${["", "II", "III", "IV", "V"][Math.min(lap, 4)]}` : "";
-  const c = COMPAGNIE[r.id] ?? { small: false, item: "sword", trade: "chasse" };
-  return {
-    name: (en ? r.en : r.fr) + num, epithet: en ? r.een : r.efr, id: r.id, race: RACE[r.id] ?? "humain",
-    item: c.item, trade: c.trade, small: c.small,
-    region: /** @type {1 | 2 | 3} */ (REGION[r.en] ?? 1 + ((h >>> 4) % 3)),
-    prog: program?.name ?? app ?? "", seed: h,
-  };
-}
-/** "Gandalf le Gris". @param {Hero} h */
+/** "Gandalf le Gris". @param {import("./core/heros.js").Hero} h */
 export const heroLine = (h) => `${h.name} ${h.epithet}`;
-/** "magicien · mage", "hobbit · jardinier". @param {Hero} h */
+/** "magicien · mage", "hobbit · jardinier". @param {import("./core/heros.js").Hero} h */
 export const heroKind = (h) => `${t("race")[h.race] ?? h.race} · ${t("gear")[h.item] ?? ""}`;
 
 // ------------------------------------------------------------------ pieces

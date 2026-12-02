@@ -815,9 +815,9 @@ def bois(spec, k):
     return T, (bx - 5, bx + 12)
 
 
-# ------------------------------------------------------------------ the skills (quete.js)
+# ------------------------------------------------------------------ the skills (core/quete.js)
 # One master stroke per kind of gear, 20 frames at 10 a second, played now and then in place of the
-# hero's gesture once it has the level for it. Melee blows land 17 px from the feet (activite.js).
+# hero's gesture once it has the level for it. Melee blows land 17 px from the feet (core/activite.js).
 REACH = FEET[0] + 17
 GUARD = SWORD_FIGHT[0]
 SLASH = [GUARD, (110, -20, -1, 0, None), (150, -50, -1, 1, None), (165, -60, -1, 1, None), (165, -60, -1, 1, None),
@@ -1100,7 +1100,7 @@ def anneau(spec, k):
 SKILL = {"sword": "tranche", "bow": "salve", "axe": "fracas", "staff": "foudre", "light": "etoiles", "spade": "moisson", "book": "anneau"}
 
 
-# ------------------------------------------------------------------ a new level (quete.js)
+# ------------------------------------------------------------------ a new level (core/quete.js)
 LW, LH, LFEET = 44, 60, (22, 52)      # the canvas of the level-up light and where the hero's feet are in it
 LEVEL_N, LEVEL_FPS = 30, 10
 GOLD, PALE = "#f2c25a", "#fff2b8"
@@ -1175,7 +1175,7 @@ GESTURES = {"mine": (24, 10, mine), "hache": (12, 10, hache), "pelle": (12, 10, 
             "ecrit": (16, 6, ecrit), "guet": (16, 4, guet),
             "tranche": (20, 10, tranche), "salve": (20, 10, salve), "fracas": (20, 10, fracas), "foudre": (20, 10, foudre),
             "etoiles": (20, 10, etoiles), "moisson": (20, 10, moisson), "anneau": (20, 10, anneau)}
-# what a hero plays once it stands at its work, by what it holds: scene (activite.js) -> gesture
+# what a hero plays once it stands at its work, by what it holds: scene (core/activite.js) -> gesture
 PLAYS = {
     "sword": {"chasse": "epee", "combat": "epee", "test": "epee"},
     "bow": {"chasse": "tir", "combat": "tir", "test": "tir"},
@@ -1189,21 +1189,21 @@ for _plays in PLAYS.values():
     _plays["foret"] = "guet"            # reading and searching: everyone scouts the forest's edge
 
 
-# any hero may be sent to the mine or the fields, whatever it bears (activite.js): where its gear has
+# any hero may be sent to the mine or the fields, whatever it bears (core/metiers.js): where its gear has
 # no gesture of its own there, it takes up the pick or the spade
 for _plays in PLAYS.values():
     _plays.setdefault("mine", "mine")
     _plays.setdefault("champ", "beche")
 
 
-# a scene may have a second gesture, played each time the hero's work brings it back there (activite.js)
+# a scene may have a second gesture, played each time the hero's work brings it back there (core/metiers.js)
 SECOND = {"champ": "cueille", "foret": "bois"}
 
 
 def strip(spec, name):
     """Every frame of a gesture, cut to the box they share: frames, box, the foot of what is struck,
     and where the point of the gear is on each frame (its tip, the upper horn of a bow), or None: the
-    light of an enchanted weapon rides there (quete.js)."""
+    light of an enchanted weapon rides there (core/quete.js)."""
     n, _fps, fn = GESTURES[name]
     frames = [fn(spec, k) for k in range(n)]
     xs = [x for T, _ in frames for y in range(T.h) for x in range(T.w) if T.g[y][x] is not None]
@@ -1298,7 +1298,7 @@ def main(mod):
         f.write("// point, foot the span of what stands beside the hero (the ore, the heap), tip the point of the gear\n")
         f.write("// on each frame (x, y pairs; -1: none), where an enchanted weapon's light rides. <scene>2 is the scene's second\n")
         f.write("// gesture, played every other time the hero comes back to it (the harvest in the fields, logs split at the forest's edge). \"special\" is not a scene:\n")
-        f.write("// it is the hero's master stroke, played now and then in place of its gesture (quete.js).\n")
+        f.write("// it is the hero's master stroke, played now and then in place of its gesture (core/quete.js).\n")
         f.write(f"export const GESTES = {json.dumps(data)};\n")
         f.write("// The light of a new level (two strips: art/effets/niveau/dessous.png behind the hero, dessus.png in front).\n")
         f.write(f"export const NIVEAU = {json.dumps(level)};\n")

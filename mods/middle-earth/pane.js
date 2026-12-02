@@ -3,20 +3,22 @@
 
 import { div } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { panes, props, run } from "herdr";
-import { P, TITRE, txt, portrait, heroOf, heroLine, folder, TONE } from "./kit.js";
+import { host } from "./adapters/herdr.js";
+import { P, TITRE, txt, portrait, heroLine, folder, TONE } from "./kit.js";
 import { t } from "./i18n.js";
 
 export default class PaneHead {
+  constructor(src) { /** @type {import("./core/ports.js").Source} */ this.src = src; }
+
   init() {}
 
   render() {
-    const me = props()?.pane;
-    const p = panes().find((x) => x.pane === me);
+    const me = host.props()?.pane;
+    const p = host.panes().find((x) => x.pane === me);
     const base = div().size_full().relative().overflow_hidden().bg(P.leather)
       .child(div().absolute().left(0).right(0).bottom(0).h(1).bg(P.goldLo));
     if (!p) return base;
-    const hero = p.terminal && p.status ? heroOf(p.terminal, p.program, null) : null;
+    const hero = p.terminal && p.status ? this.src.hero(p.terminal, p.program, null) : null;
     const st = p.status;
     const btn = (glyph, tip, cmd, args, danger) => div().id(`${glyph}-${me}`).flex_none().w(22).h(20).rounded(2)
       .flex().items_center().justify_center().cursor_pointer()
@@ -24,11 +26,11 @@ export default class PaneHead {
       .hover((s) => s.border_color(danger ? P.blocked : P.goldHi).bg("#3e2c1f"))
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
       .tooltip(tip)
-      .on_click(() => run(cmd, { pane: me, ...args }))
+      .on_click(() => host.run(cmd, { pane: me, ...args }))
       .child(txt(glyph, 12, danger ? "#e6a08f" : P.cream, 800));
     const where = folder(p.cwd);
     return base.id(`entete-${me}`)
-      .on_click(() => run("pane.focus", { pane: me }))
+      .on_click(() => host.run("pane.focus", { pane: me }))
       .when(p.focused, (el) => el.child(div().absolute().left(0).right(0).bottom(0).h(2).bg(P.goldHi)))
       .child(h_flex().absolute().left(10).right(8).top(0).bottom(2).gap(8).items_center()
         .when(Boolean(hero), (el) => el.child(portrait(hero, 24)))

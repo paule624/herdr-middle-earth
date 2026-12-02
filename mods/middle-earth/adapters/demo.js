@@ -1,12 +1,15 @@
-// The demo: `"demo": true` in a block's props shows an invented Fellowship instead of the real
-// agents, invented realms and quests, and (role "terminal") an invented Claude Code session, so a
-// screenshot shows every scene and none of anyone's work. Used for the preview and to check scenes.
-// tools/Middle-earth-demo.json is the layout with every block in demo.
+// The demo, a source of its own (core/ports.js): `"demo": true` in a block's props shows an invented
+// Fellowship instead of the real agents, invented realms and quests, invented levels, and (role
+// "terminal") an invented Claude Code session, so a screenshot shows every scene and none of anyone's
+// work. It credits nothing, saves nothing and runs no command. Used for the preview and to check
+// scenes. tools/Middle-earth-demo.json is the layout with every block in demo.
 
-import { props } from "herdr";
-import { lang } from "./i18n.js";
+import { hash } from "../core/hash.js";
+import { heroAt } from "../core/heros.js";
+import { BRANCHES, CRAFT, STEP, niveau } from "../core/quete.js";
+import { host } from "./herdr.js";
 
-export const isDemo = () => Boolean(props()?.demo);
+const lang = () => host.lang();
 
 const PROG = { key: "claude", name: "Claude Code", icon: null, tint: false, tile: null, color: null, shell: false, agent: true };
 
@@ -37,7 +40,7 @@ const REALMS = {
   en: [["The Shire", ["Bear the Ring", "The birthday party"]], ["Rivendell", ["The Council of Elrond", "Through Moria"]], ["Gondor", ["Defend Minas Tirith", "Ride with Rohan"]]],
 };
 
-export function demoAgents() {
+function demoAgents() {
   const R = REALMS[lang()] ?? REALMS.fr;
   return CAST.map(([i, status], k) => {
     const [r, q] = PLACE[k];
@@ -48,7 +51,7 @@ export function demoAgents() {
   });
 }
 
-export function demoSpaces() {
+function demoSpaces() {
   const R = REALMS[lang()] ?? REALMS.fr;
   const list = demoAgents();
   const rank = { blocked: 4, done: 3, working: 2, idle: 1 };
@@ -65,13 +68,47 @@ export function demoSpaces() {
 }
 
 /** The invented activity file of a demo hero at time t. */
-export function demoActivity(addr, t) {
+function demoActivity(addr, t) {
   const i = Number(addr.slice(5));
   const c = CAST.find((x) => x[0] === i);
   if (!c || c[1] !== "working") return null;
   const [, , act, extra] = c;
   return { act, tache: 1, coups: Math.floor((t + i * 700) / 2600), err: 0, errTache: 0, subs: 0, t, ...(extra ? extra(t) : {}) };
 }
+
+// the demo's Fellowship has been on the road for a while
+const LEVEL = { gandalf: 21, aragorn: 14, legolas: 11, gimli: 10, frodon: 7, sam: 6, boromir: 8, merry: 3, pippin: 2, galadriel: 17, eowyn: 9 };
+
+/** A character's invented sheet. @returns {import("../core/ports.js").Fiche} */
+function sheet(id) {
+  const n = LEVEL[id] ?? 1 + (hash(id) % 5), r = hash(`${id}:xp`) % 100;
+  const xp = STEP * (n - 1) ** 2 + Math.round((STEP * (2 * n - 1) * r) / 100);
+  const m = Object.fromEntries(BRANCHES.map((b) => [b, CRAFT * (Math.max(1, Math.round(n * (0.35 + (hash(`${id}:${b}`) % 50) / 100))) - 1) ** 2 + (hash(`${b}:${id}`) % 9)]));
+  return { xp, coups: Math.round(xp * 0.55), essais: Math.round(xp / 70), commits: Math.round(xp / 90), pushs: Math.round(xp / 260), abattus: Math.round(xp / 45), taches: Math.round(xp / 60), m };
+}
+
+/** The invented Fellowship. @type {import("../core/ports.js").Source} */
+export const demo = {
+  demo: true,
+  agents: () => /** @type {any} */ (demoAgents()),
+  spaces: () => /** @type {any} */ (demoSpaces()),
+  // demo addresses "demo-N" are roster entry N
+  hero: (address, program = null, app = null) => heroAt(Number(String(address).slice(5)), { seed: hash(address), program, app, lang: lang() }),
+  keep() {},
+  choose() {},
+  sheet,
+  book: null,
+  activity: async (address, now) => /** @type {any} */ (demoActivity(address, now)),
+  ledger: async () => null,
+  act: () => null,
+  // Gimli rises in level now and then, to see its light
+  showcase(address, t) {
+    if (address !== "demo-3" || t % 25000 <= 1000 || t % 25000 >= 4200) return null;
+    return { n: niveau(sheet(demo.hero(address).id).xp).n, at: t - (t % 25000) + 1000 };
+  },
+  blockedFor: 10 * 60_000,      // a hero blocked has been so long enough for a Black Rider
+  journal: { load: () => [], save() {} },
+};
 
 /** The invented session shown in the demo's terminal. */
 export const DEMO_SESSION = {

@@ -1,8 +1,8 @@
 // The map: Middle-earth in pixel art, a world 3000 x 640 px seen through its block. Drag it to
 // travel, or click the minimap in its bottom right corner; the view follows the hero whose terminal you focus.
 //
-// Every agent is a member of the Fellowship living in its home region (monde.js). It walks, at its
-// own pace and along the road, to where its work is done, and plays the scene there (activite.js):
+// Every agent is a member of the Fellowship living in its home region (core/monde.js). It walks, at its
+// own pace and along the road, to where its work is done, and plays the scene there (core/activite.js):
 //   working  thinking → the fields · reading → a forest edge · web → a seeing-stone · editing → a
 //            battle with orcs, goblins, wargs (a troll after failures) · commands → a mine ·
 //            compacting → meditates on the spot · tests → a training dummy on the spot.
@@ -18,22 +18,25 @@
 
 import { div, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
-import { run, settings, shared, setShared, nextCommand, props, window as appWindow } from "herdr";
-import { P, TITRE, ART, TONE, txt, heroOf, heroLine, isNight, keepRoster, hash, lesAgents, agir, zoom } from "./kit.js";
+import { host } from "./adapters/herdr.js";
+import { P, TITRE, ART, TONE, txt, heroLine, isNight, zoom } from "./kit.js";
+import { hash } from "./core/hash.js";
 import { CREATURES } from "./data/bestiaire-data.js";
 import { WORLD, BRIDGE } from "./data/terre-data.js";
 import { VILLAGE } from "./data/village-data.js";
 import { GESTES, NIVEAU } from "./data/gestes-data.js";
 import { Geste, cadres, cell } from "./geste.js";
 import { REGIONS, FIRES, BUILDINGS, Mobilite, roadAt } from "./core/monde.js";
-import { Activites, TRAVEL, paceOf } from "./activite.js";
+import { Activites, POLL, TRAVEL } from "./core/activite.js";
+import { paceOf } from "./core/metiers.js";
+import { layers } from "./ui/effets.js";
+import { creature } from "./ui/creatures.js";
 import { vie, vieSig } from "./vie.js";
-import { GEAR_TRAIL, fiche, niveau, setPreview, togglePreview } from "./quete.js";
+import { GEAR_TRAIL, niveau } from "./core/quete.js";
 import { t as tr, detectLang } from "./i18n.js";
 
 const TICK = 100;
 const NAZGUL_AFTER = 120_000;   // a hero blocked this long draws a Black Rider
-const CHRONICLE = "tdm.chronique";
 const PLATE_Z = 8;              // a hero's name is drawn this far in front of it: over the camp fire it sits just behind
 const V =`${ART}/village`;
 
@@ -47,31 +50,33 @@ const LABELS = [
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 export default class Carte {
+  constructor(src) { /** @type {import("./core/ports.js").Source} */ this.src = src; }
+
   init(_p, cx) {
     detectLang(cx);
     this.W = 1400; this.H = 520;
     this.cam = null;
-    this.night = props()?.nuit ?? isNight();
+    this.night = host.props()?.nuit ?? isNight();
     this.mob = new Mobilite();
-    this.act = new Activites();
+    this.act = new Activites(this.src, host);
     this.pos = {};
     this.prev = null;                 // address -> status, for the chronicle
     this.seen = new Map();            // address -> { felled, commitT, pushT } already told
     this.blockedSince = new Map();
     this.gestes = new Map();          // address -> { key, entity }: the gesture views of the heroes at work
-    try { this.log = JSON.parse(localStorage.getItem(CHRONICLE) ?? "[]"); } catch { this.log = []; }
-    cx.timer.every(60000, (cx) => { const n = props()?.nuit ?? isNight(); if (n !== this.night) { this.night = n; cx.notify(); } });
-    cx.timer.every(1500, () => keepRoster());
-    setPreview(false);                // a preview never outlives the map it was asked on
+    this.log = this.src.journal.load();
+    cx.timer.every(60000, (cx) => { const n = host.props()?.nuit ?? isNight(); if (n !== this.night) { this.night = n; cx.notify(); } });
+    cx.timer.every(1500, () => this.src.keep());
+    host.setPreview(false);                // a preview never outlives the map it was asked on
     // camera commands (keys in KEYS.json): the Shire and Bree, Rivendell and Isengard, Rohan and Gondor
     cx.spawn(async (cx) => {
       for (;;) {
-        const c = await nextCommand();
+        const c = await host.nextCommand();
         if (c === "levelup") { this.previewUp(); cx.notify(); continue; }
         // the light of each rank on every hero's gear in turn, then back to their own, to see them
         if (c === "gear") { this.gearShown = ((this.gearShown ?? 0) + 1) % 4; cx.notify(); continue; }
-        if (c === "talents") { togglePreview(); cx.notify(); continue; }   // every talent shown, or back to their own
-        if (c === "skill") { for (const a of lesAgents()) if (a.status === "working") this.act.owed.set(a.address, Date.now()); cx.notify(); continue; }
+        if (c === "talents") { host.togglePreview(); cx.notify(); continue; }   // every talent shown, or back to their own
+        if (c === "skill") { for (const a of this.src.agents()) if (a.status === "working") this.act.owed.set(a.address, Date.now()); cx.notify(); continue; }
         const to = { west: [480, 360], centre: [1450, 380], east: [2480, 380] }[c];
         if (to) { this.centerOn(to[0], to[1]); cx.notify(); }
       }
@@ -79,7 +84,7 @@ export default class Carte {
     // what each hero is doing, for the chosen-hero card, at most once a second
     cx.timer.every(1000, () => {
       const s = JSON.stringify(this.pos);
-      if (s !== this.posSent) { this.posSent = s; setShared("tdm.pos", this.pos); }
+      if (s !== this.posSent) { this.posSent = s; host.share("tdm.pos", this.pos); }
     });
   }
 
@@ -144,7 +149,7 @@ export default class Carte {
   /** A hero's name and level under its feet: an element of its own, which walks with it and is drawn a little in front (PLATE_Z). */
   plate(u, t, live) {
     const { a, h } = u;
-    const lv = niveau(fiche(h.id, this.demo).xp), badge = CREATURES._effets[`rang-${lv.rang}`];
+    const lv = niveau(this.src.sheet(h.id).xp), badge = CREATURES._effets[`rang-${lv.rang}`];
     return this.feet(`nom-${a.address}`, u, t, live).child(h_flex().absolute().left(-75).top(6).w(150).justify_center()
       .child(h_flex().gap(4).items_center().px(5).rounded(2).bg("#22170fd9").border(1).border_color(a.focused ? P.goldHi : P.goldLo)
         .font_family(TITRE).font_weight(700).text_size(11).text_color(a.focused ? P.goldHi : P.cream)
@@ -161,14 +166,14 @@ export default class Carte {
     let view = null;
     if (live && (gest || u.walking)) {
       const g = `${u.pose.mirror ? "-g" : ""}${night ? "-n" : ""}`, c = `${ART}/compagnie/${h.id}`;
-      // the frames of the hero's master stroke (quete.js) are kept in the same view, behind the
+      // the frames of the hero's master stroke (core/quete.js) are kept in the same view, behind the
       // gesture's: they are loaded before they are wanted, and the view is not remade when the
       // stroke begins. It plays once from that moment, its last frame held until the gesture is back.
       const sp = gest ? GESTES[h.id].special ?? null : null;
       const file = (name) => `${ART}/gestes/${h.id}/${name}${night ? "-n" : ""}.png`;
       const stroke = gest ? u.pose.stroke : null;
-      // a ranked hero's gear takes a light, which rides its point through the gesture (quete.js)
-      const rang = this.gearShown || niveau(fiche(h.id, this.demo).xp).rang;
+      // a ranked hero's gear takes a light, which rides its point through the gesture (core/quete.js)
+      const rang = this.gearShown || niveau(this.src.sheet(h.id).xp).rang;
       const tips = (g, dx, dy) => (g.tip ? g.tip.map((v, i) => (v < 0 ? -1 : v + (i % 2 ? dy : dx))) : Array(g.n * 2).fill(-1));
       const suit = gest && rang > 0 && (gest.tip || sp?.tip)
         ? { src: `${ART}/effets/enchant-${rang}.png`, size: CREATURES._effets[`enchant-${rang}`].w, trail: GEAR_TRAIL[rang],
@@ -204,9 +209,9 @@ export default class Carte {
     // a soft shadow under the feet
     el = el.child(div().absolute().left(-Math.round(16 * sc)).top(-4).w(Math.round(32 * sc)).h(8).rounded(8).bg("#00000033"));
     if (gest?.foot) el = el.child(div().absolute().left(gest.foot[0]).top(-3).w(gest.foot[1] - gest.foot[0]).h(8).rounded(8).bg("#00000033"));
-    // the quest (quete.js): the level by the name, the rank's ring at the feet, the burst of a new level
-    const lv = niveau(fiche(h.id, this.demo).xp);
-    const up = this.act.quete.up(id) ?? (this.demo && id === "demo-3" && t % 25000 > 1000 && t % 25000 < 4200 ? { n: lv.n, at: t - (t % 25000) + 1000 } : null);
+    // the quest (core/quete.js): the level by the name, the rank's ring at the feet, the burst of a new level
+    const lv = niveau(this.src.sheet(h.id).xp);
+    const up = this.act.quete.up(id) ?? this.src.showcase(id, t);
     // the light of a new level, frame by frame from the moment it was reached (tools/gestes.py): one
     // layer behind the hero, one in front; the last frame is empty and is held until the light goes
     const light = (layer) => {
@@ -243,7 +248,7 @@ export default class Carte {
       el = el.child(image(`${ART}/effets/z.png`).id(`z-${id}`).absolute().left(12).top(head).w(15).h(15)
         .loop("top", { from: head + 10, to: head - 14, period: 2600 }).loop("opacity", { from: 1, to: 0, period: 2600 }));
     }
-    if (live && st === "working") el = el.children(this.act.layers({ a, h, x: u.x, y: u.y }, head, night, here));
+    if (live && st === "working") el = el.children(layers(this.act, { a, h, x: u.x, y: u.y }, head, night, here));
     if (up) el = el.child(h_flex().id(`nivt-${id}`).absolute().left(-75).top(head - 30).w(150).justify_center()
       .when(live, (e) => e.loop("top", { from: head - 24, to: head - 38, period: 700 }))
       .child(div().px(6).rounded(2).bg("#22170fee").border(1).border_color(P.goldHi)
@@ -252,7 +257,7 @@ export default class Carte {
     el = el.child(div().id(`clic-${id}`).absolute().left(-ax).top(-ay).w(w).h(hh + 20).cursor_pointer()
       .tooltip(`${heroLine(h)} · ${tr("ranks")[lv.rang]}, ${tr("lvl")} ${lv.n} · ${doing ?? ""}${a.tab_name ? ` · ${a.tab_name}` : ""}`)
       .on_mouse_down("left", (_e, cx) => cx.stop_propagation())
-      .on_click(() => agir("agent.focus", { terminal: a.address })));
+      .on_click(() => this.src.act("agent.focus", { terminal: a.address })));
     return el;
   }
 
@@ -260,13 +265,12 @@ export default class Carte {
   tell(text, kind) {
     this.log.unshift({ at: Date.now(), text, kind });
     this.log = this.log.slice(0, 40);
-    if (!this.demo) try { localStorage.setItem(CHRONICLE, JSON.stringify(this.log)); } catch {}
+    this.src.journal.save(this.log);
   }
 
   /** What happened since the last render, told as the chronicle tells it. */
   chronicle(units) {
     const now = Date.now();
-    if (this.demo && !this.demoLog) { this.demoLog = true; this.log = []; }   // the demo tells only its own story
     const cur = new Map(units.map((u) => [u.a.address, u.a.status]));
     if (this.prev) {
       for (const u of units) {
@@ -296,7 +300,7 @@ export default class Carte {
         k.up = up.at; this.tell(up.rose ? tr("chron").rank(u.h.name, tr("ranks")[up.rang], tr("perks")[up.rang]) : tr("chron").level(u.h.name, up.n), "done"); }
       this.seen.set(addr, k);
       // the Black Rider's clock
-      if (u.a.status === "blocked") { if (!this.blockedSince.has(addr)) { this.blockedSince.set(addr, this.demo ? now - 10 * 60_000 : now); } }
+      if (u.a.status === "blocked") { if (!this.blockedSince.has(addr)) { this.blockedSince.set(addr, now - this.src.blockedFor); } }
       else this.blockedSince.delete(addr);
       const since = this.blockedSince.get(addr);
       if (since && now - since > NAZGUL_AFTER && !k.nazgul) { k.nazgul = true; this.tell(tr("chron").nazgul(u.h.name), "blocked"); }
@@ -323,9 +327,9 @@ export default class Carte {
   /** Plays the light of a new level on the focused hero, to see it (`herdr-app do middle-earth.levelup`);
    *  nothing is gained. */
   previewUp() {
-    const a = lesAgents().find((x) => x.focused) ?? lesAgents()[0];
+    const a = this.src.agents().find((x) => x.focused) ?? this.src.agents()[0];
     if (!a) return;
-    const lv = niveau(fiche(heroOf(a.address, a.program, a.app).id, this.demo).xp);
+    const lv = niveau(this.src.sheet(this.src.hero(a.address, a.program, a.app).id).xp);
     this.act.quete.ups.set(a.address, { n: lv.n, rang: lv.rang, rose: false, at: Date.now(), told: true, preview: true });
     const p = this.pos[a.address];
     if (p) this.centerOn(p[0], p[1]);
@@ -406,7 +410,7 @@ export default class Carte {
   tick(cx, need) {
     if (need && !this.timer) {
       this.timer = cx.timer.every(TICK, (cx) => {
-        if (appWindow()?.visible === false) return;
+        if (!host.visible()) return;
         if (this.gestStale) { this.gestStale = false; this.syncGestes(cx); }
         if (this.strokeEnd && Date.now() >= this.strokeEnd) { this.strokeEnd = null; cx.notify(); return; }   // a master stroke is over
         const s = this.frameSig(Date.now());
@@ -440,9 +444,12 @@ export default class Carte {
     const t = live ? Date.now() : (this.frozen ??= Date.now());
     if (live) this.frozen = null;
     const night = this.night;
-    const list = lesAgents();
-    const base = list.map((a) => ({ a, h: heroOf(a.address, a.program, a.app) }));
-    this.act.watch(cx, base, !live);
+    const list = this.src.agents();
+    const base = list.map((a) => ({ a, h: this.src.hero(a.address, a.program, a.app) }));
+    // what each hero does: read every second while some agent works (core/activite.js)
+    const need = this.act.watch(base, !live);
+    if (need && !this.poller) this.poller = cx.timer.every(POLL, async (cx) => { if (await this.act.poll()) cx.notify(); });
+    else if (!need && this.poller) { this.poller.cancel(); this.poller = null; }
 
     // bodies: goals, walks, positions, animations
     this.strokeEnd = null;            // when the first master stroke now playing is over (tick)
@@ -467,7 +474,7 @@ export default class Carte {
       const st = u.a.status, there = here || group === "sur-place";
       // (it lowers its arm while a test's verdict shows: nobody strikes a dummy that lies on the ground)
       const usual = st === "working" && scene && there && !walking && !this.act.verdict(addr) ? this.act.gesture(addr, u.h, scene) : null;
-      // its master stroke, while one plays (quete.js), takes the place of the gesture
+      // its master stroke, while one plays (core/quete.js), takes the place of the gesture
       // (not at the rock or the heap its gesture draws beside it: they would vanish with the gesture)
       const stroke = usual && !usual.foot ? this.act.special(addr, t, GESTES[u.h.id]?.special) : null;
       const gest = usual, master = stroke === null ? null : GESTES[u.h.id].special;
@@ -488,11 +495,10 @@ export default class Carte {
           else { frames = ["work-a", "work-b"]; fps = 2.6; }
         }
       } else if (here) { frames = ["idle-a", "idle-b"]; fps = 1.3; }   // by the fire
-      const pose = { frames, fps, mirror: walking && p.leg.b[0] - p.leg.a[0] < 0, gest, at: stroke, stroke: master, pace: usual && scene ? paceOf(u.h, scene, addr.startsWith("demo-")) : 1 };
+      const pose = { frames, fps, mirror: walking && p.leg.b[0] - p.leg.a[0] < 0, gest, at: stroke, stroke: master, pace: usual && scene ? paceOf(u.h, scene, this.src.sheet(u.h.id), host.preview()) : 1 };
       return { ...u, m, leg: p.leg, x: p.x, y: p.y, walking, here: there, pose, scene: walking ? null : scene };
     });
     this.mob.keep(alive);
-    this.demo = list.some((a) => a.address.startsWith("demo-"));
     if (live) this.chronicle(units);
     this.pos = Object.fromEntries(units.map((u) => [u.a.address, [Math.round(u.x / 8) * 8, Math.round(u.y / 8) * 8, u.walking ? "marche" : u.scene ?? u.a.status]]));
 
@@ -526,7 +532,7 @@ export default class Carte {
       things.push({ z: u.y, el: this.hero(u, t, night, live, u.here) });
       things.push({ z: u.y + PLATE_Z, el: this.plate(u, t, live) });
       const c = live && u.a.status === "working"
-        ? this.act.creature(u, night, u.here && !u.walking, t, (id, key, props, mode) => this.vue(id, key, u.seen, props, mode)) : null;
+        ? creature(this.act, u, night, u.here && !u.walking, t, (id, key, props, mode) => this.vue(id, key, u.seen, props, mode)) : null;
       if (c) things.push(c);
       const nz = u.a.status === "blocked" ? this.nazgul(u, night, live) : null;
       if (nz) things.push(nz);

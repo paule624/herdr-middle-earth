@@ -3,7 +3,7 @@
 Adapted from World of Codecraft's wocc-activity.py (MIT, Kevin Pardo).
 
 Claude Code hook (async, never blocks). Writes ~/.local/state/middle-earth/<HC_TERMINAL_ID>.json, read by
-~/.config/herdr-app/mods/middle-earth/activite.js to pick the hero's scene while Herdr says "working".
+~/.config/herdr-app/mods/middle-earth/core/activite.js to pick the hero's scene while Herdr says "working".
 
   act      pense (thinking) | eclaire (reading/searching) | code (editing) | commande (bash)
            | test (running tests) | web (web search/fetch) | medite (compacting) | fini (turn over)
@@ -16,7 +16,7 @@ Claude Code hook (async, never blocks). Writes ~/.local/state/middle-earth/<HC_T
   errTache tool failures this task (3+ = the next creature is a boss)
   essai    last test run {ok, t} (act "test" while it runs)   commitT / pushT  last git commit / push (ms)
 
-It also keeps the quest's ledger, ~/.local/state/middle-earth/quete.json (read by quete.js): per
+It also keeps the quest's ledger, ~/.local/state/middle-earth/quete.json (read by core/quete.js): per
 terminal, how many deeds were done since it first worked (coups, and among them edits and cmds,
 taches, essais, echecs, commits, pushs) and t, the last one (ms). The counts only ever grow, so the heroes gain experience whatever
 layout Herdr shows, and the map credits what is new when it is next on screen. An entry untouched

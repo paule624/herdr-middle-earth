@@ -1,29 +1,11 @@
 // Middle-earth: every visible string, in French and English.
 // The language: TL_LANG, else the system's first language.
 
-import { exec, shared, setShared, props } from "herdr";
-
-const KEY = "middle-earth.lang";
-let asked = false;
+import { host } from "./adapters/herdr.js";
 
 /** Reads the system language once per start (call it from init). */
-export function detectLang(cx) {
-  if (asked) return;
-  asked = true;
-  cx.spawn(async () => {
-    try {
-      const r = await exec("sh", ["-c",
-        'if [ -n "$TL_LANG" ]; then echo "$TL_LANG"; exit; fi; ' +
-        '(defaults read -g AppleLanguages 2>/dev/null | sed -n 2p | tr -d " \\"(),"); ' +
-        'echo "${LC_ALL:-${LC_MESSAGES:-$LANG}}"']);
-      const first = (r.stdout ?? "").split("\n").map((s) => s.trim()).find(Boolean) ?? "";
-      const l = /^fr/i.test(first) ? "fr" : "en";
-      if (shared(KEY) !== l) setShared(KEY, l);
-    } catch {}
-  });
-}
-
-export const lang = () => props()?.lang ?? shared(KEY) ?? "fr";
+export const detectLang = (cx) => host.detectLang(cx);
+export const lang = () => host.lang();
 
 const S = {
   fr: {

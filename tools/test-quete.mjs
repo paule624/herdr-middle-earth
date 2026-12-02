@@ -1,17 +1,10 @@
-// Checks that the quest credits every deed of the hook's ledger to the hero's sheet (quete.js), with
-// Herdr's shared values stubbed. Run: node tools/test-quete.mjs
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+// Checks that the quest credits every deed of the hook's ledger to the hero's sheet (core/quete.js),
+// saved in a book in memory. Run: node tools/test-quete.mjs
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const dir = mkdtempSync(join(tmpdir(), "middle-earth-quete-"));
-writeFileSync(join(dir, "herdr.mjs"), "const v = {}; export const shared = (k) => v[k] ?? null; export const setShared = (k, x) => { v[k] = JSON.parse(JSON.stringify(x)); };\n");
-writeFileSync(join(dir, "kit.mjs"), "export const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);\n");
-writeFileSync(join(dir, "quete.mjs"), readFileSync(join(here, "..", "mods", "middle-earth", "quete.js"), "utf8")
-  .replace('from "herdr"', 'from "./herdr.mjs"').replace('from "./kit.js"', 'from "./kit.mjs"'));
-const { Quete, fiche, niveau, talent, hasSkill, GAIN, FOE_BLOWS } = await import(pathToFileURL(join(dir, "quete.mjs")).href);
+const { Quete, blank, niveau, talent, hasSkill, GAIN, FOE_BLOWS } = await import(pathToFileURL(join(here, "..", "mods", "middle-earth", "core", "quete.js")).href);
 
 let failed = 0;
 const check = (what, got, want) => {
@@ -20,7 +13,10 @@ const check = (what, got, want) => {
   console.log(`${ok ? "ok  " : "FAIL"} ${what}: ${JSON.stringify(got)}${ok ? "" : ` (expected ${JSON.stringify(want)})`}`);
 };
 
-const q = new Quete();
+let saved = null;
+const q = new Quete({ load: () => saved, save: (v) => { saved = JSON.parse(JSON.stringify(v)); } });
+/** A character's sheet, as saved. */
+const fiche = (id) => ({ ...blank(), ...(saved?.heros?.[id] ?? {}) });
 const hero = { tA: "frodon", tB: "aragorn" };
 const work = (addr) => (hero[addr] ? { trade: "mine", apt: (b) => (b === "mine" ? 0.8 : 1) } : null);
 /** One reading of the ledger, as the map does it every second. */
@@ -74,10 +70,10 @@ check("FOE_BLOWS", FOE_BLOWS, 4);
 const xp0 = sheet("aragorn").xp;
 q.begin(); q.gain("tB", "aragorn", "push", 4); q.end(new Set(["tA", "tB"]));
 check("level 3 reached", niveau(xp0 + 100).n >= 3, true);
-check("the master stroke is learnt at level 3", hasSkill("aragorn"), true);
+check("the master stroke is learnt at level 3", hasSkill(fiche("aragorn")), true);
 check("and is told once", q.up("tB")?.learned, true);
 q.begin(); q.craft("tB", "aragorn", "combat", 45); q.end(new Set(["tA", "tB"]));
-check("a talent gained at mastery 3", talent("aragorn", "combat").noeuds, 1);
+check("a talent gained at mastery 3", talent(fiche("aragorn"), "combat").noeuds, 1);
 check("and told to the chronicle", q.news.map((n) => `${n.id}:${n.branch}:${n.node}`), ["aragorn:combat:0"]);
 
 console.log(`\n${failed ? `${failed} failed` : "all good"}`);

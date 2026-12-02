@@ -1,33 +1,20 @@
-// Checks what the map plays of a terminal's activity (activite.js), with Herdr, the clock and the
-// hook's files stubbed: a foe felled while the hero is elsewhere falls once it is at its fight, and
+// Checks what the map plays of a terminal's activity (core/activite.js), with a source of its own
+// (the hook's files in memory), its own clock and the gestures drawn stood in for: a foe felled while the hero is elsewhere falls once it is at its fight, and
 // the fields' two gestures take turns.
 // Run: node tools/test-activite.mjs
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { registerHooks } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const mod = join(here, "..", "mods", "middle-earth");
-const dir = mkdtempSync(join(tmpdir(), "middle-earth-activite-"));
-const stub = (name, src) => writeFileSync(join(dir, name), `${src}\n`);
-stub("herdr.mjs", `const v = {}; export const files = {};
-export const shared = (k) => v[k] ?? null; export const setShared = (k, x) => { v[k] = JSON.parse(JSON.stringify(x)); };
-export const home = () => "/home"; export const readTextFile = async (p) => files[p] ?? null;`);
-stub("gpui-kit.mjs", "export const div = () => ({}); export const image = () => ({});");
-stub("kit.js", `export const P = {}, TITRE = "", ART = "";
-export const hash = (s) => [...String(s)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
-export const heroOf = () => ({ id: "sam" });`);
-mkdirSync(join(dir, "data"));
-stub("data/bestiaire-data.js", "export const CREATURES = {};");
-// (Frodo has no gesture drawn: he keeps to his own trade; Sam has three trades, the fields with two gestures)
-stub("data/gestes-data.js", `export const GESTES = { sam: { champ: { name: "beche" }, champ2: { name: "cueille" }, mine: { name: "mine" }, chasse: { name: "epee" }, foret: { name: "guet" }, foret2: { name: "bois" } } };`);
-stub("i18n.js", "export const t = (k) => k;");
-stub("demo.js", "export const demoActivity = () => null;");
-const bare = (src) => src.replace('from "herdr"', 'from "./herdr.mjs"').replace('from "gpui-kit"', 'from "./gpui-kit.mjs"');
-for (const f of ["quete.js", "activite.js"]) writeFileSync(join(dir, f), bare(readFileSync(join(mod, f), "utf8")));
-const { files } = await import(pathToFileURL(join(dir, "herdr.mjs")).href);
-const { Activites, foe, gestureOf, tradeOf, pin } = await import(pathToFileURL(join(dir, "activite.js")).href);
+const core = join(here, "..", "mods", "middle-earth", "core");
+// the gestures drawn: Frodo has none, he keeps to his own trade; Sam has three trades, the fields with two gestures
+const GESTES = { sam: { champ: { name: "beche" }, champ2: { name: "cueille" }, mine: { name: "mine" }, chasse: { name: "epee" }, foret: { name: "guet" }, foret2: { name: "bois" } } };
+const data = `data:text/javascript,${encodeURIComponent(`export const GESTES = ${JSON.stringify(GESTES)};`)}`;
+registerHooks({ resolve: (s, c, next) => (s.endsWith("/data/gestes-data.js") ? { url: data, shortCircuit: true } : next(s, c)) });
+const { Activites, foe } = await import(pathToFileURL(join(core, "activite.js")).href);
+const { gestureOf, tradeOf } = await import(pathToFileURL(join(core, "metiers.js")).href);
+const { blank } = await import(pathToFileURL(join(core, "quete.js")).href);
 
 let failed = 0;
 const check = (what, got, want) => {
@@ -37,19 +24,29 @@ const check = (what, got, want) => {
 };
 
 let clock = 1_000_000;
-Date.now = () => clock;
-const cx = { notify() {} };
+const files = {};
+const pins = {};
+let saved = null;
+/** The real terminals, as Herdr and the hook give them (adapters/herdr.js): files written by the hook, no ledger. */
+const src = {
+  demo: false, agents: () => [], spaces: () => [], hero: () => ({ id: "frodon" }), keep() {}, choose() {},
+  sheet: (id) => ({ ...blank(), ...(saved?.heros?.[id] ?? {}) }),
+  book: { load: () => saved, save: (v) => { saved = JSON.parse(JSON.stringify(v)); } },
+  activity: async (addr) => JSON.parse(files[addr] ?? "null"), ledger: async () => null,
+  act() {}, showcase: () => null, blockedFor: 0, journal: { load: () => [], save() {} },
+};
+const prefs = { preview: () => false, pinned: (id) => pins[id] ?? null };
 const frodon = { id: "frodon", region: 1, trade: "mine", race: "hobbit" };
 
 /** A terminal and its hero on a map of their own, with what the hook wrote read every second. */
 function terminal(addr) {
-  const act = new Activites();
-  act.list = [{ a: { address: addr, status: "working" }, h: frodon }];
+  const act = new Activites(src, prefs, () => clock);
+  act.watch([{ a: { address: addr, status: "working" }, h: frodon }], false);
   /** A second passes, the hook has written `s`, the map reads it. */
   const read = async (s) => {
     clock += 1000;
-    files[`/home/.local/state/middle-earth/${addr}.json`] = JSON.stringify({ tache: 1, ...s, t: clock });
-    await act.poll(cx);
+    files[addr] = JSON.stringify({ tache: 1, ...s, t: clock });
+    await act.poll();
   };
   /** The same activity until the hero's scene is `scene` (it does not leave one at once). */
   const until = async (scene, s) => { for (let i = 0; i < 90 && act.scene(addr) !== scene; i++) await read(s); return act.scene(addr); };
@@ -123,14 +120,14 @@ const nth = (addr, n) => foe(addr, 1, n, frodon.region);
 {
   const sam = { id: "sam", region: 1, trade: "champ", race: "hobbit" };
   const tasks = Array.from({ length: 12 }, (_, t) => t);
-  const fields = tasks.filter((t) => tradeOf(sam, t) === "champ");
+  const fields = tasks.filter((t) => tradeOf(sam, t, pins.sam) === "champ");
   check("Sam's trades take turns: the fields every third task", fields, [0, 3, 6, 9]);
-  check("there he digs, then harvests, then digs", fields.map((t) => gestureOf(sam, "champ", t).name), ["beche", "cueille", "beche", "cueille"]);
-  check("a trade with one gesture keeps it", [1, 4].map((t) => gestureOf(sam, "mine", t).name), ["mine", "mine"]);
-  pin("sam", "champ");
-  check("kept in the fields, he changes with every task", [0, 1, 2, 3].map((t) => gestureOf(sam, "champ", t).name), ["beche", "cueille", "beche", "cueille"]);
-  pin("sam", null);
-  check("at the forest's edge, which is no trade, he scouts one task and splits logs the next", [0, 1, 2, 3].map((t) => gestureOf(sam, "foret", t).name), ["guet", "bois", "guet", "bois"]);
+  check("there he digs, then harvests, then digs", fields.map((t) => gestureOf(sam, "champ", t, pins.sam).name), ["beche", "cueille", "beche", "cueille"]);
+  check("a trade with one gesture keeps it", [1, 4].map((t) => gestureOf(sam, "mine", t, pins.sam).name), ["mine", "mine"]);
+  pins.sam = "champ";
+  check("kept in the fields, he changes with every task", [0, 1, 2, 3].map((t) => gestureOf(sam, "champ", t, pins.sam).name), ["beche", "cueille", "beche", "cueille"]);
+  delete pins.sam;
+  check("at the forest's edge, which is no trade, he scouts one task and splits logs the next", [0, 1, 2, 3].map((t) => gestureOf(sam, "foret", t, pins.sam).name), ["guet", "bois", "guet", "bois"]);
   check("a hero with no gesture drawn has none", gestureOf(frodon, "champ", 1), null);
 }
 

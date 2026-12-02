@@ -4,7 +4,7 @@
 // at its full pace. The heroes' frames are drawn by tools/gestes.py.
 
 import { View, div, image } from "gpui-kit";
-import { window as appWindow } from "herdr";
+import { host } from "./adapters/herdr.js";
 import { GAP } from "./data/gestes-data.js";
 
 const TICK = 33;
@@ -31,7 +31,7 @@ export const cadres = (src, n, w, h, x = 0, y = 0) => Array.from({ length: n }, 
  * @property {number} phase     ms, so that two heroes do not move as one; a foe takes its hero's
  * @property {boolean} on       false: hold the first step (off screen)
  * @property {{ src: string, size: number, trail: number, pts: number[] }} [suit]  a light that rides a point
- *   of the frames (x, y per image, -1: none): the gear of a ranked hero (quete.js), with fading copies behind it
+ *   of the frames (x, y per image, -1: none): the gear of a ranked hero (core/quete.js), with fading copies behind it
  */
 
 export class Geste extends View {
@@ -41,7 +41,7 @@ export class Geste extends View {
     this.s = this.step();
     this.k = p.seq[this.s];
     cx.timer.every(TICK, (cx) => {
-      if (!this.p.on || appWindow()?.visible === false) return;
+      if (!this.p.on || !host.visible()) return;
       const s = this.step(), k = this.p.seq[s];
       if (k !== this.k) { this.s = s; this.k = k; cx.notify(); }
     });

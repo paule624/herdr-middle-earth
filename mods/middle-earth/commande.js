@@ -1,27 +1,30 @@
 // The command panel, under the realms: the Animations switch and the chosen hero (the focused
-// agent): its card, its level and deeds in the quest (quete.js), Go and Next, and the choice of
+// agent): its card, its level and deeds in the quest (core/quete.js), Go and Next, and the choice of
 // which member of the Fellowship it is.
 
 import { div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { shared } from "herdr";
-import { P, ART, TITRE, DECO, txt, title, fleuron, portrait, gem, TONE, heroOf, heroAt, setHero, CAST_SIZE, lesAgents, agir, zoom, heroKind } from "./kit.js";
-import { t } from "./i18n.js";
-import { GAIN, fiche, knows, niveau, previewing, setPreview, talent, NODES, SKILL_EVERY, SKILL_LEVEL } from "./quete.js";
-import { aptitude, pin, pinned, tradesOf } from "./activite.js";
-import { isDemo } from "./demo.js";
+import { host } from "./adapters/herdr.js";
+import { P, ART, TITRE, DECO, txt, title, fleuron, portrait, gem, TONE, zoom, heroKind } from "./kit.js";
+import { t, lang } from "./i18n.js";
+import { CAST_SIZE, heroAt } from "./core/heros.js";
+import { GAIN, knows, niveau, talent, NODES, SKILL_EVERY, SKILL_LEVEL } from "./core/quete.js";
+import { aptitude, tradesOf } from "./core/metiers.js";
 import { CREATURES } from "./data/bestiaire-data.js";
 
 export default class Commande {
+  constructor(src) { /** @type {import("./core/ports.js").Source} */ this.src = src; }
+
   init() { this.w = 240; this.pick = false; }
 
   render() {
-    const pos = /** @type {Record<string, [number, number, string]>} */ (shared("tdm.pos") ?? {});
-    const units = lesAgents().filter((a) => pos[a.address]).map((a) => ({
-      a, h: heroOf(a.address, a.program, a.app), pos: { x: pos[a.address][0], y: pos[a.address][1] }, doing: pos[a.address][2],
+    const pos = /** @type {Record<string, [number, number, string]>} */ (host.shared("tdm.pos") ?? {});
+    const src = this.src, demo = src.demo;
+    const units = src.agents().filter((a) => pos[a.address]).map((a) => ({
+      a, h: src.hero(a.address, a.program, a.app), pos: { x: pos[a.address][0], y: pos[a.address][1] }, doing: pos[a.address][2],
     }));
-    const fa = lesAgents().find((a) => a.focused);
-    const sel = units.find((u) => u.a.focused) ?? (fa ? { a: fa, h: heroOf(fa.address, fa.program, fa.app), doing: fa.status } : null);
+    const fa = src.agents().find((a) => a.focused);
+    const sel = units.find((u) => u.a.focused) ?? (fa ? { a: fa, h: src.hero(fa.address, fa.program, fa.app), doing: fa.status } : null);
     const btn = (id, label, fn) => h_flex().id(id).flex_1().h(28).items_center().justify_center().cursor_pointer().rounded(3)
       .bg(P.leatherHi).border(1).border_color(P.goldLo).hover((s) => s.border_color(P.goldHi).bg("#3e2c1f"))
       .active((s) => s.bg(P.leatherLo))
@@ -31,14 +34,14 @@ export default class Commande {
     // the choice of the character: every member of the Fellowship with its level; one already
     // played by another agent changes places with this one
     const picker = (a, h) => {
-      const all = lesAgents().map((x) => heroOf(x.address, x.program, x.app).id);
+      const all = src.agents().map((x) => src.hero(x.address, x.program, x.app).id);
       const cell = (i) => {
-        const c = heroAt(i), lv = niveau(fiche(c.id).xp), mine = c.id === h.id;
+        const c = heroAt(i, { lang: lang() }), lv = niveau(src.sheet(c.id).xp), mine = c.id === h.id;
         return v_flex().id(`choix-${i}`).w(34).items_center().py(2).rounded(3).cursor_pointer()
           .border(1).border_color(mine ? P.gold : "#00000000").bg(mine ? "#e2cc9a" : "#00000000")
           .hover((s) => s.bg("#e2cc9a"))
           .tooltip(`${c.name} ${c.epithet} · ${t("ranks")[lv.rang]}, ${t("lvl")} ${lv.n}${!mine && all.includes(c.id) ? ` · ${t("swap")}` : ""}`)
-          .on_click((_e, cx) => { setHero(a.address, i); this.pick = false; cx.notify(); })
+          .on_click((_e, cx) => { src.choose(a.address, i); this.pick = false; cx.notify(); })
           .child(portrait(c, 30))
           .child(txt(String(lv.n), 10, mine ? P.ink : P.inkFaint, 800));
       };
@@ -47,14 +50,14 @@ export default class Commande {
         .child(h_flex().child(btn("annuler", t("cancel"), (_e, cx) => { this.pick = false; cx.notify(); })));
     };
 
-    // the hero's talents (quete.js): a path per branch of its work, its three talents along it as
+    // the hero's talents (core/quete.js): a path per branch of its work, its three talents along it as
     // medallions the mastery reaches one after the other
     const talents = (h) => {
-      const demo = isDemo(), all = previewing();
+      const all = host.preview(), sheet = src.sheet(h.id);
       const row = (b, i) => {
-        const m = talent(h.id, b, demo), apt = b === "combat" ? 1 : aptitude(h, b);
+        const m = talent(sheet, b), apt = b === "combat" ? 1 : aptitude(h, b);
         const at = m.n + m.into / m.need;                       // where the mastery stands, 1 to 10 and beyond
-        const got = (k) => knows(h.id, b, k, demo);
+        const got = (k) => knows(sheet, b, k, host.preview());
         const stage = (k) => {                                  // the stretch of path that leads to talent k
           const from = k ? NODES[k - 1] : 1, fill = all ? 1 : Math.max(0, Math.min(1, (at - from) / (NODES[k] - from)));
           return div().flex_1().min_w(0).h(4).bg("#cdb98a").child(div().h(4).w(`${Math.round(100 * fill)}%`).bg(P.gold));
@@ -81,7 +84,7 @@ export default class Commande {
         .child(h_flex().gap(8).items_center()
           .child(portrait(h, 30))
           .child(div().flex_1().min_w(0).font_family(DECO).font_weight(700).text_size(15).text_color(P.ink).child(h.name))
-          .child(div().w(92).flex_none().flex().child(btn("retour", `«  ${t("back")}`, (_e, cx) => { this.tree = false; setPreview(false); cx.notify(); }))))
+          .child(div().w(92).flex_none().flex().child(btn("retour", `«  ${t("back")}`, (_e, cx) => { this.tree = false; host.setPreview(false); cx.notify(); }))))
         .child(v_flex().gap(7).px(9).py(8).rounded(2).bg(P.parchHi).border(1).border_color(P.parchEdge)
           .children(["combat", ...tradesOf(h)].map(row)))
         .child(txt(t("talentsHint"), 11, P.inkFaint, 700));
@@ -90,10 +93,10 @@ export default class Commande {
     const card = !sel ? v_flex().flex_1().items_center().justify_center().child(txt(t("noneChosen"), 13, P.inkFaint, 700)) : (() => {
       const { a, h } = sel;
       const st = a.status;
-      if (this.pick && !isDemo()) return picker(a, h);
-      if (this.tree || previewing()) return talents(h);
-      // the quest (quete.js): level, rank, experience towards the next level, deeds
-      const f = fiche(h.id, isDemo()), lv = niveau(f.xp);
+      if (this.pick && !demo) return picker(a, h);
+      if (this.tree || host.preview()) return talents(h);
+      // the quest (core/quete.js): level, rank, experience towards the next level, deeds
+      const f = src.sheet(h.id), lv = niveau(f.xp);
       const badge = CREATURES._effets[`rang-${lv.rang}`];
       const deedTip = (k) => t("deedTip")[k](GAIN);
       const deed = (k) => h_flex().id(`fait-${k}`).w_full().justify_between().gap(6).tooltip(deedTip(k))
@@ -116,13 +119,13 @@ export default class Commande {
         .child(h_flex().gap(12).items_start()
           .child(v_flex().flex_1().min_w(0).gap(1).children(["coups", "taches", "abattus"].map(deed)))
           .child(v_flex().flex_1().min_w(0).gap(1).children(["essais", "commits", "pushs"].map(deed))));
-      // the hero's trade for commands and thinking: it changes with each task, or is kept (activite.js);
+      // the hero's trade for commands and thinking: it changes with each task, or is kept (core/metiers.js);
       // a + or a - marks what its people are made for, or not
-      const kept = pinned(h.id);
+      const kept = host.pinned(h.id);
       const chip = (key, label, on, tip) => h_flex().id(`metier-${key}`).flex_1().min_w(0).h(22).items_center().justify_center().cursor_pointer().rounded(2)
         .border(1).border_color(on ? P.goldHi : P.parchEdge).bg(on ? P.leather : P.parchHi).tooltip(tip)
         .hover((s) => s.border_color(P.goldHi))
-        .on_click(() => pin(h.id, key === "auto" ? null : key))
+        .on_click(() => host.pin(h.id, key === "auto" ? null : key))
         .child(txt(label, 11, on ? P.cream : P.inkSoft, 800).truncate());
       const trades = tradesOf(h);
       const metiers = h_flex().id("metiers").gap(4)
@@ -135,7 +138,7 @@ export default class Commande {
       return v_flex().gap(8)
         .child(h_flex().gap(10).items_start()
           .child(div().id("portrait").flex_none().p(4).rounded(3).bg(P.leather).border(2).border_color(P.goldLo)
-            .when(!isDemo(), (el) => el.cursor_pointer().hover((s) => s.border_color(P.goldHi)).tooltip(t("change"))
+            .when(!demo, (el) => el.cursor_pointer().hover((s) => s.border_color(P.goldHi)).tooltip(t("change"))
               .on_click((_e, cx) => { this.pick = true; cx.notify(); }))
             .child(portrait(h, 66)))
           .child(v_flex().flex_1().min_w(0).gap(2)
@@ -154,9 +157,9 @@ export default class Commande {
         .child(div().px(8).py(4).rounded(2).bg("#e2cc9a").border(1).border_color(P.parchEdge)
           .child(txt(`${t("questLabel")} : ${/^\d+$/.test(a.tab_name ?? "") ? (String(a.title ?? "").replace(/^[^\p{L}\p{N}]+/u, "").trim() || a.tab_name) : (a.tab_name || "…")}`, 12, P.ink, 700).truncate()))
         .child(h_flex().gap(6)
-          .when(!isDemo(), (el) => el.child(btn("changer", t("hero"), (_e, cx) => { this.pick = true; cx.notify(); }).tooltip(t("change"))))
+          .when(!demo, (el) => el.child(btn("changer", t("hero"), (_e, cx) => { this.pick = true; cx.notify(); }).tooltip(t("change"))))
           .child(btn("arbre", t("talents"), (_e, cx) => { this.tree = true; cx.notify(); }))
-          .child(btn("suivant", `${t("next")}  »`, () => agir("agent.next", {}))));
+          .child(btn("suivant", `${t("next")}  »`, () => src.act("agent.next", {}))));
     })();
 
     return v_flex().id("commande").size_full().relative().overflow_hidden().bg(P.parch)
@@ -170,7 +173,7 @@ export default class Commande {
       // inside the frame's two lines, so that what scrolls never passes over them
       .child(div().absolute().left(7).top(7).right(7).bottom(7).overflow_hidden().child(v_flex().id("commande-contenu").size_full().px(7).py(5).gap(6).overflow_y_scroll()
         .child(v_flex().items_center().gap(2)
-          .child(title(this.pick && sel && !isDemo() ? t("pick") : (this.tree || previewing()) && sel ? t("talents") : t("chosen"), 15, P.ink))
+          .child(title(this.pick && sel && !demo ? t("pick") : (this.tree || host.preview()) && sel ? t("talents") : t("chosen"), 15, P.ink))
           .child(fleuron(P.goldLo, 100)))
         .child(card)));
   }
