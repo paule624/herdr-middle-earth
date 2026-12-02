@@ -1,7 +1,8 @@
 #!/bin/sh
 # Type-checks the mod (plain JavaScript with JSDoc) against the API of the Herdr installed here:
 # the gpui-kit.d.ts that Herdr writes into the installed mod's folder (it also declares "herdr").
-# No build: Herdr runs the .js files as they are; this only reads them.
+# No build: Herdr runs the .js files as they are; this only reads them. Then checks the mod's layers
+# and the length of every file of code (tools/frontieres.mjs).
 #
 #   tools/check.sh      (needs node; fetches typescript with npx the first time)
 set -eu
@@ -31,3 +32,4 @@ cat > "$TMP/tsconfig.json" <<EOF
 EOF
 npx -y -p typescript@5 tsc -p "$TMP/tsconfig.json" --pretty
 echo "Types OK"
+node "$REPO/tools/frontieres.mjs"
