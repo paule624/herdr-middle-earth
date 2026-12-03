@@ -15,7 +15,7 @@ import { CREATURES } from "../data/bestiaire-data.js";
 export default class Commande {
   constructor(src) { /** @type {import("../core/ports.js").Source} */ this.src = src; }
 
-  init() { this.w = 240; this.pick = false; }
+  init() { this.w = 268; this.pick = false; }
 
   render() {
     const pos = /** @type {Record<string, [number, number, string]>} */ (host.shared("tdm.pos") ?? {});
@@ -25,11 +25,12 @@ export default class Commande {
     }));
     const fa = src.agents().find((a) => a.focused);
     const sel = units.find((u) => u.a.focused) ?? (fa ? { a: fa, h: src.hero(fa.address, fa.program, fa.app), doing: fa.status } : null);
+    const tight = this.w < 260;       // a column dragged narrower than the layout's own: smaller labels
     const btn = (id, label, fn) => h_flex().id(id).flex_1().h(28).items_center().justify_center().cursor_pointer().rounded(3)
       .bg(P.leatherHi).border(1).border_color(P.goldLo).hover((s) => s.border_color(P.goldHi).bg("#3e2c1f"))
       .active((s) => s.bg(P.leatherLo))
       .on_click(fn)
-      .child(div().font_family(TITRE).font_weight(700).text_size(13).text_color(P.cream).child(label));
+      .child(div().font_family(TITRE).font_weight(700).text_size(tight ? 11 : 13).text_color(P.cream).child(label));
 
     // the choice of the character: every member of the Fellowship with its level; one already
     // played by another agent changes places with this one
@@ -107,11 +108,11 @@ export default class Commande {
         .child(h_flex().id("rang").gap(5).items_center().tooltip(t("ranksTip"))
           .when(Boolean(badge), (el) => el.child(image(`${ART}/effets/rang-${lv.rang}.png`).flex_none().w(Math.round(badge.w * 2 / 3)).h(Math.round(badge.h * 2 / 3))))
           .child(div().flex_none().font_family(TITRE).font_weight(700).text_size(13).text_color(P.ink).child(`${t("level")} ${lv.n}`))
-          .child(txt(`· ${t("ranks")[lv.rang]}`, 12, P.inkSoft, 800).flex_none())
-          .child(div().flex_1().min_w(0))
+          .child(txt(`· ${t("ranks")[lv.rang]}`, 12, P.inkSoft, 800).flex_none()))
+        .child(h_flex().gap(6).items_center()
+          .child(div().relative().flex_1().min_w(0).h(9).rounded(2).bg(P.leather).border(1).border_color(P.goldLo).overflow_hidden()
+            .child(div().absolute().left(0).top(0).bottom(0).w(`${Math.round((100 * lv.into) / lv.need)}%`).bg(P.gold)))
           .child(txt(`${lv.into} / ${lv.need}`, 11, P.inkFaint, 700).flex_none()))
-        .child(div().relative().h(9).rounded(2).bg(P.leather).border(1).border_color(P.goldLo).overflow_hidden()
-          .child(div().absolute().left(0).top(0).bottom(0).w(`${Math.round((100 * lv.into) / lv.need)}%`).bg(P.gold)))
         .child(h_flex().id("coup-de-maitre").gap(5).items_center().tooltip(t("skillTip", SKILL_EVERY[lv.rang]))
           .child(txt(`${t("skill")} :`, 12, P.inkSoft, 700).flex_none())
           .child(lv.n >= SKILL_LEVEL ? txt(t("skills")[h.item] ?? "", 12, P.ink, 800).truncate()
@@ -126,7 +127,7 @@ export default class Commande {
         .border(1).border_color(on ? P.goldHi : P.parchEdge).bg(on ? P.leather : P.parchHi).tooltip(tip)
         .hover((s) => s.border_color(P.goldHi))
         .on_click(() => host.pin(h.id, key === "auto" ? null : key))
-        .child(txt(label, 11, on ? P.cream : P.inkSoft, 800).truncate());
+        .child(txt(label, tight ? 10 : 11, on ? P.cream : P.inkSoft, 800).truncate());
       const trades = tradesOf(h);
       const metiers = h_flex().id("metiers").gap(4)
         .child(chip("auto", t("auto"), !kept || !trades.includes(kept), t("autoTip")))
@@ -159,7 +160,7 @@ export default class Commande {
         .child(h_flex().gap(6)
           .when(!demo, (el) => el.child(btn("changer", t("hero"), (_e, cx) => { this.pick = true; cx.notify(); }).tooltip(t("change"))))
           .child(btn("arbre", t("talents"), (_e, cx) => { this.tree = true; cx.notify(); }))
-          .child(btn("suivant", `${t("next")}  »`, () => src.act("agent.next", {}))));
+          .child(btn("suivant", tight ? t("next") : `${t("next")}  »`, () => src.act("agent.next", {}))));
     })();
 
     return v_flex().id("commande").size_full().relative().overflow_hidden().bg(P.parch)
