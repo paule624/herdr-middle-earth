@@ -118,28 +118,20 @@ export const demo = {
 export const DEMO_SESSION = {
   fr: [
     ["user", "> Trouve un chemin sûr jusqu'à la Montagne du Destin, sans passer par le Gouffre de Helm."],
-    ["dim", ""],
     ["text", "● Je lis d'abord les cartes de la Moria et les notes d'Elrond."],
-    ["tool", "  Read(cartes/moria.md)  ·  Grep(\"porte de Durin\")"],
-    ["dim", "  ⎿  3 passages trouvés, dont un fermé par une créature des profondeurs."],
     ["text", "● Le col de Caradhras est bloqué par la neige. Je propose la Moria, avec une escorte."],
     ["tool", "  Edit(itineraire.ts)  +42 −7"],
     ["ok", "  ⎿  Tests : 18 réussis"],
     ["text", "● Commit « chemin par la Moria, escorte de neuf » sur la branche quete/anneau."],
-    ["dim", ""],
     ["warn", "  Attention : « Vous ne passerez pas ! » signalé au pont de Khazad-dûm."],
   ],
   en: [
     ["user", "> Find a safe road to Mount Doom, avoiding Helm's Deep."],
-    ["dim", ""],
     ["text", "● Reading the maps of Moria and Elrond's notes first."],
-    ["tool", "  Read(maps/moria.md)  ·  Grep(\"doors of Durin\")"],
-    ["dim", "  ⎿  3 passages found, one held by a creature of the deep."],
     ["text", "● The pass of Caradhras is snowed in. I suggest Moria, with an escort."],
     ["tool", "  Edit(route.ts)  +42 −7"],
     ["ok", "  ⎿  Tests: 18 passed"],
     ["text", "● Committed “road through Moria, escort of nine” on quest/ring."],
-    ["dim", ""],
     ["warn", "  Warning: “You shall not pass!” reported at the bridge of Khazad-dûm."],
   ],
 };
