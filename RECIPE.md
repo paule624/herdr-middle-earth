@@ -43,7 +43,8 @@ card; a minimap sits in the map's bottom right corner.
   le Gris", "· Claude Code", a status pill, folder and branch, and four small buttons (split
   right, split down, zoom, close).
 - **Theme `Middle-earth`:** walnut background `#17120d`, parchment text `#ecdfc4`, gold cursor
-  `#e2ae4a`, earthy ANSI colours.
+  `#e2ae4a`, earthy ANSI colours. It is a file of its own, which the layout names: copy
+  `themes/Middle-earth.json` to `~/.config/herdr-app/themes/` too (`./install.sh` does).
 
 ## How it behaves
 
@@ -177,7 +178,7 @@ card; a minimap sits in the map's bottom right corner.
   at most per file of code) and the tests.
 - A change meant to change nothing on screen leaves `node tools/rendu.mjs` printing the same.
 - With the demo layout, the map shows: Gandalf at the palantír, Aragorn shooting right at a
-  target, Legolas fighting on his left (Balin reading at the forest's edge and Faramir at the mine for his two subagents, a
+  target, Legolas fighting on his left (Faramir reading at the forest's edge and Balin at the mine for his two subagents, a
   line in the chronicle when a real one comes and goes), Gimli mining at Erebor, Sam at the harvest in his fields with
   "· · ·", Bilbo splitting logs at the forest's edge, Boromir against a cave troll, Merry at the dummy, Pippin sitting by the fire,
   Galadriel meditating, Elrond under a "?" at Rivendell, Arwen blocked with a Nazgûl beside
