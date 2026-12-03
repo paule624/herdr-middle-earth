@@ -1,11 +1,10 @@
 # Middle-earth
 
-A Middle-earth layout: a pixel-art map fills the top of the window, the terminal sits below it,
-and every coding agent is a member of the Fellowship who walks the road to where its work is
-done, fights orcs while it edits code, mines, shoots at targets, gazes into the palantír or
-works the fields, rests by a camp fire when idle, and calls for help (with a Nazgûl circling)
-when blocked. A parchment column on the left holds the realms and quests and the chosen hero's
-card; a minimap sits in the map's bottom right corner.
+The Fellowship lives in your Herdr. Every coding agent is a hero on a pixel-art map of
+Middle-earth: it walks to its work, fights orcs while it edits code, mines, reads by the forest,
+gains levels from real work, and calls for help when blocked. Send a subagent, and a companion
+comes to help. The map fills the top of the window, the terminal sits below, and a parchment
+column holds your realms, quests and the chosen hero. An unofficial fan project, with its own art.
 
 ![Middle-earth](preview.png)
 
